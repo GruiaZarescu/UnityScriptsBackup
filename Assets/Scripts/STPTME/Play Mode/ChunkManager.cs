@@ -515,7 +515,7 @@ public class ChunkManager : MonoBehaviour
                 float v = planeY / terrainSize;
                 int sliceX = Mathf.Clamp(Mathf.RoundToInt(u * (sliceResolution - 1)), 0, sliceResolution - 1);
                 int sliceY = Mathf.Clamp(Mathf.RoundToInt(v * (sliceResolution - 1)), 0, sliceResolution - 1);
-                float storedHeight = Mathf.HalfToFloat(sliceRaw[sliceY * sliceResolution + sliceX]);
+                float storedHeight = (sliceRaw[sliceY * sliceResolution + sliceX] / 65535f) * fMaxHeight;   // R16 UNORM
 
                 // ---- Path B: true height straight from the source cell, independently computed ----
                 int hmX = Mathf.Clamp(Mathf.FloorToInt(worldX / facePixelDistance), 0, data.heights.GetLength(1) - 1);
@@ -566,9 +566,15 @@ public class ChunkManager : MonoBehaviour
         globalHeightmapTerrainGridSizePerLOD = new int[GLOBAL_HEIGHTMAP_LOD_LEVELS];
         globalHeightmapTerrainGridSizePerLOD[0] = terrainGridSize;
 
+        // R16 (16-bit UNORM) holding the source cell heights UNCHANGED — they are already 16-bit
+        // integers (height / faceMaxHeight * 65535), so this is lossless and matches the terrain
+        // mesh exactly. The GPU multiplies by the face's max height (_FaceMaxHeights).
+        // (Was RHalf of absolute metres: same memory, but precision fell with altitude — 0.5 m
+        // steps at 1 km, 8 m near 10 km — which put LOD1+ instances up to half a step underground
+        // in contour-aligned stripes.)
         globalHeightmapArrays[0] = new Texture2DArray(
             sliceResolution, sliceResolution, totalSlices,
-            TextureFormat.RHalf, false, true);
+            TextureFormat.R16, false, true);
         globalHeightmapArrays[0].filterMode = FilterMode.Bilinear;
         globalHeightmapArrays[0].wrapMode = TextureWrapMode.Clamp;
         // Kept for any code still reading the old field name directly (e.g. inspector debug
@@ -641,8 +647,8 @@ public class ChunkManager : MonoBehaviour
                                     
                                     int hmX = Mathf.Clamp(Mathf.FloorToInt(contX), 0, data.heights.GetLength(1) - 1);
 
-                                    float heightMeters = (data.heights[hmY, hmX] / 65535f) * fMaxHeight;
-                                    sliceData[sliceY * sliceResolution + sliceX] = Mathf.FloatToHalf(heightMeters);
+                                    // Raw 16-bit source height, stored as-is (R16 UNORM).
+                                    sliceData[sliceY * sliceResolution + sliceX] = data.heights[hmY, hmX];
                                 }
                             }
                             
@@ -668,6 +674,10 @@ public class ChunkManager : MonoBehaviour
         var impostor = GetComponent<ImpostorRenderer>();
         if (impostor != null)
         {
+            // Height textures store normalised 16-bit values; the GPU needs each face's scale.
+            var faceMax = new float[FaceIdUtility.StorageFaceCount];
+            for (int f = 0; f < faceMax.Length; f++) faceMax[f] = GetFaceMaxHeight((FaceId)f);
+            impostor.SetFaceMaxHeights(faceMax);
             impostor.SetGlobalHeightmaps(globalHeightmapArrays, globalHeightmapTerrainGridSizePerLOD);
         }
     }
@@ -710,7 +720,7 @@ public class ChunkManager : MonoBehaviour
         // Grid size is a fixed property of the map layout, NOT something that varies per LOD.
         globalHeightmapTerrainGridSizePerLOD[lodIndex] = srcGridSize;
 
-        var dst = new Texture2DArray(dstRes, dstRes, totalSlices, TextureFormat.RHalf, false, true);
+        var dst = new Texture2DArray(dstRes, dstRes, totalSlices, TextureFormat.R16, false, true);   // same lossless encoding as LOD1
         dst.filterMode = FilterMode.Bilinear;
         dst.wrapMode = TextureWrapMode.Clamp;
 

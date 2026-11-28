@@ -144,8 +144,19 @@ Shader "Custom/ImpostorInstanced_URP"
                 uint   packedMeta;
                 uint   seed;
                 float  widthScale;
-                uint   pad3;
+                uint   packedUp;   // instance up, 16:16 octahedral; 0 = planet radial (see ImpostorSolver ComputePackedUp)
             };
+
+            // Instance "up": the planet radial, or leaned toward the ground normal by the solver
+            // (slopeAlign / widened instances) so wide, short instances don't sink into hillsides.
+            float3 DecodeInstanceUp(uint packedUp, float3 radial)
+            {
+                if (packedUp == 0u) return radial;
+                float2 e = float2(packedUp & 0xFFFFu, packedUp >> 16) / 65535.0 * 2.0 - 1.0;
+                float3 n = float3(e.x, e.y, 1.0 - abs(e.x) - abs(e.y));
+                if (n.z < 0.0) n.xy = (1.0 - abs(n.yx)) * float2(n.x >= 0.0 ? 1.0 : -1.0, n.y >= 0.0 ? 1.0 : -1.0);
+                return normalize(n);
+            }
             StructuredBuffer<InstanceData> _InstanceOutputBuffer;
             StructuredBuffer<float3>       _PrototypeScales;
             StructuredBuffer<uint>         _ProtoBillboardStartLODs;   // first billboard mesh LOD per prototype (0xFFFFFFFF = none)
@@ -178,7 +189,7 @@ Shader "Custom/ImpostorInstanced_URP"
                 );
 
                 // ── Surface tangent frame (sphere orientation) ──
-                float3 dir      = normalize(inst.worldPos - _SphereCenter);
+                float3 dir      = DecodeInstanceUp(inst.packedUp, normalize(inst.worldPos - _SphereCenter));
                 float3 localUp  = abs(dir.y) < 0.99 ? float3(0,1,0) : float3(1,0,0);
                 float3 binormal = normalize(cross(localUp, dir));
                 float3 tangent  = cross(dir, binormal);
@@ -413,8 +424,19 @@ Shader "Custom/ImpostorInstanced_URP"
                 uint   packedMeta;
                 uint   seed;
                 float  widthScale;
-                uint   pad3;
+                uint   packedUp;   // instance up, 16:16 octahedral; 0 = planet radial (see ImpostorSolver ComputePackedUp)
             };
+
+            // Instance "up": the planet radial, or leaned toward the ground normal by the solver
+            // (slopeAlign / widened instances) so wide, short instances don't sink into hillsides.
+            float3 DecodeInstanceUp(uint packedUp, float3 radial)
+            {
+                if (packedUp == 0u) return radial;
+                float2 e = float2(packedUp & 0xFFFFu, packedUp >> 16) / 65535.0 * 2.0 - 1.0;
+                float3 n = float3(e.x, e.y, 1.0 - abs(e.x) - abs(e.y));
+                if (n.z < 0.0) n.xy = (1.0 - abs(n.yx)) * float2(n.x >= 0.0 ? 1.0 : -1.0, n.y >= 0.0 ? 1.0 : -1.0);
+                return normalize(n);
+            }
             StructuredBuffer<InstanceData> _InstanceOutputBuffer;
             StructuredBuffer<float3>       _PrototypeScales;
             StructuredBuffer<uint>         _ProtoBillboardStartLODs;   // first billboard mesh LOD per prototype (0xFFFFFFFF = none)
@@ -441,7 +463,7 @@ Shader "Custom/ImpostorInstanced_URP"
                     baseScale.z * inst.widthScale
                 );
 
-                float3 dir      = normalize(inst.worldPos - _SphereCenter);
+                float3 dir      = DecodeInstanceUp(inst.packedUp, normalize(inst.worldPos - _SphereCenter));
                 float3 localUp  = abs(dir.y) < 0.99 ? float3(0,1,0) : float3(1,0,0);
                 float3 binormal = normalize(cross(localUp, dir));
                 float3 tangent  = cross(dir, binormal);

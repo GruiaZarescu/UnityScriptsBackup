@@ -195,6 +195,50 @@ public class MapObjectPrototypeRegistry : ScriptableObject
                 ? submeshMaterials[submeshIndex] : null;
     }
 
+    public enum LODBandMode
+    {
+        [Tooltip("Keep/width come from the prototype's auto-thinning formula (see Auto Thinning).")]
+        Auto = 0,
+        [Tooltip("Auto formula with this band's densityBias applied (blended smoothly between bands).")]
+        Bias = 1,
+        [Tooltip("Fixed: this band's own lodKeepFractions / lodWidthMultipliers entries, constant across the band.")]
+        Manual = 2,
+    }
+
+    /// <summary>
+    /// Per-distance-band overrides for distance-mode (useDistanceLOD) prototypes. Index-aligned
+    /// with lodDistancesVariable: band i covers [lodDistancesVariable[i-1], lodDistancesVariable[i]).
+    /// Missing entries = Auto with no transition.
+    /// </summary>
+    [Serializable]
+    public class LODBandSettings
+    {
+        [Tooltip("Auto = keep/width from the auto-thinning formula. Bias = formula x densityBias. " +
+                 "Manual = this band's lodKeepFractions / lodWidthMultipliers entries, constant across the band.\n" +
+                 "If Auto Thinning is OFF on the prototype, Auto and Bias also fall back to Manual.")]
+        public LODBandMode mode = LODBandMode.Auto;
+
+        [Tooltip("Bias mode only. Multiplies the formula's density in this band (>1 denser, <1 sparser); " +
+                 "width compensates automatically, height never changes. Biases are interpolated between " +
+                 "band centres, so a nudge never creates a visible step.")]
+        [Min(0f)] public float densityBias = 1f;
+
+        [Tooltip("Auto and Bias modes. Added to the falloff inside THIS band only, stacking on top of " +
+                 "the prototype's autoFalloff and ImpostorRenderer's global offset " +
+                 "(falloff here = global + prototype + this). Positive = thins faster through this band " +
+                 "(cheaper), negative = slower (prettier). The density curve stays continuous across " +
+                 "band edges: only its steepness changes, so this never creates a step.")]
+        [Range(-2f, 2f)] public float falloffOffset = 0f;
+
+        [Tooltip("Width in metres of the dithered transition zone centred on this band's FAR edge " +
+                 "(lodDistancesVariable[i]). Inside it each instance picks this band or the next " +
+                 "pseudo-randomly — stable per instance, odds linear across the zone (50/50 at the " +
+                 "threshold, 100% at either side) — so the boundary becomes a gradient instead of a line. " +
+                 "On the LAST band this is a dissolve-out at the cull distance. 0 = hard edge. " +
+                 "Clamped so neighbouring zones never overlap.")]
+        [Min(0f)] public float transitionWidth = 0f;
+    }
+
     [Serializable]
     public class MapObjectPrototypeEntry
     {
@@ -416,6 +460,13 @@ public class MapObjectPrototypeRegistry : ScriptableObject
                "it from the compute shader's per-prototype _ProtoWidthMultipliers buffer.")]
         public float[] lodWidthMultipliers = new float[] { 1f, 1f, 1f, 1f };
 
+        [Tooltip("Distance-mode only. Per-band overrides, index-aligned with lodDistancesVariable: " +
+                 "mode (Auto / Bias / Manual) and the width of the dithered transition zone at the band's " +
+                 "far edge. Shorter than lodDistancesVariable (or empty) = remaining bands Auto with hard " +
+                 "edges. lodKeepFractions / lodWidthMultipliers are only used by Manual bands (and by every " +
+                 "band when Auto Thinning is off).")]
+        public LODBandSettings[] lodBandSettings = new LODBandSettings[0];
+
         [Tooltip("PER-PROTOTYPE override for how many GPU instance slots each LOD bucket gets. " +
                "Index = LOD; the LAST entry is reused for any higher LOD, same convention as " +
                "lodWidthMultipliers. Leave EMPTY (default) to fall back to ImpostorRenderer's " +
@@ -430,6 +481,41 @@ public class MapObjectPrototypeRegistry : ScriptableObject
                "pushed the instance buffer over the 2 GiB single-ComputeBuffer limit. " +
                "0 or a negative value at a given index falls back to the global table for THAT LOD only.")]
         public int[] lodInstanceCapacityOverride = new int[0];
+
+        [Header("Auto Thinning (distance-based density + width, height never changes)")]
+        [Tooltip("Beyond a start distance d0, keep = (d0 / d)^falloff (clamped to 1/maxWidth) and " +
+                 "width = 1 / keep, so ground coverage stays constant while instance count drops. " +
+                 "Works in both distance-LOD and chunk-ring mode. Per-band overrides: lodBandSettings. " +
+                 "OFF = the old stepped lodKeepFractions / lodWidthMultipliers everywhere. " +
+                 "Always off for prototypes with connectors (fences must not be thinned).")]
+        public bool autoThinning = true;
+
+        [Tooltip("d0: full density up to this distance (metres). 0 = automatic: the distance at which " +
+                 "LOD0's width shrinks to ImpostorRenderer's Auto Thin Pixel Threshold on screen " +
+                 "(follows FOV and resolution live).")]
+        [Min(0f)] public float autoStartDistance = 0f;
+
+        [Tooltip("Performance vs quality. 0 = never thin. 1 = each instance keeps the on-screen width it " +
+                 "had at d0 (recommended). 2 = maximum thinning. ImpostorRenderer's global Auto Thin " +
+                 "Falloff Offset is added on top (quality presets).")]
+        [Range(0f, 2f)] public float autoFalloff = 1f;
+
+        [Tooltip("Width cap. Once width reaches this, density stops falling (keep floor = 1 / maxWidth), " +
+                 "so far instances never turn into absurd blobs.")]
+        [Min(1f)] public float autoMaxWidth = 12f;
+
+        [Tooltip("ON (default): once width hits autoMaxWidth, density KEEPS falling along the same " +
+                 "curve while width stays capped — coverage fades out gradually toward the cull distance " +
+                 "instead of ending in a hard edge. Fade starts at d0 x autoMaxWidth^(1/falloff) " +
+                 "(e.g. falloff 1, maxWidth 12 -> 12 x d0); at twice that distance coverage is about half.\n" +
+                 "OFF: density stops falling at 1/autoMaxWidth, so coverage stays full right up to the cull distance.")]
+        public bool fadePastMaxWidth = true;
+
+        [Tooltip("How much instances lean with the ground slope instead of standing along the planet's " +
+                 "radius. 0 = upright (trees, posts), 1 = perpendicular to the ground. Instances widened " +
+                 "by auto thinning always lean at least (1 - 1/width) on top of this, because a wide, short " +
+                 "instance standing upright on a hill sinks its uphill side underground.")]
+        [Range(0f, 1f)] public float slopeAlign = 0f;
 
         /// <summary>
         /// Returns canopy mask settings for this prototype at the given chunk LOD.

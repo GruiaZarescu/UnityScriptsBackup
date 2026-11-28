@@ -42,6 +42,16 @@ public class ImpostorRenderer : MonoBehaviour
     [SerializeField] private bool castShadows = true;
     [SerializeField] private bool receiveShadows = true;
 
+    [Header("Auto Thinning (global quality — applies to every prototype with Auto Thinning on)")]
+    [Tooltip("A prototype starts thinning (d0) where its LOD0 width shrinks to this many pixels on " +
+             "screen, unless it sets its own autoStartDistance. Higher = thinning starts closer " +
+             "(cheaper), lower = later (prettier). Follows camera FOV and resolution live.")]
+    [SerializeField, Min(0.5f)] private float autoThinPixelThreshold = 6f;
+
+    [Tooltip("Added to every prototype's autoFalloff. Positive = thin harder everywhere (performance), " +
+             "negative = gentler (quality). The intended hook for Low/Medium/High presets.")]
+    [SerializeField, Range(-1f, 1f)] private float autoThinFalloffOffset = 0f;
+
     [Header("Per-LOD Configuration")]
     [Tooltip("Density multiplier per chunk LOD. Index = LOD. "
            + "1.0 = full density, 0.5 = half, etc. "
@@ -72,6 +82,23 @@ public class ImpostorRenderer : MonoBehaviour
     private float _lastOverflowCheckTime;
 
     private Texture2DArray activeLOD0HeightmapArray;
+    // Per-face max height (metres) for the R16 height textures, packed 4 per Vector4 (6 faces -> 2).
+    private readonly Vector4[] faceMaxHeightsPacked = new Vector4[2];
+
+    /// <summary>Height textures (global LOD1..7 and active LOD0) store raw 16-bit normalised heights;
+    /// this sets each face's metres-per-unit scale. Called by ChunkManager before any dispatch.</summary>
+    public void SetFaceMaxHeights(float[] perFace)
+    {
+        for (int f = 0; f < 8; f++)
+        {
+            float v = (perFace != null && f < perFace.Length) ? perFace[f] : 0f;
+            Vector4 p = faceMaxHeightsPacked[f >> 2];
+            p[f & 3] = v;
+            faceMaxHeightsPacked[f >> 2] = p;
+        }
+        if (impostorSolverCompute != null)
+            impostorSolverCompute.SetVectorArray("_FaceMaxHeights", faceMaxHeightsPacked);
+    }
     private ComputeBuffer activeLOD0SliceMap;
     private ComputeBuffer activeLOD0ResolutionMap;
     private uint[] cpuActiveLOD0SliceMap;
@@ -177,6 +204,10 @@ public class ImpostorRenderer : MonoBehaviour
     private ComputeBuffer protoLODDistancesFlatBuffer;
     private ComputeBuffer protoKeepFractionsBuffer;
     private ComputeBuffer protoWidthMultipliersBuffer;  // per-proto per-LOD width scale
+    private ComputeBuffer protoLODBandBuffer;           // per band: mode (0 Auto/1 Bias/2 Manual), bias, band centre, half transition width
+    private ComputeBuffer protoAutoParamsBuffer;        // per proto: meshWidth, startDistance override (0=auto), falloff (-1=off), maxWidth
+    private ComputeBuffer protoAutoParams2Buffer;       // per proto: max density bias over its bands (batch sizing), slopeAlign, unused x2
+    private ComputeBuffer protoLODBand2Buffer;          // per band: falloff offset, unused x3
     private ComputeBuffer debugTraceOutputBuffer;        // per-instance distance/culling trace
     private ComputeBuffer debugBlotchTraceBuffer;        // blotch-level gate trace (CSCountDistanceBlotches)
     private ComputeBuffer debugChunkTraceBuffer;         // chunk-level trace, independent of prototype
@@ -498,7 +529,8 @@ public class ImpostorRenderer : MonoBehaviour
         activeLOD0ResolutionMap = new ComputeBuffer(chunkData.Length, sizeof(uint) * 2, ComputeBufferType.Structured);
         activeLOD0ResolutionMap.SetData(cpuActiveLOD0ResolutionMap);
 
-        activeLOD0HeightmapArray = new Texture2DArray(LOD0_HM_RES, LOD0_HM_RES, MAX_LOD0_SLICES, TextureFormat.RFloat, false, true);
+        // R16 UNORM: the chunk's raw 16-bit heights, lossless; the GPU scales by _FaceMaxHeights.
+        activeLOD0HeightmapArray = new Texture2DArray(LOD0_HM_RES, LOD0_HM_RES, MAX_LOD0_SLICES, TextureFormat.R16, false, true);
         activeLOD0HeightmapArray.filterMode = FilterMode.Bilinear;
         activeLOD0HeightmapArray.wrapMode = TextureWrapMode.Clamp;
 
@@ -941,6 +973,17 @@ public class ImpostorRenderer : MonoBehaviour
         Vector3 eye = cam.transform.position;          // live every frame; billboards already prove this updates
         impostorSolverCompute.SetVector("_EyePos", eye);
 
+        // Auto thinning: focal length in pixels (screen height / (2 tan(fov/2))), so each
+        // prototype's automatic start distance follows FOV and resolution live.
+        float focalPx = cam.orthographic ? 1e6f
+            : cam.pixelHeight / (2f * Mathf.Tan(0.5f * cam.fieldOfView * Mathf.Deg2Rad));
+        impostorSolverCompute.SetFloat("_AutoPixelFocal", focalPx);
+        impostorSolverCompute.SetFloat("_AutoPixelThreshold", autoThinPixelThreshold);
+        impostorSolverCompute.SetFloat("_AutoFalloffOffset", autoThinFalloffOffset);
+
+        // Per-face height scale for the R16 height textures (normalised 16-bit -> metres).
+        impostorSolverCompute.SetVectorArray("_FaceMaxHeights", faceMaxHeightsPacked);
+
         // Leave the horizon reference as the player position (must match VisibilitySystem):
         // impostorSolverCompute.SetVector(ShaderIDs.CameraPos, new Vector4(pos.x, pos.y, pos.z, 0f));  // unchanged
     }
@@ -974,7 +1017,7 @@ public class ImpostorRenderer : MonoBehaviour
         // within [0, width/LOD0_HM_RES] which we scale the UV to below.
         int dstResX = width;
         int dstResY = height;
-        float[] sliceData = new float[LOD0_HM_RES * LOD0_HM_RES];
+        ushort[] sliceData = new ushort[LOD0_HM_RES * LOD0_HM_RES];   // R16: raw heights (maxHeight is applied on the GPU per face)
 
         for (int y = 0; y < dstResY; y++)
         {
@@ -985,10 +1028,7 @@ public class ImpostorRenderer : MonoBehaviour
             {
                 int srcX = Mathf.Clamp(xOffset + x, 0, srcResX - 1);
 
-                float h = heights[srcY, srcX] / 65535f;
-                float heightMeters = h * maxHeight;
-
-                sliceData[y * LOD0_HM_RES + x] = heightMeters;
+                sliceData[y * LOD0_HM_RES + x] = heights[srcY, srcX];
             }
         }
 
@@ -1402,6 +1442,10 @@ public class ImpostorRenderer : MonoBehaviour
         var flatDistances = new List<float>();
         var flatKeeps     = new List<float>();
         var flatWidths    = new List<float>();
+        var flatBands     = new List<Vector4>(); // per band: mode, bias, centre distance, half transition width
+        var flatBands2    = new List<Vector4>(); // per band: falloff offset
+        var autoParams    = new Vector4[protoCount];
+        var autoParams2   = new Vector4[protoCount];
 
         for (int i = 0; i < protoCount; i++)
         {
@@ -1435,12 +1479,21 @@ public class ImpostorRenderer : MonoBehaviour
                 flatWidths.Add(Mathf.Max(0.001f, width));
             }
 
+            float maxBias = AppendBands(e, offset, count, distCount, flatDistances, flatBands, flatBands2);
+            autoParams[i]  = BuildAutoParams(e, i);
+            autoParams2[i] = new Vector4(maxBias, e != null ? Mathf.Clamp01(e.slopeAlign) : 0f,
+                                         (e != null && e.fadePastMaxWidth) ? 1f : 0f, 0f);
+
             infoPacked[i * 2 + 0] = (uint)offset;
             infoPacked[i * 2 + 1] = (uint)count;
         }
 
         // Buffers must be non-empty even if no prototype has any per-LOD table.
-        if (flatDistances.Count == 0) { flatDistances.Add(0f); flatKeeps.Add(1f); flatWidths.Add(1f); }
+        if (flatDistances.Count == 0)
+        {
+            flatDistances.Add(0f); flatKeeps.Add(1f); flatWidths.Add(1f);
+            flatBands.Add(new Vector4(2f, 1f, 0f, 0f)); flatBands2.Add(Vector4.zero);
+        }
 
         protoLODInfoBuffer = new ComputeBuffer(protoCount, sizeof(uint) * 2, ComputeBufferType.Structured);
         protoLODInfoBuffer.SetData(infoPacked);
@@ -1459,10 +1512,79 @@ public class ImpostorRenderer : MonoBehaviour
         protoWidthMultipliersBuffer = new ComputeBuffer(flatWidths.Count, sizeof(float), ComputeBufferType.Structured);
         protoWidthMultipliersBuffer.SetData(flatWidths.ToArray());
 
+        // Per-band overrides + transition zones (LODBandSettings), and per-prototype auto thinning.
+        protoLODBandBuffer = new ComputeBuffer(flatBands.Count, sizeof(float) * 4, ComputeBufferType.Structured);
+        protoLODBandBuffer.SetData(flatBands.ToArray());
+        protoLODBand2Buffer = new ComputeBuffer(flatBands2.Count, sizeof(float) * 4, ComputeBufferType.Structured);
+        protoLODBand2Buffer.SetData(flatBands2.ToArray());
+        protoAutoParamsBuffer = new ComputeBuffer(Mathf.Max(protoCount, 1), sizeof(float) * 4, ComputeBufferType.Structured);
+        protoAutoParamsBuffer.SetData(protoCount > 0 ? autoParams : new[] { new Vector4(0f, 0f, -1f, 1f) });
+        protoAutoParams2Buffer = new ComputeBuffer(Mathf.Max(protoCount, 1), sizeof(float) * 4, ComputeBufferType.Structured);
+        protoAutoParams2Buffer.SetData(protoCount > 0 ? autoParams2 : new[] { new Vector4(1f, 0f, 0f, 0f) });
+
         // 4 uints per slot (instDist bits, coarseAlt bits, survived, distBandLOD), 3 slots.
         debugTraceOutputBuffer = new ComputeBuffer(3, sizeof(uint) * 4, ComputeBufferType.Structured);
         debugBlotchTraceBuffer = new ComputeBuffer(2, sizeof(uint) * 4, ComputeBufferType.Structured);
         debugChunkTraceBuffer = new ComputeBuffer(2, sizeof(uint) * 4, ComputeBufferType.Structured);
+    }
+
+    /// <summary>
+    /// Appends one float4 per band: (mode, densityBias, band centre distance, transition half-width).
+    /// Missing LODBandSettings entries = Auto, no transition. Transition half-widths are clamped so
+    /// neighbouring dither zones never overlap. Returns the highest bias among non-Manual bands
+    /// (used to size distance batches conservatively).
+    /// </summary>
+    private static float AppendBands(
+        MapObjectPrototypeRegistry.MapObjectPrototypeEntry e, int offset, int count, int distCount,
+        List<float> flatDistances, List<Vector4> flatBands, List<Vector4> flatBands2)
+    {
+        var bands = e?.lodBandSettings;
+        float maxBias = 1f;
+        for (int l = 0; l < count; l++)
+        {
+            var bs = (distCount > 0 && bands != null && l < bands.Length) ? bands[l] : null;
+            float start = l == 0 ? 0f : flatDistances[offset + l - 1];
+            float end   = l < distCount ? flatDistances[offset + l] : start;
+
+            float hw = 0f;
+            if (bs != null && l < distCount && bs.transitionWidth > 0f)
+            {
+                float lenThis = Mathf.Max(0f, end - start);
+                float lenNext = (l + 1 < distCount) ? Mathf.Max(0f, flatDistances[offset + l + 1] - end) : lenThis;
+                hw = Mathf.Min(bs.transitionWidth * 0.5f, 0.5f * lenThis, 0.5f * lenNext);
+            }
+
+            int mode = bs != null ? (int)bs.mode : 0;
+            float bias = (bs != null && bs.mode == MapObjectPrototypeRegistry.LODBandMode.Bias) ? Mathf.Max(0f, bs.densityBias) : 1f;
+            if (mode != 2) maxBias = Mathf.Max(maxBias, bias);
+            flatBands.Add(new Vector4(mode, bias, 0.5f * (start + end), hw));
+            flatBands2.Add(new Vector4(bs != null ? bs.falloffOffset : 0f, 0f, 0f, 0f));
+        }
+        return maxBias;
+    }
+
+    /// <summary>
+    /// Per-prototype auto-thinning parameters: (LOD0 world width, start distance override or 0 =
+    /// automatic, falloff or -1 = disabled, max width). The automatic start distance itself is
+    /// resolved on the GPU from the live camera (FOV + resolution), so it tracks the screen.
+    /// </summary>
+    private static Vector4 BuildAutoParams(MapObjectPrototypeRegistry.MapObjectPrototypeEntry e, int index)
+    {
+        if (e == null || !e.autoThinning || e.hasConnectors) return new Vector4(0f, 0f, -1f, 1f);
+        Mesh m = (e.lodMeshes != null && e.lodMeshes.Length > 0) ? e.lodMeshes[0] : null;
+        float w = 1f;
+        if (m != null)
+        {
+            Vector3 size = m.bounds.size;
+            w = Mathf.Max(size.x, size.z);
+            if (e.sourcePrefab != null)
+            {
+                Vector3 sc = e.sourcePrefab.transform.localScale;
+                w *= Mathf.Max(Mathf.Abs(sc.x), Mathf.Abs(sc.z));
+            }
+        }
+        return new Vector4(Mathf.Max(w, 0.001f), Mathf.Max(0f, e.autoStartDistance),
+                           Mathf.Clamp(e.autoFalloff, 0f, 2f), Mathf.Max(1f, e.autoMaxWidth));
     }
 
     private void ResetArgsBuffer()
@@ -1549,6 +1671,11 @@ public class ImpostorRenderer : MonoBehaviour
         impostorSolverCompute.SetBuffer(kernelCountDistance, "_ProtoLODInfo", protoLODInfoBuffer);
         impostorSolverCompute.SetBuffer(kernelCountDistance, "_ProtoLODDistancesFlat", protoLODDistancesFlatBuffer);
         impostorSolverCompute.SetBuffer(kernelCountDistance, "_ProtoKeepFractions", protoKeepFractionsBuffer);   // batch sizing by keep fraction
+        impostorSolverCompute.SetBuffer(kernelCountDistance, "_ProtoWidthMultipliers", protoWidthMultipliersBuffer);
+        impostorSolverCompute.SetBuffer(kernelCountDistance, "_ProtoLODBand", protoLODBandBuffer);
+        impostorSolverCompute.SetBuffer(kernelCountDistance, "_ProtoAutoParams", protoAutoParamsBuffer);
+        impostorSolverCompute.SetBuffer(kernelCountDistance, "_ProtoAutoParams2", protoAutoParams2Buffer);
+        impostorSolverCompute.SetBuffer(kernelCountDistance, "_ProtoLODBand2", protoLODBand2Buffer);
         impostorSolverCompute.SetBuffer(kernelCountDistance, "_BatchList", batchListBuffer);
         impostorSolverCompute.SetBuffer(kernelCountDistance, "_BatchCounter", batchCounterBuffer);
         impostorSolverCompute.SetBuffer(kernelCountDistance, "_CellStartPosBuffer", cellStartPosBuffer);
@@ -1574,6 +1701,10 @@ public class ImpostorRenderer : MonoBehaviour
         impostorSolverCompute.SetBuffer(kernelGenerateDistance, "_ProtoLODDistancesFlat", protoLODDistancesFlatBuffer);
         impostorSolverCompute.SetBuffer(kernelGenerateDistance, "_ProtoKeepFractions", protoKeepFractionsBuffer);
         impostorSolverCompute.SetBuffer(kernelGenerateDistance, "_ProtoWidthMultipliers", protoWidthMultipliersBuffer);
+        impostorSolverCompute.SetBuffer(kernelGenerateDistance, "_ProtoLODBand", protoLODBandBuffer);
+        impostorSolverCompute.SetBuffer(kernelGenerateDistance, "_ProtoAutoParams", protoAutoParamsBuffer);
+        impostorSolverCompute.SetBuffer(kernelGenerateDistance, "_ProtoAutoParams2", protoAutoParams2Buffer);
+        impostorSolverCompute.SetBuffer(kernelGenerateDistance, "_ProtoLODBand2", protoLODBand2Buffer);
         impostorSolverCompute.SetBuffer(kernelGenerateDistance, "_DebugTraceOutputBuffer", debugTraceOutputBuffer);
         impostorSolverCompute.SetBuffer(kernelExpand, "_DebugTraceOutputBuffer", debugTraceOutputBuffer);
         impostorSolverCompute.SetBuffer(kernelCountDistance, "_DebugBlotchTraceBuffer", debugBlotchTraceBuffer);
@@ -1585,6 +1716,12 @@ public class ImpostorRenderer : MonoBehaviour
         // kernelExpand reads WidthMultiplierForLOD too, which indexes via _ProtoLODInfo.
         impostorSolverCompute.SetBuffer(kernelExpand, "_ProtoWidthMultipliers", protoWidthMultipliersBuffer);
         impostorSolverCompute.SetBuffer(kernelExpand, "_ProtoKeepFractions", protoKeepFractionsBuffer);
+        impostorSolverCompute.SetBuffer(kernelExpand, "_ProtoAutoParams", protoAutoParamsBuffer);   // auto thinning in chunk-ring mode
+        impostorSolverCompute.SetBuffer(kernelExpand, "_ProtoAutoParams2", protoAutoParams2Buffer); // slopeAlign
+        // Referenced by AutoKeepWidth's band path (unused in chunk mode, but Unity requires every
+        // buffer a kernel references to be bound):
+        impostorSolverCompute.SetBuffer(kernelExpand, "_ProtoLODDistancesFlat", protoLODDistancesFlatBuffer);
+        impostorSolverCompute.SetBuffer(kernelExpand, "_ProtoLODBand2", protoLODBand2Buffer);
         impostorSolverCompute.SetBuffer(kernelExpand, "_ProtoLODInfo", protoLODInfoBuffer);
         impostorSolverCompute.SetBuffer(kernelGenerateDistance, ShaderIDs.ActiveLOD0SliceMap, activeLOD0SliceMap);
         impostorSolverCompute.SetBuffer(kernelGenerateDistance, ShaderIDs.ActiveLOD0ResolutionMap, activeLOD0ResolutionMap);
@@ -1681,6 +1818,10 @@ public class ImpostorRenderer : MonoBehaviour
         protoLODDistancesFlatBuffer?.Release();protoLODDistancesFlatBuffer = null;
         protoKeepFractionsBuffer?.Release();   protoKeepFractionsBuffer = null;
         protoWidthMultipliersBuffer?.Release(); protoWidthMultipliersBuffer = null;
+        protoLODBandBuffer?.Release();          protoLODBandBuffer = null;
+        protoAutoParamsBuffer?.Release();       protoAutoParamsBuffer = null;
+        protoAutoParams2Buffer?.Release();      protoAutoParams2Buffer = null;
+        protoLODBand2Buffer?.Release();         protoLODBand2Buffer = null;
         debugTraceOutputBuffer?.Release();       debugTraceOutputBuffer = null;
         debugBlotchTraceBuffer?.Release();       debugBlotchTraceBuffer = null;
         debugChunkTraceBuffer?.Release();        debugChunkTraceBuffer = null;

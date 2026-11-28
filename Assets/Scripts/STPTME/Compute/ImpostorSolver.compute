@@ -97,7 +97,7 @@ struct InstanceData {
     uint packedMeta;
     uint seed;
     float widthScale;
-    uint pad3;
+    uint packedUp;   // instance "up" as 16:16 octahedral (0 = planet radial). Was unused padding.
 };
 RWStructuredBuffer<InstanceData> _InstanceOutputBuffer;
 RWStructuredBuffer<uint> _ArgsBuffer;
@@ -115,6 +115,15 @@ StructuredBuffer<uint2> _ProtoLODInfo;         // x = offset into flat arrays, y
 StructuredBuffer<float> _ProtoLODDistancesFlat;// per-LOD max distance
 StructuredBuffer<float> _ProtoKeepFractions;
 StructuredBuffer<float> _ProtoWidthMultipliers; // per-LOD horizontal (X/Z) scale multiplier
+// Per distance band (same flat indexing as above), from LODBandSettings:
+StructuredBuffer<float4> _ProtoLODBand;     // x = mode (0 Auto, 1 Bias, 2 Manual), y = density bias, z = band centre distance, w = half-width of the dither zone at the band's far edge
+// Per prototype auto thinning:
+StructuredBuffer<float4> _ProtoAutoParams;  // x = LOD0 world width, y = start distance override (0 = auto), z = falloff (-1 = disabled), w = max width
+StructuredBuffer<float4> _ProtoAutoParams2; // x = highest density bias among its non-Manual bands, y = slopeAlign, z = fadePastMaxWidth (0/1)
+StructuredBuffer<float4> _ProtoLODBand2;    // per band: x = falloff offset (stacks on prototype + global)
+float _AutoPixelFocal;      // screen height / (2 tan(fov/2)), live
+float _AutoPixelThreshold;  // global quality: on-screen width (px) at which thinning starts
+float _AutoFalloffOffset;   // global quality: added to every prototype's falloff
 
 // Debug trace: writes (instDist, coarseAlt, survived, distBandLOD) for one prototype's first
 // few per-blotch instances, to directly observe a survive/cull flip across frames.
@@ -169,6 +178,10 @@ StructuredBuffer<uint> _TerrainGridSizePerLOD; // grid cells-per-axis for each L
 uint _GlobalHeightmapLODCount;                 // how many of the above are actually populated
 
 Texture2DArray<float> _ActiveLOD0HeightmapArray;
+// All height textures are R16 UNORM holding the source 16-bit heights unchanged (lossless);
+// multiply by the face's max height to get metres. 6 faces packed 4 per float4.
+float4 _FaceMaxHeights[2];
+float FaceMaxHeight(uint face) { return _FaceMaxHeights[face >> 2][face & 3u]; }
 SamplerState sampler_ActiveLOD0HeightmapArray;
 StructuredBuffer<uint> _ActiveLOD0SliceMap;
 StructuredBuffer<uint2> _ActiveLOD0ResolutionMap;
@@ -228,22 +241,131 @@ float2 ComputeSizeScales(uint protoIdx, uint seed)
 }
 
 // ---- Variable LOD helpers ----
+// Furthest distance at which ANY instance of this prototype can still exist: the last threshold
+// plus the half-width of its dissolve zone.
 float GetMaxLODDistance(uint protoIdx)
 {
     uint2 info = _ProtoLODInfo[protoIdx];
     if (info.y == 0) return 0.0;
-    return _ProtoLODDistancesFlat[info.x + info.y - 1];
+    uint k = info.x + info.y - 1;
+    return _ProtoLODDistancesFlat[k] + _ProtoLODBand[k].w;
 }
 
-bool SelectLODByDistance(uint protoIdx, float dist, out uint lod)
+// Dithered band selection. Each threshold has a zone of half-width hw centred on it. Inside the
+// zone, t runs 0 -> 1 across it, and an instance moves on to the next band when its stable random
+// value u < t: 0% at the near edge, 50/50 at the threshold itself, 100% at the far edge. u is per
+// instance and fixed, so each instance switches exactly once at its own distance (no flicker),
+// and the population switches gradually across the zone instead of on a line. The last band's
+// zone is a dissolve to "culled". hw = 0 reproduces the old hard threshold exactly.
+bool SelectLODByDistanceDithered(uint protoIdx, float dist, float u, out uint lod)
 {
     uint2 info = _ProtoLODInfo[protoIdx];
     lod = 0;
     [loop] for (uint i = 0; i < info.y; i++)
     {
-        if (dist < _ProtoLODDistancesFlat[info.x + i]) { lod = i; return true; }
+        float thr = _ProtoLODDistancesFlat[info.x + i];
+        float hw  = _ProtoLODBand[info.x + i].w;
+        if (dist < thr - hw) { lod = i; return true; }
+        if (hw > 0.0 && dist < thr + hw)
+        {
+            float t = (dist - (thr - hw)) / (2.0 * hw);
+            if (u >= t) { lod = i; return true; }
+        }
     }
-    return false; // beyond last threshold -> cull
+    return false; // beyond last threshold (+ dissolve zone) -> cull
+}
+
+// ---- Auto thinning ----
+// Beyond d0: keep = (d0 / d)^falloff, clamped to [1/maxWidth, 1]; width = 1 / keep. Coverage
+// (keep x width) stays constant while instance count drops. HEIGHT IS NEVER CHANGED: far away
+// depth is lost, so fewer-but-wider instances read as many narrow ones without raising the skyline.
+// d0 = per-prototype override, or automatic: where LOD0's width shrinks to _AutoPixelThreshold px.
+bool AutoThinEnabled(uint protoIdx) { return _ProtoAutoParams[protoIdx].z >= 0.0; }
+
+// Falloff = global offset + prototype autoFalloff (+ the band's own offset when useBands).
+// With per-band offsets the curve is piecewise: inside each band keep falls with that band's
+// exponent, starting from wherever the previous band left it — continuous at every band edge,
+// only the steepness changes. Computed in log space: log keep = -sum(p_i * ln(segment ratio)).
+void AutoKeepWidth(uint protoIdx, float d, float bias, bool useBands, out float keep, out float wMul)
+{
+    float4 P = _ProtoAutoParams[protoIdx];
+    float baseFalloff = P.z + _AutoFalloffOffset;
+    float d0 = P.y > 0.0 ? P.y : P.x * _AutoPixelFocal / max(_AutoPixelThreshold, 0.5);
+    float logK = 0.0;
+    if (d > d0)
+    {
+        uint2 info = _ProtoLODInfo[protoIdx];
+        float lo = 0.0;
+        bool done = false;
+        if (useBands)
+        {
+            [loop] for (uint i = 0; i < info.y && !done; i++)
+            {
+                float hi = _ProtoLODDistancesFlat[info.x + i];
+                float p  = max(baseFalloff + _ProtoLODBand2[info.x + i].x, 0.0);
+                float a  = max(lo, d0);
+                float b  = min(hi, d);
+                if (b > a) logK -= p * log(b / a);
+                if (hi >= d) done = true;
+                lo = hi;
+            }
+        }
+        if (!done)
+        {
+            float a = max(lo, d0);
+            if (d > a) logK -= max(baseFalloff, 0.0) * log(d / a);
+        }
+    }
+    // Width = 1/keep up to maxWidth. Past that, with fadePastMaxWidth on, keep simply keeps
+    // falling while width stays capped, so coverage (keep x width) fades out smoothly toward the
+    // cull distance instead of ending in a hard edge. Off: keep floors at 1/maxWidth (full coverage).
+    float maxW = max(P.w, 1.0);
+    float k = exp(logK) * bias;
+    bool fade = _ProtoAutoParams2[protoIdx].z > 0.5;
+    keep = fade ? min(k, 1.0) : clamp(k, 1.0 / maxW, 1.0);
+    wMul = min(1.0 / max(keep, 1e-6), maxW);
+}
+
+
+// Density bias at distance d: Bias-band values (Auto bands = 1) placed at band centres and
+// interpolated linearly in between, so a per-band nudge never creates a step. Manual bands are
+// skipped (they don't use the formula at all).
+float BiasAtDistance(uint protoIdx, float d)
+{
+    uint2 info = _ProtoLODInfo[protoIdx];
+    bool have = false;
+    float prevC = 0.0, prevB = 1.0;
+    [loop] for (uint i = 0; i < info.y; i++)
+    {
+        float4 b = _ProtoLODBand[info.x + i];
+        if (b.x > 1.5) continue;
+        if (!have)
+        {
+            if (d <= b.z) return b.y;
+            have = true; prevC = b.z; prevB = b.y; continue;
+        }
+        if (d <= b.z) return lerp(prevB, b.y, saturate((d - prevC) / max(b.z - prevC, 1e-3)));
+        prevC = b.z; prevB = b.y;
+    }
+    return have ? prevB : 1.0;
+}
+
+// Keep fraction and width multiplier for a distance band at distance d.
+// Manual band, or auto thinning off: the band's constant lodKeepFractions / lodWidthMultipliers.
+// Auto / Bias band: the auto formula (with the interpolated bias).
+void BandParamsAtDistance(uint protoIdx, uint band, float d, out float keep, out float wMul)
+{
+    uint2 info = _ProtoLODInfo[protoIdx];
+    keep = 1.0; wMul = 1.0;
+    if (band >= info.y) return;
+    uint k = info.x + band;
+    if (_ProtoLODBand[k].x > 1.5 || !AutoThinEnabled(protoIdx))
+    {
+        keep = _ProtoKeepFractions[k];
+        wMul = _ProtoWidthMultipliers[k];
+        return;
+    }
+    AutoKeepWidth(protoIdx, d, BiasAtDistance(protoIdx, d), true, keep, wMul);
 }
 
 float KeepFractionForLOD(uint protoIdx, uint lod)
@@ -253,18 +375,33 @@ float KeepFractionForLOD(uint protoIdx, uint lod)
     return _ProtoKeepFractions[info.x + lod];
 }
 
-// Highest keep fraction of any distance band overlapping [dMin, dMax]. Used by the count kernel
-// to size a blotch's batches for what can actually survive pruning, instead of full density.
+// Highest keep fraction any instance at a distance in [dMin, dMax] can get. Used by the count
+// kernel to size a blotch's batches for what can actually survive pruning, instead of full
+// density. Each band is widened by its dither zones (an instance just past a threshold can still
+// pick the nearer band), and a continuous band's keep is highest at its nearest point.
 float MaxKeepFractionInRange(uint protoIdx, float dMin, float dMax)
 {
     uint2 info = _ProtoLODInfo[protoIdx];
     float m = 0.0;
     float lo = 0.0;
+    float hwPrev = 0.0;
     [loop] for (uint i = 0; i < info.y; i++)
     {
         float hi = _ProtoLODDistancesFlat[info.x + i];
-        if (hi > dMin && lo <= dMax) m = max(m, _ProtoKeepFractions[info.x + i]);
-        lo = hi;
+        float hw = _ProtoLODBand[info.x + i].w;
+        float bLo = lo - hwPrev;
+        float bHi = hi + hw;
+        if (bHi > dMin && bLo <= dMax)
+        {
+            float dNear = max(dMin, bLo);
+            float k, w;
+            if (_ProtoLODBand[info.x + i].x > 1.5 || !AutoThinEnabled(protoIdx))
+                BandParamsAtDistance(protoIdx, i, dNear, k, w);
+            else
+                AutoKeepWidth(protoIdx, dNear, _ProtoAutoParams2[protoIdx].x, true, k, w); // upper bound: highest bias
+            m = max(m, k);
+        }
+        lo = hi; hwPrev = hw;
     }
     return m;
 }
@@ -405,7 +542,7 @@ float TriInterp(float h00, float h10, float h01, float h11, float2 f)
     return h00 + (h11 - h01) * f.x + (h01 - h00) * f.y;        // triangle {bl,tr,tl}
 }
 
-float SampleHeightActiveTri(float2 uv, uint2 res, uint slice)
+float SampleHeightActiveTri(float2 uv, uint2 res, uint slice, uint face)
 {
     float2 coord = saturate(uv) * (float2(res) - 1.0);
     int2 i0 = (int2)floor(coord);
@@ -416,7 +553,7 @@ float SampleHeightActiveTri(float2 uv, uint2 res, uint slice)
     float h10 = _ActiveLOD0HeightmapArray.Load(int4(i1.x, i0.y, slice, 0));
     float h01 = _ActiveLOD0HeightmapArray.Load(int4(i0.x, i1.y, slice, 0));
     float h11 = _ActiveLOD0HeightmapArray.Load(int4(i1.x, i1.y, slice, 0));
-    return TriInterp(h00, h10, h01, h11, f);
+    return TriInterp(h00, h10, h01, h11, f) * FaceMaxHeight(face);   // R16 normalised -> metres
 }
 
 float SampleHeightGlobalTriFrom(Texture2DArray<float> tex, float2 uv, uint slice)
@@ -437,6 +574,7 @@ float SampleHeightGlobalTriFrom(Texture2DArray<float> tex, float2 uv, uint slice
 }
 
 // Legacy name, kept so nothing calling it directly needs to change: always samples LOD1.
+// NOTE: returns the NORMALISED R16 value (no face scale) — unused; prefer SampleGlobalHeightAtLOD.
 float SampleHeightGlobalTri(float2 uv, uint slice)
 {
     return SampleHeightGlobalTriFrom(_GlobalHeightmapArray, uv, slice);
@@ -473,13 +611,15 @@ float SampleGlobalHeightAtLOD(uint chunkLOD, float globalLX, float globalLZ, uin
     float2 uv = float2(frac(terrainXf), frac(terrainYf));
     uint sliceIndex = face * (gridSize * gridSize) + terrainY * gridSize + terrainX;
 
-    if (lodIndex == 0) return SampleHeightGlobalTriFrom(_GlobalHeightmapArray_LOD1, uv, sliceIndex);
-    if (lodIndex == 1) return SampleHeightGlobalTriFrom(_GlobalHeightmapArray_LOD2, uv, sliceIndex);
-    if (lodIndex == 2) return SampleHeightGlobalTriFrom(_GlobalHeightmapArray_LOD3, uv, sliceIndex);
-    if (lodIndex == 3) return SampleHeightGlobalTriFrom(_GlobalHeightmapArray_LOD4, uv, sliceIndex);
-    if (lodIndex == 4) return SampleHeightGlobalTriFrom(_GlobalHeightmapArray_LOD5, uv, sliceIndex);
-    if (lodIndex == 5) return SampleHeightGlobalTriFrom(_GlobalHeightmapArray_LOD6, uv, sliceIndex);
-    return SampleHeightGlobalTriFrom(_GlobalHeightmapArray_LOD7, uv, sliceIndex);
+    float h;
+    if      (lodIndex == 0) h = SampleHeightGlobalTriFrom(_GlobalHeightmapArray_LOD1, uv, sliceIndex);
+    else if (lodIndex == 1) h = SampleHeightGlobalTriFrom(_GlobalHeightmapArray_LOD2, uv, sliceIndex);
+    else if (lodIndex == 2) h = SampleHeightGlobalTriFrom(_GlobalHeightmapArray_LOD3, uv, sliceIndex);
+    else if (lodIndex == 3) h = SampleHeightGlobalTriFrom(_GlobalHeightmapArray_LOD4, uv, sliceIndex);
+    else if (lodIndex == 4) h = SampleHeightGlobalTriFrom(_GlobalHeightmapArray_LOD5, uv, sliceIndex);
+    else if (lodIndex == 5) h = SampleHeightGlobalTriFrom(_GlobalHeightmapArray_LOD6, uv, sliceIndex);
+    else                    h = SampleHeightGlobalTriFrom(_GlobalHeightmapArray_LOD7, uv, sliceIndex);
+    return h * FaceMaxHeight(face);   // R16 normalised -> metres
 }
 
 float3 ComputeExactInstanceDir(uint face, int chunkPacked, uint storageSlot, float dispLX, float dispLZ)
@@ -555,7 +695,7 @@ float3 BlotchWorldPosDir(float3 instanceDir, uint face,
         if (slice != 0xFFFFFFFFu)
         {
             uint2 chunkRes = _ActiveLOD0ResolutionMap[sampleSlot];
-            terrainHeight = SampleHeightActiveTri(float2(sampleLX, sampleLZ), chunkRes, slice);
+            terrainHeight = SampleHeightActiveTri(float2(sampleLX, sampleLZ), chunkRes, slice, face);
         }
         else
         {
@@ -576,6 +716,70 @@ float3 BlotchWorldPosDir(float3 instanceDir, uint face,
     return _SphereCenter + instanceDir * (_SphereRadius + terrainHeight);
 }
 
+
+
+// ---- Slope alignment ----
+// Octahedral 16:16 packing of a unit vector into the instance's packedUp (0 = no tilt).
+uint PackUnitOct(float3 n)
+{
+    n /= (abs(n.x) + abs(n.y) + abs(n.z));
+    float2 e = n.z >= 0.0 ? n.xy : (1.0 - abs(n.yx)) * float2(n.x >= 0.0 ? 1.0 : -1.0, n.y >= 0.0 ? 1.0 : -1.0);
+    uint2 q = (uint2)round(saturate(e * 0.5 + 0.5) * 65535.0);
+    q = max(q, uint2(1u, 1u));   // never both zero: 0 is the "radial" sentinel
+    return (q.y << 16) | q.x;
+}
+
+// Terrain point at an angular offset (de, dn) from the instance's own scatter position.
+float3 TerrainPointOffset(uint face, int chunkPacked, uint storageSlot, float base_lx, float base_lz,
+                          float uv_dx, float uv_dz, float de, float dn, uint chunkLOD, uint protoIdx)
+{
+    float uvToAngular = (_HalfChunkLinearSize * 2.0) / _SphereRadius;
+    float ox = uv_dx + de, oz = uv_dz + dn;
+    float3 d = ComputeExactInstanceDir(face, chunkPacked, storageSlot,
+                                       base_lx + ox / uvToAngular, base_lz + oz / uvToAngular);
+    return BlotchWorldPosDir(d, face, base_lx, base_lz, ox, oz, chunkLOD, storageSlot, protoIdx, chunkPacked);
+}
+
+// How far an instance leans toward the ground normal: the prototype's slopeAlign, raised for
+// instances widened by auto thinning (a wide, short instance standing upright on a hill sinks its
+// uphill side underground). Returns 0 = stays radial.
+float SlopeLean(uint protoIdx, float widthMul)
+{
+    return max(_ProtoAutoParams2[protoIdx].y, saturate(1.0 - 1.0 / max(widthMul, 1.0)));
+}
+
+// Lean + footprint lift for one instance. Only runs for instances that lean (slopeAlign > 0 or
+// widened by auto thinning); everything else returns packedUp = 0 (radial) and no lift.
+// Samples the ground on all four sides of the footprint (~half the instance's width out):
+//  - normal from the central differences (+x vs -x, +z vs -z): the average slope;
+//  - lift: the most the ground rises above the instance's base plane at any of the four points.
+//    A wide, flat instance on convex ground otherwise has its edges inside the bump; lifting by
+//    exactly that amount (0 on flat or concave ground) keeps every edge visible. Capped at 0.5 m
+//    so a sharp ridge can't launch an instance. wp is moved in place.
+uint ComputeUpAndLift(float lean, inout float3 wp, uint face, int chunkPacked, uint storageSlot,
+                      float base_lx, float base_lz, float uv_dx, float uv_dz,
+                      uint chunkLOD, uint protoIdx, float widthMul)
+{
+    if (lean < 0.01) return 0u;
+    float3 radial = normalize(wp - _SphereCenter);
+    float stepM = clamp(0.5 * _ProtoAutoParams[protoIdx].x * widthMul, 0.5, 4.0);
+    float e = stepM / _SphereRadius;
+    float3 pXp = TerrainPointOffset(face, chunkPacked, storageSlot, base_lx, base_lz, uv_dx, uv_dz,  e, 0.0, chunkLOD, protoIdx);
+    float3 pXm = TerrainPointOffset(face, chunkPacked, storageSlot, base_lx, base_lz, uv_dx, uv_dz, -e, 0.0, chunkLOD, protoIdx);
+    float3 pZp = TerrainPointOffset(face, chunkPacked, storageSlot, base_lx, base_lz, uv_dx, uv_dz, 0.0,  e, chunkLOD, protoIdx);
+    float3 pZm = TerrainPointOffset(face, chunkPacked, storageSlot, base_lx, base_lz, uv_dx, uv_dz, 0.0, -e, chunkLOD, protoIdx);
+
+    float3 n = cross(pZp - pZm, pXp - pXm);
+    float len = length(n);
+    n = len < 1e-8 ? radial : n / len;
+    if (dot(n, radial) < 0.0) n = -n;
+    float3 up = normalize(lerp(radial, n, lean));
+
+    float rise = max(max(dot(pXp - wp, up), dot(pXm - wp, up)),
+                     max(dot(pZp - wp, up), dot(pZm - wp, up)));
+    wp += up * clamp(rise, 0.0, 0.5);
+    return PackUnitOct(up);
+}
 
 // =================================================================
 // KERNEL 1: CSVisibility  (unchanged)
@@ -694,6 +898,18 @@ void CSExpandBlotches(uint3 gid : SV_GroupID, uint3 gtid : SV_GroupThreadID)
             }
             uint selectedLOD = min(meshLOD, maxProtoLOD);
 
+            // Auto thinning in chunk-ring mode: keyed to the blotch centre's distance (blotches are
+            // small next to the distances where thinning kicks in). Falls back to the stepped
+            // per-LOD tables when the prototype has auto thinning off.
+            bool useAuto = AutoThinEnabled(protoIdx);
+            float autoKeep = 1.0, autoWidth = 1.0;
+            if (useAuto)
+            {
+                float3 cDir = ComputeExactInstanceDir(face, bl.chunkPacked, storageSlot, base_lx, base_lz);
+                float cDist = length(ApproxWorldPosFromDir(cDir, vis.boundCenterAlt) - _EyePos);
+                AutoKeepWidth(protoIdx, cDist, 1.0, false, autoKeep, autoWidth);
+            }
+
             [loop] for (uint inst = 0; inst < ic; inst++)
             {
                 uint hi = (seed << 16) | (inst & 0xFFFFu);
@@ -701,7 +917,7 @@ void CSExpandBlotches(uint3 gid : SV_GroupID, uint3 gtid : SV_GroupThreadID)
                 // Per-LOD density pruning (lodKeepFractions). Same stable hash as the distance
                 // path, so thinning is nested: a tree kept at 0.5 is also kept at 0.7, and
                 // nothing flickers as chunks change LOD.
-                float keep = KeepFractionForLOD(protoIdx, selectedLOD);
+                float keep = useAuto ? autoKeep : KeepFractionForLOD(protoIdx, selectedLOD);
                 if (keep < 0.999 && (pcg_hash(hi + 0xBEEFu) / 4294967296.0) > keep) continue;
 
                 uint h1 = pcg_hash(hi); uint h2 = pcg_hash(h1 + 1);
@@ -764,9 +980,13 @@ void CSExpandBlotches(uint3 gid : SV_GroupID, uint3 gtid : SV_GroupThreadID)
                         if (perBucketSlot < BucketCapacity(bucketIdx))
                         {
                             float2 scales = ComputeSizeScales(protoIdx, hi);
-    scales.y *= WidthMultiplierForLOD(protoIdx, selectedLOD);
+                            float wMulC = useAuto ? autoWidth : WidthMultiplierForLOD(protoIdx, selectedLOD);
+                            scales.y *= wMulC;   // width only, never height
+                            uint packedUp = ComputeUpAndLift(SlopeLean(protoIdx, wMulC), wp, face, bl.chunkPacked, storageSlot,
+                                                             base_lx, base_lz, uv_dx, uv_dz, chunkLOD, protoIdx, wMulC);
                             uint globalSlot = BucketOffset(bucketIdx) + perBucketSlot;
                             _InstanceOutputBuffer[globalSlot].worldPos = wp;
+                            _InstanceOutputBuffer[globalSlot].packedUp = packedUp;
                             _InstanceOutputBuffer[globalSlot].packedMeta = PackMeta(protoIdx, selectedLOD, rotQ, 128);
                             _InstanceOutputBuffer[globalSlot].seed = pcg_hash(hi + 9999);
                             _InstanceOutputBuffer[globalSlot].heightScale = scales.x;
@@ -982,7 +1202,8 @@ void CSGenerateDistanceInstances(uint3 gid : SV_GroupID, uint3 gtid : SV_GroupTh
     float instDist = length(approxWp - _EyePos);
 
     uint distBandLOD;
-    bool survived = SelectLODByDistance(protoIdx, instDist, distBandLOD);
+    float lodDither = pcg_hash(hi + 0x51EDu) / 4294967296.0;   // stable per instance
+    bool survived = SelectLODByDistanceDithered(protoIdx, instDist, lodDither, distBandLOD);
 
     // Targeted trace for debugging a specific prototype's instance-level flicker. Logs the
     // exact distance estimate and outcome for one blotch's first few instances, so a survive/cull
@@ -1001,7 +1222,10 @@ void CSGenerateDistanceInstances(uint3 gid : SV_GroupID, uint3 gtid : SV_GroupTh
 
     // Density pruning keyed to the distance band (thins far grass even if it reuses a mesh).
     // Index-based so it agrees with the count kernel's reduced icMax (see KeepInstanceByIndex).
-    float keep = KeepFractionForLOD(protoIdx, distBandLOD);
+    // Keep and size come from the BAND (continuous curve or stepped entry), evaluated at this
+    // instance's own distance.
+    float keep, bandWidthMul;
+    BandParamsAtDistance(protoIdx, distBandLOD, instDist, keep, bandWidthMul);
     if (!KeepInstanceByIndex(inst, BlotchFullInstanceCount(radius, density), keep, hi)) return;
 
     // Mesh LOD clamped to available meshes: bands past the last mesh become the billboard,
@@ -1021,9 +1245,12 @@ void CSGenerateDistanceInstances(uint3 gid : SV_GroupID, uint3 gtid : SV_GroupTh
     if (perBucketSlot >= BucketCapacity(bucketIdx)) return;
 
     float2 scales = ComputeSizeScales(protoIdx, hi);
-    scales.y *= WidthMultiplierForLOD(protoIdx, selectedLOD);
+    scales.y *= bandWidthMul;   // width only — height is never scaled by LOD (bands past the last mesh get their own width)
+    uint packedUp = ComputeUpAndLift(SlopeLean(protoIdx, bandWidthMul), wp, face, bl.chunkPacked, storageSlot,
+                                     base_lx, base_lz, uv_dx, uv_dz, chunkLOD, protoIdx, bandWidthMul);
     uint globalSlot = BucketOffset(bucketIdx) + perBucketSlot;
     _InstanceOutputBuffer[globalSlot].worldPos = wp;
+    _InstanceOutputBuffer[globalSlot].packedUp = packedUp;
     _InstanceOutputBuffer[globalSlot].packedMeta = PackMeta(protoIdx, selectedLOD, rotQ, 128);
     _InstanceOutputBuffer[globalSlot].seed = pcg_hash(hi + 9999);
     _InstanceOutputBuffer[globalSlot].heightScale = scales.x;

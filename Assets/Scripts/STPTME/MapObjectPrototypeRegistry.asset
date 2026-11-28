@@ -80,7 +80,13 @@ MonoBehaviour:
     - 1.754
     - 1.754
     - 1.754
+    lodBandSettings: []
     lodInstanceCapacityOverride: 0100000000200000b0260000c03000000040000050420100
+    autoThinning: 1
+    autoStartDistance: 0
+    autoFalloff: 1
+    autoMaxWidth: 12
+    slopeAlign: 0
   - name: Tree02Rework
     unityTerrainPrototypeIndex: 1
     lodMeshes:
@@ -148,7 +154,13 @@ MonoBehaviour:
     - 1.35
     - 1
     - 1.1
+    lodBandSettings: []
     lodInstanceCapacityOverride: 010000002e110000001c0000002000004437000038200100
+    autoThinning: 1
+    autoStartDistance: 0
+    autoFalloff: 1
+    autoMaxWidth: 12
+    slopeAlign: 0
   - name: Tree03Rework
     unityTerrainPrototypeIndex: 2
     lodMeshes:
@@ -216,7 +228,13 @@ MonoBehaviour:
     - 1.551
     - 1.754
     - 1.754
+    lodBandSettings: []
     lodInstanceCapacityOverride: 01000000000c000000100000001400000018000049920000
+    autoThinning: 1
+    autoStartDistance: 0
+    autoFalloff: 1
+    autoMaxWidth: 12
+    slopeAlign: 0
   - name: Tree01Rework
     unityTerrainPrototypeIndex: 3
     lodMeshes:
@@ -277,7 +295,13 @@ MonoBehaviour:
     - 1
     - 1
     - 1
+    lodBandSettings: []
     lodInstanceCapacityOverride: 0100000000120000001400000018000000900000
+    autoThinning: 1
+    autoStartDistance: 0
+    autoFalloff: 1
+    autoMaxWidth: 12
+    slopeAlign: 0
   - name: Tree04Rework
     unityTerrainPrototypeIndex: 4
     lodMeshes:
@@ -338,7 +362,13 @@ MonoBehaviour:
     - 1
     - 1
     - 1
+    lodBandSettings: []
     lodInstanceCapacityOverride: 01000000000a0000000c00000010000000700000
+    autoThinning: 1
+    autoStartDistance: 0
+    autoFalloff: 1
+    autoMaxWidth: 12
+    slopeAlign: 0
   - name: Tree01ReworkSavana
     unityTerrainPrototypeIndex: 5
     lodMeshes:
@@ -399,7 +429,13 @@ MonoBehaviour:
     - 1
     - 1
     - 1
+    lodBandSettings: []
     lodInstanceCapacityOverride: 01000000c4000000000100000002000000060000
+    autoThinning: 1
+    autoStartDistance: 0
+    autoFalloff: 1
+    autoMaxWidth: 12
+    slopeAlign: 0
   - name: Rock05Rework
     unityTerrainPrototypeIndex: 6
     lodMeshes:
@@ -457,7 +493,13 @@ MonoBehaviour:
     - 1
     - 1
     - 1
+    lodBandSettings: []
     lodInstanceCapacityOverride: 0100000000010000800100002e030000
+    autoThinning: 1
+    autoStartDistance: 0
+    autoFalloff: 1
+    autoMaxWidth: 12
+    slopeAlign: 0
   - name: Palm146
     unityTerrainPrototypeIndex: 7
     lodMeshes:
@@ -536,7 +578,13 @@ MonoBehaviour:
     - 1
     - 1
     - 1
+    lodBandSettings: []
     lodInstanceCapacityOverride: 000000000002000000020000000300000004000000040000000a0000
+    autoThinning: 1
+    autoStartDistance: 0
+    autoFalloff: 1
+    autoMaxWidth: 12
+    slopeAlign: 0
   - name: Grass02
     unityTerrainPrototypeIndex: 8
     lodMeshes:
@@ -624,7 +672,13 @@ MonoBehaviour:
     - 1
     - 1
     - 1
+    lodBandSettings: []
     lodInstanceCapacityOverride: 44160000b8250000b8880000409c0000a0860100befe010070d3020070d3020050a50500
+    autoThinning: 1
+    autoStartDistance: 0
+    autoFalloff: 1
+    autoMaxWidth: 12
+    slopeAlign: 0
   - name: Grass003
     unityTerrainPrototypeIndex: 9
     lodMeshes:
@@ -635,7 +689,8 @@ MonoBehaviour:
     - {fileID: -5630491982682799407, guid: eb2f91ba60bdd0246ad6837ff78162ac, type: 3}
     - {fileID: -6662511636155612916, guid: eb2f91ba60bdd0246ad6837ff78162ac, type: 3}
     - {fileID: 6583166193162609492, guid: eb2f91ba60bdd0246ad6837ff78162ac, type: 3}
-    billboardStartLOD: -1
+    - {fileID: 6583166193162609492, guid: eb2f91ba60bdd0246ad6837ff78162ac, type: 3}
+    billboardStartLOD: 6
     submeshMaterialsPerLOD:
     - submeshMaterials:
       - {fileID: 2100000, guid: 5d9a278adea359f4eb36e865e8f62aaa, type: 2}
@@ -651,8 +706,10 @@ MonoBehaviour:
       - {fileID: 2100000, guid: 5d9a278adea359f4eb36e865e8f62aaa, type: 2}
     - submeshMaterials:
       - {fileID: 2100000, guid: 5d9a278adea359f4eb36e865e8f62aaa, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: 5d9a278adea359f4eb36e865e8f62aaa, type: 2}
     heightOffset: 0
-    lod1PlusHeightOffset: 0
+    lod1PlusHeightOffset: 0.2
     shouldInstance: 1
     instanceAlways: 1
     hasConnectors: 0
@@ -677,21 +734,23 @@ MonoBehaviour:
     useDistanceLOD: 1
     chunkRingsPerLOD: 
     lodDistancesVariable:
+    - 1
+    - 2
     - 4
     - 8
-    - 12
-    - 16
-    - 20
-    - 24
-    - 30
+    - 32
+    - 64
+    - 128
+    - 256
     lodKeepFractions:
     - 1
-    - 1
-    - 1
-    - 1
-    - 1
-    - 1
-    - 1
+    - 0.9
+    - 0.8
+    - 0.7
+    - 0.6
+    - 0.5
+    - 0.4
+    - 0.3
     lodWidthMultipliers:
     - 1
     - 1
@@ -700,7 +759,46 @@ MonoBehaviour:
     - 1
     - 1
     - 1
-    lodInstanceCapacityOverride: 4f0600001b130000931b00001527000084340000cf4100009e830000
+    - 1
+    lodBandSettings:
+    - mode: 0
+      densityBias: 1
+      falloffOffset: 0
+      transitionWidth: 5
+    - mode: 0
+      densityBias: 1
+      falloffOffset: 0
+      transitionWidth: 5
+    - mode: 0
+      densityBias: 1
+      falloffOffset: 0
+      transitionWidth: 5
+    - mode: 0
+      densityBias: 1
+      falloffOffset: 0
+      transitionWidth: 5
+    - mode: 0
+      densityBias: 1
+      falloffOffset: 0
+      transitionWidth: 5
+    - mode: 0
+      densityBias: 1
+      falloffOffset: 0
+      transitionWidth: 5
+    - mode: 0
+      densityBias: 1
+      falloffOffset: 0
+      transitionWidth: 5
+    - mode: 0
+      densityBias: 1
+      falloffOffset: 0
+      transitionWidth: 5
+    lodInstanceCapacityOverride: 4f0600001b130000931b00001527000060ea0000f0490200801a0600801a0600
+    autoThinning: 1
+    autoStartDistance: 0
+    autoFalloff: 1
+    autoMaxWidth: 15
+    slopeAlign: 1
   - name: WoodFence01
     unityTerrainPrototypeIndex: -1
     lodMeshes:
@@ -760,7 +858,13 @@ MonoBehaviour:
     - 1
     - 1
     - 1
+    lodBandSettings: []
     lodInstanceCapacityOverride: 
+    autoThinning: 1
+    autoStartDistance: 0
+    autoFalloff: 1
+    autoMaxWidth: 12
+    slopeAlign: 0
   - name: StoneFence01
     unityTerrainPrototypeIndex: -1
     lodMeshes:
@@ -834,7 +938,13 @@ MonoBehaviour:
     - 1
     - 1
     - 1
+    lodBandSettings: []
     lodInstanceCapacityOverride: 
+    autoThinning: 1
+    autoStartDistance: 0
+    autoFalloff: 1
+    autoMaxWidth: 12
+    slopeAlign: 0
   - name: BasicTree 42
     unityTerrainPrototypeIndex: 10
     lodMeshes:
@@ -909,7 +1019,13 @@ MonoBehaviour:
     - 1
     - 1
     - 1
+    lodBandSettings: []
     lodInstanceCapacityOverride: 
+    autoThinning: 1
+    autoStartDistance: 0
+    autoFalloff: 1
+    autoMaxWidth: 12
+    slopeAlign: 0
   - name: BasicTree 58
     unityTerrainPrototypeIndex: 11
     lodMeshes:
@@ -984,7 +1100,13 @@ MonoBehaviour:
     - 1
     - 1
     - 1
+    lodBandSettings: []
     lodInstanceCapacityOverride: 
+    autoThinning: 1
+    autoStartDistance: 0
+    autoFalloff: 1
+    autoMaxWidth: 12
+    slopeAlign: 0
   - name: BasicTree 59
     unityTerrainPrototypeIndex: 12
     lodMeshes:
@@ -1059,7 +1181,13 @@ MonoBehaviour:
     - 1
     - 1
     - 1
+    lodBandSettings: []
     lodInstanceCapacityOverride: 
+    autoThinning: 1
+    autoStartDistance: 0
+    autoFalloff: 1
+    autoMaxWidth: 12
+    slopeAlign: 0
   - name: BasicTree 424
     unityTerrainPrototypeIndex: 13
     lodMeshes:
@@ -1134,7 +1262,13 @@ MonoBehaviour:
     - 1
     - 1
     - 1
+    lodBandSettings: []
     lodInstanceCapacityOverride: 
+    autoThinning: 1
+    autoStartDistance: 0
+    autoFalloff: 1
+    autoMaxWidth: 12
+    slopeAlign: 0
   - name: BasicTree 446
     unityTerrainPrototypeIndex: 14
     lodMeshes:
@@ -1209,7 +1343,13 @@ MonoBehaviour:
     - 1
     - 1
     - 1
+    lodBandSettings: []
     lodInstanceCapacityOverride: 
+    autoThinning: 1
+    autoStartDistance: 0
+    autoFalloff: 1
+    autoMaxWidth: 12
+    slopeAlign: 0
   - name: BasicTree 456
     unityTerrainPrototypeIndex: 15
     lodMeshes:
@@ -1284,7 +1424,13 @@ MonoBehaviour:
     - 1
     - 1
     - 1
+    lodBandSettings: []
     lodInstanceCapacityOverride: 
+    autoThinning: 1
+    autoStartDistance: 0
+    autoFalloff: 1
+    autoMaxWidth: 12
+    slopeAlign: 0
   - name: BasicTree 488
     unityTerrainPrototypeIndex: 16
     lodMeshes:
@@ -1359,7 +1505,13 @@ MonoBehaviour:
     - 1
     - 1
     - 1
+    lodBandSettings: []
     lodInstanceCapacityOverride: 
+    autoThinning: 1
+    autoStartDistance: 0
+    autoFalloff: 1
+    autoMaxWidth: 12
+    slopeAlign: 0
   - name: BasicTree 489
     unityTerrainPrototypeIndex: 17
     lodMeshes:
@@ -1434,7 +1586,13 @@ MonoBehaviour:
     - 1
     - 1
     - 1
+    lodBandSettings: []
     lodInstanceCapacityOverride: 
+    autoThinning: 1
+    autoStartDistance: 0
+    autoFalloff: 1
+    autoMaxWidth: 12
+    slopeAlign: 0
   - name: BasicTree 500
     unityTerrainPrototypeIndex: 18
     lodMeshes:
@@ -1509,7 +1667,13 @@ MonoBehaviour:
     - 1
     - 1
     - 1
+    lodBandSettings: []
     lodInstanceCapacityOverride: 
+    autoThinning: 1
+    autoStartDistance: 0
+    autoFalloff: 1
+    autoMaxWidth: 12
+    slopeAlign: 0
   - name: BasicTree 504
     unityTerrainPrototypeIndex: 19
     lodMeshes:
@@ -1583,7 +1747,13 @@ MonoBehaviour:
     - 1
     - 1
     - 1
+    lodBandSettings: []
     lodInstanceCapacityOverride: 
+    autoThinning: 1
+    autoStartDistance: 0
+    autoFalloff: 1
+    autoMaxWidth: 12
+    slopeAlign: 0
   - name: BasicTree 511
     unityTerrainPrototypeIndex: 20
     lodMeshes:
@@ -1655,7 +1825,13 @@ MonoBehaviour:
     - 1
     - 1
     - 1
+    lodBandSettings: []
     lodInstanceCapacityOverride: 
+    autoThinning: 1
+    autoStartDistance: 0
+    autoFalloff: 1
+    autoMaxWidth: 12
+    slopeAlign: 0
   - name: BasicTree 533
     unityTerrainPrototypeIndex: 21
     lodMeshes:
@@ -1727,7 +1903,13 @@ MonoBehaviour:
     - 1
     - 1
     - 1
+    lodBandSettings: []
     lodInstanceCapacityOverride: 
+    autoThinning: 1
+    autoStartDistance: 0
+    autoFalloff: 1
+    autoMaxWidth: 12
+    slopeAlign: 0
   - name: BasicTree 549
     unityTerrainPrototypeIndex: 22
     lodMeshes:
@@ -1799,7 +1981,13 @@ MonoBehaviour:
     - 1
     - 1
     - 1
+    lodBandSettings: []
     lodInstanceCapacityOverride: 
+    autoThinning: 1
+    autoStartDistance: 0
+    autoFalloff: 1
+    autoMaxWidth: 12
+    slopeAlign: 0
   - name: Wheat
     unityTerrainPrototypeIndex: 23
     lodMeshes:
@@ -1875,7 +2063,13 @@ MonoBehaviour:
     - 1
     - 1
     - 1
+    lodBandSettings: []
     lodInstanceCapacityOverride: 
+    autoThinning: 1
+    autoStartDistance: 0
+    autoFalloff: 1
+    autoMaxWidth: 12
+    slopeAlign: 0
   - name: Poppy
     unityTerrainPrototypeIndex: 24
     lodMeshes:
@@ -1954,7 +2148,13 @@ MonoBehaviour:
     - 1
     - 1
     - 1
+    lodBandSettings: []
     lodInstanceCapacityOverride: 
+    autoThinning: 1
+    autoStartDistance: 0
+    autoFalloff: 1
+    autoMaxWidth: 12
+    slopeAlign: 0
   - name: Tomato
     unityTerrainPrototypeIndex: 25
     lodMeshes:
@@ -2036,7 +2236,13 @@ MonoBehaviour:
     - 1
     - 1
     - 1
+    lodBandSettings: []
     lodInstanceCapacityOverride: 0904000075030000840900007f0700008f0f0000fb150000b6020000c5140000
+    autoThinning: 1
+    autoStartDistance: 0
+    autoFalloff: 1
+    autoMaxWidth: 12
+    slopeAlign: 0
   - name: Corn
     unityTerrainPrototypeIndex: 26
     lodMeshes:
@@ -2124,7 +2330,13 @@ MonoBehaviour:
     - 1
     - 1
     - 1
+    lodBandSettings: []
     lodInstanceCapacityOverride: 
+    autoThinning: 1
+    autoStartDistance: 0
+    autoFalloff: 1
+    autoMaxWidth: 12
+    slopeAlign: 0
   - name: Grass02 representing potato
     unityTerrainPrototypeIndex: 27
     lodMeshes:
@@ -2137,7 +2349,7 @@ MonoBehaviour:
     - {fileID: -6528009378711253735, guid: 34dd5e3c4cfbdba479f80f3db1501ff9, type: 3}
     - {fileID: -6528009378711253735, guid: 34dd5e3c4cfbdba479f80f3db1501ff9, type: 3}
     - {fileID: -6528009378711253735, guid: 34dd5e3c4cfbdba479f80f3db1501ff9, type: 3}
-    billboardStartLOD: -1
+    billboardStartLOD: 6
     submeshMaterialsPerLOD:
     - submeshMaterials:
       - {fileID: 2100000, guid: 0c154f321b15add46aa1c49ecfaafd17, type: 2}
@@ -2212,7 +2424,13 @@ MonoBehaviour:
     - 1
     - 1
     - 1
-    lodInstanceCapacityOverride: 44160000b8250000b8880000409c0000a0860100befe010070d3020070d3020050a50500
+    lodBandSettings: []
+    lodInstanceCapacityOverride: 44160000b8250000b8880000409c0000a0860100befe0100b08f0600b08f0600b08f0600
+    autoThinning: 1
+    autoStartDistance: 0
+    autoFalloff: 1
+    autoMaxWidth: 12
+    slopeAlign: 0
   - name: Tree_Apple
     unityTerrainPrototypeIndex: 28
     lodMeshes:
@@ -2290,7 +2508,13 @@ MonoBehaviour:
     - 1
     - 1
     - 1
+    lodBandSettings: []
     lodInstanceCapacityOverride: 
+    autoThinning: 1
+    autoStartDistance: 0
+    autoFalloff: 1
+    autoMaxWidth: 12
+    slopeAlign: 0
   - name: Sunflower0
     unityTerrainPrototypeIndex: 29
     lodMeshes:
@@ -2379,7 +2603,13 @@ MonoBehaviour:
     - 1
     - 1
     - 1
+    lodBandSettings: []
     lodInstanceCapacityOverride: 
+    autoThinning: 1
+    autoStartDistance: 0
+    autoFalloff: 1
+    autoMaxWidth: 12
+    slopeAlign: 0
   - name: Sunflower1
     unityTerrainPrototypeIndex: 30
     lodMeshes:
@@ -2469,7 +2699,13 @@ MonoBehaviour:
     - 1
     - 1
     - 1
+    lodBandSettings: []
     lodInstanceCapacityOverride: 
+    autoThinning: 1
+    autoStartDistance: 0
+    autoFalloff: 1
+    autoMaxWidth: 12
+    slopeAlign: 0
   - name: Hay Bale 0
     unityTerrainPrototypeIndex: -1
     lodMeshes:
@@ -2535,7 +2771,13 @@ MonoBehaviour:
     - 1
     - 1
     - 1
+    lodBandSettings: []
     lodInstanceCapacityOverride: 010000008001000073010000730100007301000073010000
+    autoThinning: 1
+    autoStartDistance: 0
+    autoFalloff: 1
+    autoMaxWidth: 12
+    slopeAlign: 0
   - name: Hay Bale 1
     unityTerrainPrototypeIndex: -1
     lodMeshes:
@@ -2596,7 +2838,13 @@ MonoBehaviour:
     - 1
     - 1
     - 1
+    lodBandSettings: []
     lodInstanceCapacityOverride: 
+    autoThinning: 1
+    autoStartDistance: 0
+    autoFalloff: 1
+    autoMaxWidth: 12
+    slopeAlign: 0
   - name: Hay Bale 2
     unityTerrainPrototypeIndex: -1
     lodMeshes:
@@ -2657,7 +2905,13 @@ MonoBehaviour:
     - 1
     - 1
     - 1
+    lodBandSettings: []
     lodInstanceCapacityOverride: 
+    autoThinning: 1
+    autoStartDistance: 0
+    autoFalloff: 1
+    autoMaxWidth: 12
+    slopeAlign: 0
   canopyPalette:
   - {r: 0.18, g: 0.32, b: 0.12, a: 1}
   - {r: 0.3, g: 0.42, b: 0.18, a: 1}
