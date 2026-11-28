@@ -80,31 +80,7 @@ MonoBehaviour:
     - 1.754
     - 1.754
     - 1.754
-    lodBandSettings:
-    - mode: 0
-      densityBias: 0
-      falloffOffset: 0
-      transitionWidth: 0
-    - mode: 0
-      densityBias: 0
-      falloffOffset: 0
-      transitionWidth: 0
-    - mode: 0
-      densityBias: 0
-      falloffOffset: 0
-      transitionWidth: 0
-    - mode: 0
-      densityBias: 0
-      falloffOffset: 0
-      transitionWidth: 0
-    - mode: 0
-      densityBias: 0
-      falloffOffset: 0
-      transitionWidth: 0
-    - mode: 0
-      densityBias: 0
-      falloffOffset: 0
-      transitionWidth: 0
+    lodBandSettings: []
     lodInstanceCapacityOverride: 0100000000200000b0260000c03000000040000050420100
     autoThinning: 1
     autoStartDistance: 0
@@ -179,36 +155,12 @@ MonoBehaviour:
     - 1
     - 1
     - 1
-    lodBandSettings:
-    - mode: 0
-      densityBias: 0
-      falloffOffset: 0
-      transitionWidth: 0
-    - mode: 0
-      densityBias: 0
-      falloffOffset: 0
-      transitionWidth: 0
-    - mode: 0
-      densityBias: 0
-      falloffOffset: 0
-      transitionWidth: 0
-    - mode: 0
-      densityBias: 0
-      falloffOffset: 0
-      transitionWidth: 0
-    - mode: 0
-      densityBias: 0
-      falloffOffset: 0
-      transitionWidth: 0
-    - mode: 0
-      densityBias: 0
-      falloffOffset: 0
-      transitionWidth: 0
+    lodBandSettings: []
     lodInstanceCapacityOverride: 010000002e110000001c0000002000008890000038200100
-    autoThinning: 0
-    autoStartDistance: 150
+    autoThinning: 1
+    autoStartDistance: 300
     autoFalloff: 1
-    autoMaxWidth: 1.5
+    autoMaxWidth: 4
     fadePastMaxWidth: 0
     slopeAlign: 0
   - name: Tree03Rework

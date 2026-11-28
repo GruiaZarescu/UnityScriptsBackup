@@ -72,9 +72,10 @@ public class SizeVariabilitySettings
     [Range(0.1f, 2f)] public float minHeightScale = 0.8f;
     [Tooltip("Maximum height scale factor.")]
     [Range(0.1f, 3f)] public float maxHeightScale = 1.2f;
-    [Tooltip("Minimum width scale factor (relative to base, not height).")]
+    [Tooltip("Minimum width-to-height ratio. Final width = height scale x this ratio, so taller instances " +
+             "are proportionally wider (1 = authored proportions). Drawn independently of height.")]
     [Range(0.1f, 2f)] public float minWidthScale = 0.8f;
-    [Tooltip("Maximum width scale factor (relative to base, not height).")]
+    [Tooltip("Maximum width-to-height ratio. Final width = height scale x this ratio.")]
     [Range(0.1f, 3f)] public float maxWidthScale = 1.2f;
 
     // ── Distribution curve ────────────────────────────────────────────────
@@ -89,8 +90,8 @@ public class SizeVariabilitySettings
     /// Packs settings into a float4 for GPU upload.
     /// x = minScale (uniform) or minHeightScale
     /// y = maxScale (uniform) or maxHeightScale
-    /// z = minWidthScale (0 if uniform mode)
-    /// w = maxWidthScale (0 if uniform mode)
+    /// z = minWidthScale, a width-to-height ratio (0 if uniform mode)
+    /// w = maxWidthScale, a width-to-height ratio (0 if uniform mode)
     /// Mode and steepness are packed into separate buffer.
     /// </summary>
     public Vector4 PackForGPU()
@@ -141,23 +142,7 @@ public class SizeVariabilitySettings
         if (!enabled)
             return Vector2.one;
 
-        // Two independent uniform values
-        uint h1 = PCGHash(seed);
-        uint h2 = PCGHash(h1);
-        float u1 = h1 / 4294967296f;
-        float u2 = h2 / 4294967296f;
-
-        // Average gives triangular distribution (peaks at 0.5)
-        float bell = (u1 + u2) * 0.5f;
-
-        // Distance from center [0,1]
-        float dist = Mathf.Abs(bell - 0.5f) * 2f;
-
-        // Apply steepness
-        float shaped = Mathf.Pow(dist, distributionSteepness);
-
-        // Map back to [0,1], preserving which side of center
-        float t = bell >= 0.5f ? 0.5f + shaped * 0.5f : 0.5f - shaped * 0.5f;
+        float t = BellCurve(seed);
 
         if (mode == SizeVariabilityMode.Uniform)
         {
@@ -166,10 +151,31 @@ public class SizeVariabilitySettings
         }
         else // HeightWidth mode
         {
+            // WIDTH IS A RATIO OF HEIGHT (intended; the opposite of SpeedTree's absolute width).
+            // Mirrors ImpostorSolver.compute ComputeSizeScales exactly: finalWidth = height x aspect,
+            // aspect drawn from an INDEPENDENT seed (seed ^ 0x9E3779B9) so proportions vary per
+            // instance. Previously this used an absolute width on the shared t, which made
+            // GPU-instanced trees ~40% wider on average than their prefab counterparts.
             float heightScale = Mathf.Lerp(minHeightScale, maxHeightScale, t);
-            float widthScale = Mathf.Lerp(minWidthScale, maxWidthScale, t);
-            return new Vector2(heightScale, widthScale);
+            float widthAspect = Mathf.Lerp(minWidthScale, maxWidthScale, BellCurve(seed ^ 0x9E3779B9u));
+            return new Vector2(heightScale, heightScale * widthAspect);
         }
+    }
+
+    /// <summary>Same as GPU BellCurveDistribution: shaped triangular distribution in [0,1].</summary>
+    private float BellCurve(uint seed)
+    {
+        // Two independent uniform values; their average is triangular (peaks at 0.5).
+        uint h1 = PCGHash(seed);
+        uint h2 = PCGHash(h1);
+        float u1 = h1 / 4294967296f;
+        float u2 = h2 / 4294967296f;
+        float bell = (u1 + u2) * 0.5f;
+
+        // Distance from centre, shaped by steepness, mapped back preserving the side.
+        float dist = Mathf.Abs(bell - 0.5f) * 2f;
+        float shaped = Mathf.Pow(dist, distributionSteepness);
+        return bell >= 0.5f ? 0.5f + shaped * 0.5f : 0.5f - shaped * 0.5f;
     }
 }
 
