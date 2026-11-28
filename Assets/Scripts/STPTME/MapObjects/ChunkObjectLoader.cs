@@ -312,10 +312,11 @@ public class ChunkObjectLoader : MonoBehaviour
             // Spawn as GameObject
             var settings = TerrainManagementSettings.Instance;
             
-            // Compute deterministic size scales for cell objects
-            // Use position hash as seed for cell objects (they don't have blotch seeds)
-            uint cellSeed = (uint)sourcedObjectInstance.position.GetHashCode();
-            Vector2 cellScales = entry.sizeVariability.ComputeSizeScalesCPU(cellSeed);
+            // Deterministic size scales for cell objects: same seed MapContentOrchestrator gives this
+            // object when it's GPU-instanced instead, through the same per-instance size seed, so the
+            // object is the same size whichever way it ends up being rendered.
+            uint cellSeed = BlotchHash.MapObjectSeed(sourcedObjectInstance.position, sourcedObjectInstance.prototypeIndex);
+            Vector2 cellScales = entry.sizeVariability.ComputeSizeScalesCPU(BlotchHash.SizeSeed(cellSeed));
             
             var spawned = prefabStreamer.SpawnObject(
             sourcedObjectInstance.prototypeIndex,
@@ -368,7 +369,7 @@ public class ChunkObjectLoader : MonoBehaviour
 
                 // Compute deterministic size scales (matches GPU pipeline)
                 // For single-instance blotches, instanceID = 0
-                uint sizeSeed = (uint)((blob.Seed & 0xFFFF) << 16) | 0u;
+                uint sizeSeed = BlotchHash.SizeSeed(blob.Seed);
                 Vector2 scales = entry.sizeVariability.ComputeSizeScalesCPU(sizeSeed);
                 float heightScale = scales.x;
                 float widthScale = scales.y;

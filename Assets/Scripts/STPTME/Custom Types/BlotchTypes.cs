@@ -597,5 +597,29 @@ namespace CustomTypes
             return (uint)(treePosition.x * 73856093f + treePosition.z * 19349663f + prototypeIndex * 83492791f);
         }
 
+        /// <summary>
+        /// Seed for a scene-placed map object (the cells path). Single source of truth for BOTH
+        /// destinations: MapContentOrchestrator uses it when converting the object to a GPU blotch,
+        /// ChunkObjectLoader when spawning it as a prefab. Session-stable only (Vector3.GetHashCode),
+        /// which is all either side needs.
+        /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static uint MapObjectSeed(Vector3 position, int prototypeIndex)
+        {
+            return (uint)(position.GetHashCode() ^ (prototypeIndex * 2654435761u));
+        }
+
+        /// <summary>
+        /// Per-instance size-variability seed, exactly as the GPU builds it in ImpostorSolver.compute:
+        /// (blotchSeed16 &lt;&lt; 16) | instanceIndex. Only the low 16 bits of the blotch seed survive
+        /// BlotchData packing, so they're all that's used here too. Every prefab spawn path must call
+        /// this (instance 0 for single objects) so a prefab and its instanced copy get the same size.
+        /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static uint SizeSeed(uint blotchSeed, uint instanceIndex = 0u)
+        {
+            return ((blotchSeed & 0xFFFFu) << 16) | (instanceIndex & 0xFFFFu);
+        }
+
     }
 }

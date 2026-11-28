@@ -148,7 +148,8 @@ namespace STPTME.MapObjects
                     // Deterministic-enough seed for GPU wind/variation hashing. Doesn't need
                     // to survive across sessions with bit-exact stability, only to be stable
                     // for the lifetime of this loaded buffer.
-                    uint seed = (uint)(instance.position.GetHashCode() ^ (instance.prototypeIndex * 2654435761u));
+                    // Shared with ChunkObjectLoader's prefab path so both destinations size it identically.
+                    uint seed = BlotchHash.MapObjectSeed(instance.position, instance.prototypeIndex);
 
                     BlotchData converted = MapObjectToBlotchConversion.ConvertToBlotch(
                         addr.packed, addr.face, (byte)instance.prototypeIndex, entry.conflictCategory,
