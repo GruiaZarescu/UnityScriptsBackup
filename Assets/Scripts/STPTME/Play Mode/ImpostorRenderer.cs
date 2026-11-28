@@ -1057,6 +1057,8 @@ public class ImpostorRenderer : MonoBehaviour
     // ===== INDIRECT DRAW =====
 
     private MaterialPropertyBlock drawProps;
+    // One-element scratch array for MaterialPropertyBlock.CopySHCoefficientArraysFrom (no per-frame alloc).
+    private readonly SphericalHarmonicsL2[] ambientSH = new SphericalHarmonicsL2[1];
 
     private void DrawIndirect()
     {
@@ -1077,6 +1079,14 @@ public class ImpostorRenderer : MonoBehaviour
             drawProps.SetBuffer("_ProtoColorParamsBuffer", protoColorParamsBuffer);
 
         drawProps.SetVector("_SphereCenter", sphereCenter);
+
+        // Ambient: give every indirect draw the scene's sky ambient probe, the same SH a probe-less
+        // prefab (URP Lit) gets. With the default BlendProbes, Unity picks ONE set of SH values per
+        // draw call at the bounds centre — planetBounds is centred on the planet core — so instanced
+        // objects got a different (weaker, wrong-hued) ambient than prefabs: darker, more saturated.
+        // Read every frame so Lighting-window changes (intensity multiplier, colours) apply live.
+        ambientSH[0] = RenderSettings.ambientProbe;
+        drawProps.CopySHCoefficientArraysFrom(ambientSH);
         
         // Pass Camera Position for billboarding!
         Camera cam = GetActiveCamera();
@@ -1101,7 +1111,8 @@ public class ImpostorRenderer : MonoBehaviour
                 bucket.mesh, 0, bucket.material,
                 planetBounds,
                 argsBuffer, bucket.argsBufferOffset,
-                drawProps, bucketShadowMode, bucket.receiveShadows, 0, null);
+                drawProps, bucketShadowMode, bucket.receiveShadows, 0, null,
+                LightProbeUsage.CustomProvided);   // SH comes from drawProps (see ambientSH above)
         }
     }
 

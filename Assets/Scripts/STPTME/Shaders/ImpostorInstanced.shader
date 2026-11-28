@@ -331,7 +331,18 @@ Shader "Custom/ImpostorInstanced_URP"
                 float  NdotL     = saturate(dot(normalWS, mainLight.direction));
                 float3 ambient   = SampleSH(normalWS);
 
-                float3 finalColor = texColor.rgb * tint * (mainLight.color * NdotL + ambient);
+                // Mirror URP Lit for the prefab materials' setup (metallic 0, smoothness 0, specular
+                // highlights off, environment reflections off), so instanced and prefab match exactly:
+                //   diffuse  = albedo * (1 - 0.04)                       (OneMinusReflectivityMetallic(0))
+                //   indirect = ambientSH * diffuse
+                //            + _GlossyEnvironmentColor * 0.5 * 0.04       (EnvironmentBRDF: surfaceReduction
+                //              1/(roughness^2+1) = 0.5, lerp(spec, grazing, fresnel) = 0.04 at smoothness 0)
+                // That last term is NOT multiplied by albedo: it's the grey/sky lift prefabs had and
+                // instances didn't, which grew with the ambient multiplier along a "different axis".
+                float3 albedo     = texColor.rgb * tint;
+                float3 diffuseCol = albedo * kDielectricSpec.a;
+                float3 finalColor = diffuseCol * (mainLight.color * NdotL + ambient)
+                                  + _GlossyEnvironmentColor.rgb * (0.5 * kDielectricSpec.r);
 
                 // Scene fog. multi_compile_fog was declared above but fog was never applied, so
                 // instanced objects stayed fully saturated at any distance while prefabs (URP Lit)
