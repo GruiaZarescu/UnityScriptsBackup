@@ -15,7 +15,14 @@ Shader "Custom/ImpostorInstanced_URP"
         _Variation_Offset ("Variation Offset", Vector) = (1, 1, 0, 0)
         _Color_Variation_Scale ("Color Variation Scale", Float) = 0.01
         _Color_Variation ("Color Variation", Color) = (0.539, 0.575, 0.236, 1)
-        _BillboardNormalUp ("Billboard Normal Up", Range(0, 4)) = 1
+        _BillboardNormalUp ("Billboard Normal Up", Range(-2, 4)) = 1
+        // Rounded-crown shading for the 1-tri billboard (both 0 = flat card, the old look).
+        // Side: sideways normal tilt per metre from the trunk axis (edges lean outward).
+        // Curve: extra up-tilt per metre above Center (top faces the sky, bottom faces down).
+        // Positions are the prototype's nominal size in metres (instance size variation excluded).
+        _BillboardNormalSide ("Billboard Normal Side (per m)", Range(0, 6)) = 0
+        _BillboardNormalCurve ("Billboard Normal Curve (per m)", Range(-3, 3)) = 0
+        _BillboardNormalCenter ("Billboard Normal Center Height (m)", Float) = 0
         // Blends EVERY LOD's lighting normal toward the ground normal. 0 = mesh normals (old
         // behaviour). 0.6-1 makes grass shade the same at every LOD regardless of how each LOD
         // mesh's normals were authored, and matches the terrain underneath.
@@ -133,6 +140,12 @@ Shader "Custom/ImpostorInstanced_URP"
                 // row: all-LOD normal-up blend + pad (must match the shadow pass CBUFFER)
                 float  _NormalUp;
                 float3 _CBPad2;
+
+                // row: billboard normal shaping (must match in every pass CBUFFER)
+                float  _BillboardNormalSide;
+                float  _BillboardNormalCurve;
+                float  _BillboardNormalCenter;
+                float  _CBPad3;
             CBUFFER_END
 
             // ── Instance buffer & per-proto buffers ───────────────────────────
@@ -222,7 +235,13 @@ Shader "Custom/ImpostorInstanced_URP"
                     float3 right       = cross(dir, forwardProj);
 
                     worldOffset = right * localPos.x + dir * localPos.y + forwardProj * localPos.z;
-                    finalNormal = normalize(forwardProj + dir * _BillboardNormalUp);
+                    // Light the flat card like a rounded crown: the normal leans toward the side a
+                    // vertex sits on and further up with height. It's linear in position, so the
+                    // per-vertex value interpolates exactly across the triangle (frag re-normalises).
+                    float3 nominalPos = IN.positionOS.xyz * baseScale;   // prototype metres, no size variation
+                    finalNormal = normalize(forwardProj
+                                + right * (nominalPos.x * _BillboardNormalSide)
+                                + dir   * (_BillboardNormalUp + (nominalPos.y - _BillboardNormalCenter) * _BillboardNormalCurve));
                 }
                 else
                 {
@@ -426,6 +445,12 @@ Shader "Custom/ImpostorInstanced_URP"
 
                 float  _NormalUp;
                 float3 _CBPad2;
+
+                // row: billboard normal shaping (must match in every pass CBUFFER)
+                float  _BillboardNormalSide;
+                float  _BillboardNormalCurve;
+                float  _BillboardNormalCenter;
+                float  _CBPad3;
             CBUFFER_END
 
             struct InstanceData

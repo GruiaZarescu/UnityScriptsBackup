@@ -385,7 +385,11 @@ public class ChunkObjectLoader : MonoBehaviour
                     heightScale,  
                     blob.Seed,
                     settings.sphereCenter,
-                    widthScale);
+                    widthScale,
+                    // Same orientation the GPU gives this blotch's instance 0 (hash or explicit yaw,
+                    // in the shader's tangent frame); was a fixed 0 deg, so LOD0->LOD1 visibly rotated.
+                    explicitRotation: MapObjectToBlotchConversion.InstanceWorldRotation(
+                        worldPos, settings.sphereCenter, BlotchHash.InstanceRotQ(blob)));
                 spawnedCount++;
             }
         }

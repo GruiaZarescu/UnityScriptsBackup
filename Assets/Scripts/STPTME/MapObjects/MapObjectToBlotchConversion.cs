@@ -45,6 +45,16 @@ namespace STPTME.MapObjects
             tangent = Vector3.Cross(dir, binormal);
         }
 
+        public static Quaternion InstanceWorldRotation(Vector3 worldPos, Vector3 sphereCenter, uint rotQ)
+        {
+            // Forward version of ExtractYawDegrees: the exact world orientation the shader gives an
+            // instance with this rotQ. Local +Z -> binormal*cos - tangent*sin, local +Y -> dir
+            // (LookRotation then yields local +X -> tangent*cos + binormal*sin, as in the shader).
+            BuildTangentBinormalFrame(worldPos, sphereCenter, out Vector3 dir, out Vector3 tangent, out Vector3 binormal);
+            float rot = rotQ / 255f * (2f * Mathf.PI);
+            Vector3 forward = binormal * Mathf.Cos(rot) - tangent * Mathf.Sin(rot);
+            return Quaternion.LookRotation(forward, dir);
+        }
         /// <summary>
         /// Extracts the yaw (in degrees, matching BlotchData.QuantizeYaw's 0..360 convention)
         /// that reproduces this object's world-space forward direction under the shader's

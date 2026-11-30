@@ -621,5 +621,18 @@ namespace CustomTypes
             return ((blotchSeed & 0xFFFFu) << 16) | (instanceIndex & 0xFFFFu);
         }
 
+        /// <summary>
+        /// Quantized yaw (0-255 -> 0..360 deg) the GPU gives this instance: ImpostorSolver.compute
+        /// ResolveRotQ(bl, (pcg_hash(hi) >> 24) &amp; 0xFF) with hi = SizeSeed(seed, inst), or the
+        /// blotch's explicit yaw when it has one. Prefab spawns must use this (via
+        /// MapObjectToBlotchConversion.InstanceWorldRotation) so LOD0 prefabs face exactly like
+        /// their instanced LOD1+ copies.
+        /// </summary>
+        public static uint InstanceRotQ(in BlotchData blotch, uint instanceIndex = 0u)
+        {
+            if (blotch.HasExplicitRotation) return (blotch.packedRotation >> 8) & 0xFFu;
+            return (PCGHash(SizeSeed(blotch.Seed, instanceIndex)) >> 24) & 0xFFu;
+        }
+
     }
 }

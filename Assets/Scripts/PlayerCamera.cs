@@ -20,6 +20,21 @@ public class PlayerCamera : MonoBehaviour
     private float _targetVerticalAngle;
     private float _currentDistance;
     private float _targetDistance;
+
+    // External look override (dev survey autopilot). While on, mouse look and zoom are ignored and
+    // the camera uses the planar direction / pitch handed in via SetExternalLook every frame.
+    private bool _externalLook;
+    public bool ExternalLookActive => _externalLook;
+
+    public void SetExternalLookActive(bool active) => _externalLook = active;
+
+    /// <summary>planarDirection: any direction (projected onto the follow target's tangent plane).
+    /// pitchDegrees: positive = looking down.</summary>
+    public void SetExternalLook(Vector3 planarDirection, float pitchDegrees)
+    {
+        if (planarDirection.sqrMagnitude > 1e-8f) _planarDirection = planarDirection.normalized;
+        _targetVerticalAngle = pitchDegrees;
+    }
     private void Awake()
     {
         _currentDistance = _defaultDistance;
@@ -100,6 +115,7 @@ public class PlayerCamera : MonoBehaviour
     {
         if (_followTransform)
         {
+            if (_externalLook) { rotationInput = Vector3.zero; zoomInput = 0f; }
             HandleRotationInput(deltaTime, rotationInput, out Quaternion targetRotation);
             HandlePosition(deltaTime, zoomInput, targetRotation);
          }

@@ -906,7 +906,12 @@ void CSExpandBlotches(uint3 gid : SV_GroupID, uint3 gtid : SV_GroupThreadID)
             if (useAuto)
             {
                 float3 cDir = ComputeExactInstanceDir(face, bl.chunkPacked, storageSlot, base_lx, base_lz);
-                float cDist = length(ApproxWorldPosFromDir(cDir, vis.boundCenterAlt) - _EyePos);
+                // SURFACE (great-circle) distance, not 3D: chunk-ring mode picks mesh LOD / prefab-vs-
+                // instance by ring on the sphere, so thinning must be measured the same way. With 3D
+                // distance, flying high made the first instanced ring very wide right next to un-thinned
+                // prefabs in the player's own chunks. atan2(|cross|, dot) stays precise at small angles.
+                float3 eyeDir = normalize(_EyePos - _SphereCenter);
+                float  cDist  = _SphereRadius * atan2(length(cross(cDir, eyeDir)), dot(cDir, eyeDir));
                 AutoKeepWidth(protoIdx, cDist, 1.0, false, autoKeep, autoWidth);
             }
 

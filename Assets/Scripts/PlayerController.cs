@@ -54,6 +54,21 @@ public class PlayerController : MonoBehaviour, ICharacterController
     private Vector3 _flyVelocityTarget;
     public bool IsFlying => _flying;
 
+    // Dev survey autopilot: while set, keyboard fly input and the fly toggle key are ignored and
+    // the character only moves through TeleportTo.
+    public bool AutopilotActive { get; set; }
+
+    public void SetFlyMode(bool flying) { if (flying != _flying) SetFlying(flying); }
+
+    /// <summary>Instantly moves the character (no interpolation, velocity zeroed).</summary>
+    public void TeleportTo(Vector3 position)
+    {
+        _motor.SetPosition(position, true);
+        _motor.BaseVelocity = Vector3.zero;
+        _flyVelocityTarget = Vector3.zero;
+        RefreshCharacterUp();
+    }
+
     private const float MinUpMagnitude = 1e-6f;
 
     private void Start()
@@ -144,12 +159,12 @@ public class PlayerController : MonoBehaviour, ICharacterController
         RefreshCharacterUp();
 
         var kbToggle = Keyboard.current;
-        if (FlyModeAllowed && kbToggle != null && kbToggle[_flyToggleKey].wasPressedThisFrame)
+        if (FlyModeAllowed && !AutopilotActive && kbToggle != null && kbToggle[_flyToggleKey].wasPressedThisFrame)
             SetFlying(!_flying);
 
         if (_flying)
         {
-            _flyVelocityTarget = ComputeFlyVelocity(ref inputs);
+            _flyVelocityTarget = AutopilotActive ? Vector3.zero : ComputeFlyVelocity(ref inputs);
             // Face the horizontal part of the travel direction so the pig stays upright.
             Vector3 planar = Vector3.ProjectOnPlane(_flyVelocityTarget, _newUpVector);
             _lookInputVector = planar.sqrMagnitude > 1e-4f ? planar.normalized : Vector3.zero;

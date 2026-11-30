@@ -60,7 +60,7 @@ MonoBehaviour:
     canopyPaletteIndex: 0
     canopyMaskByLOD: []
     useDistanceLOD: 0
-    chunkRingsPerLOD: 000000000300000004000000050000000600000008000000
+    chunkRingsPerLOD: 00000000030000000400000005000000060000000a000000
     lodDistancesVariable:
     - 20
     - 40
@@ -81,9 +81,9 @@ MonoBehaviour:
     - 1.754
     - 1.754
     lodBandSettings: []
-    lodInstanceCapacityOverride: 0100000000200000b0260000c03000000040000050420100
+    lodInstanceCapacityOverride: 0f0000008e0a0000a709000046080000ea2a00003d070100
     autoThinning: 1
-    autoStartDistance: 0
+    autoStartDistance: 200
     autoFalloff: 1
     autoMaxWidth: 2
     fadePastMaxWidth: 0
@@ -135,7 +135,7 @@ MonoBehaviour:
     canopyPaletteIndex: 0
     canopyMaskByLOD: []
     useDistanceLOD: 0
-    chunkRingsPerLOD: 000000000300000004000000050000000800000014000000
+    chunkRingsPerLOD: 000000000300000004000000050000000800000012000000
     lodDistancesVariable:
     - 20
     - 40
@@ -144,10 +144,10 @@ MonoBehaviour:
     lodKeepFractions:
     - 1
     - 1
-    - 0.325
-    - 0.325
-    - 0.325
-    - 0.325
+    - 1
+    - 1
+    - 1
+    - 1
     lodWidthMultipliers:
     - 1
     - 1
@@ -156,11 +156,11 @@ MonoBehaviour:
     - 1
     - 1
     lodBandSettings: []
-    lodInstanceCapacityOverride: 010000002e110000001c0000002000008890000038200100
+    lodInstanceCapacityOverride: e20200001a0800003b0a0000a92100004ad5000023720000
     autoThinning: 1
-    autoStartDistance: 300
+    autoStartDistance: 360
     autoFalloff: 1
-    autoMaxWidth: 4
+    autoMaxWidth: 1.75
     fadePastMaxWidth: 0
     slopeAlign: 0
   - name: Tree03Rework
@@ -231,9 +231,9 @@ MonoBehaviour:
     - 1
     - 1
     lodBandSettings: []
-    lodInstanceCapacityOverride: 01000000000c00000010000000140000d430000049920000
+    lodInstanceCapacityOverride: 740100003d04000085040000ea040000802500005b940000
     autoThinning: 1
-    autoStartDistance: 0
+    autoStartDistance: 200
     autoFalloff: 1
     autoMaxWidth: 1.75
     fadePastMaxWidth: 0
@@ -246,8 +246,11 @@ MonoBehaviour:
     - {fileID: -4027656428146962628, guid: 7b03b6d693fad3348bee78e0b2e61863, type: 3}
     - {fileID: -2583985508249245190, guid: 7b03b6d693fad3348bee78e0b2e61863, type: 3}
     - {fileID: 4614324947569104867, guid: 7b03b6d693fad3348bee78e0b2e61863, type: 3}
+    - {fileID: 4713189688797703090, guid: 7b03b6d693fad3348bee78e0b2e61863, type: 3}
     billboardStartLOD: 5
     submeshMaterialsPerLOD:
+    - submeshMaterials:
+      - {fileID: 2100000, guid: 3ec9115c34e8f804c93db1c17c267628, type: 2}
     - submeshMaterials:
       - {fileID: 2100000, guid: 3ec9115c34e8f804c93db1c17c267628, type: 2}
     - submeshMaterials:
@@ -303,11 +306,11 @@ MonoBehaviour:
     - 1
     - 1
     lodBandSettings: []
-    lodInstanceCapacityOverride: 0100000000120000001400000018000080bb0000
+    lodInstanceCapacityOverride: 0101000055040000d003000042030000a51d000041a60000
     autoThinning: 1
-    autoStartDistance: 0
-    autoFalloff: 1
-    autoMaxWidth: 1.5
+    autoStartDistance: 200
+    autoFalloff: 1.7
+    autoMaxWidth: 2.5
     fadePastMaxWidth: 0
     slopeAlign: 0
   - name: Tree04Rework
@@ -318,8 +321,11 @@ MonoBehaviour:
     - {fileID: 6752287440664631223, guid: 07c175d92c1ab574da29acc3e3080bba, type: 3}
     - {fileID: -267597267566366184, guid: 07c175d92c1ab574da29acc3e3080bba, type: 3}
     - {fileID: -5198286234402889611, guid: 07c175d92c1ab574da29acc3e3080bba, type: 3}
-    billboardStartLOD: 4
+    - {fileID: 791472234718355147, guid: 07c175d92c1ab574da29acc3e3080bba, type: 3}
+    billboardStartLOD: 5
     submeshMaterialsPerLOD:
+    - submeshMaterials:
+      - {fileID: 2100000, guid: d7aef6e6d622b6249b9d7358f80c448d, type: 2}
     - submeshMaterials:
       - {fileID: 2100000, guid: d7aef6e6d622b6249b9d7358f80c448d, type: 2}
     - submeshMaterials:
@@ -354,7 +360,7 @@ MonoBehaviour:
     canopyPaletteIndex: 0
     canopyMaskByLOD: []
     useDistanceLOD: 0
-    chunkRingsPerLOD: 0000000003000000040000000500000010000000
+    chunkRingsPerLOD: 000000000300000004000000050000000600000010000000
     lodDistancesVariable:
     - 20
     - 40
@@ -365,17 +371,21 @@ MonoBehaviour:
     - 1
     - 1
     - 1
+    - 1
+    - 1
     lodWidthMultipliers:
     - 1
     - 1
     - 1
     - 1
+    - 1
+    - 1
     lodBandSettings: []
-    lodInstanceCapacityOverride: 01000000000a0000000c00001027000000700000
+    lodInstanceCapacityOverride: f000000016030000bf0200008002000059260000b4660000
     autoThinning: 1
-    autoStartDistance: 0
-    autoFalloff: 1
-    autoMaxWidth: 1.5
+    autoStartDistance: 200
+    autoFalloff: 1.7
+    autoMaxWidth: 2.5
     fadePastMaxWidth: 0
     slopeAlign: 0
   - name: Tree01ReworkSavana
@@ -386,7 +396,7 @@ MonoBehaviour:
     - {fileID: -4027656428146962628, guid: 7b03b6d693fad3348bee78e0b2e61863, type: 3}
     - {fileID: -2583985508249245190, guid: 7b03b6d693fad3348bee78e0b2e61863, type: 3}
     - {fileID: 4614324947569104867, guid: 7b03b6d693fad3348bee78e0b2e61863, type: 3}
-    billboardStartLOD: -1
+    billboardStartLOD: 4
     submeshMaterialsPerLOD:
     - submeshMaterials:
       - {fileID: 2100000, guid: d1d65532d592de3498e7e249b1975d28, type: 2}
@@ -422,7 +432,7 @@ MonoBehaviour:
     canopyPaletteIndex: 0
     canopyMaskByLOD: []
     useDistanceLOD: 0
-    chunkRingsPerLOD: 
+    chunkRingsPerLOD: 0000000003000000040000000500000008000000
     lodDistancesVariable:
     - 20
     - 40
@@ -439,12 +449,12 @@ MonoBehaviour:
     - 1
     - 1
     lodBandSettings: []
-    lodInstanceCapacityOverride: 01000000c4000000000100000002000000060000
+    lodInstanceCapacityOverride: 0e000000350000004d0000000b0100003e0a0000
     autoThinning: 1
-    autoStartDistance: 0
-    autoFalloff: 1
-    autoMaxWidth: 12
-    fadePastMaxWidth: 1
+    autoStartDistance: 200
+    autoFalloff: 0.8
+    autoMaxWidth: 1.1
+    fadePastMaxWidth: 0
     slopeAlign: 0
   - name: Rock05Rework
     unityTerrainPrototypeIndex: 6
@@ -504,12 +514,12 @@ MonoBehaviour:
     - 1
     - 1
     lodBandSettings: []
-    lodInstanceCapacityOverride: 0100000000010000800100002e030000
+    lodInstanceCapacityOverride: 010000005c010000150100003c030000
     autoThinning: 1
-    autoStartDistance: 0
-    autoFalloff: 1
-    autoMaxWidth: 12
-    fadePastMaxWidth: 1
+    autoStartDistance: 200
+    autoFalloff: 0.2
+    autoMaxWidth: 1.2
+    fadePastMaxWidth: 0
     slopeAlign: 0
   - name: Palm146
     unityTerrainPrototypeIndex: 7
@@ -568,12 +578,12 @@ MonoBehaviour:
       maxWidthScale: 1.2
       distributionSteepness: 2
     impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
-    sourcePrefab: {fileID: 7524002481145723867, guid: b86e3873fdca6344799a2871db0361ec, type: 3}
+    sourcePrefab: {fileID: 4677971098212405248, guid: b8382ca46b96a524e804435c0e1c6b6e, type: 3}
     canopyOverlayEnabled: 0
     canopyPaletteIndex: 0
     canopyMaskByLOD: []
     useDistanceLOD: 0
-    chunkRingsPerLOD: 
+    chunkRingsPerLOD: 0000000003000000040000000500000006000000070000000a000000
     lodDistancesVariable:
     - 20
     - 40
@@ -590,12 +600,12 @@ MonoBehaviour:
     - 1
     - 1
     lodBandSettings: []
-    lodInstanceCapacityOverride: 000000000002000000020000000300000004000000040000000a0000
+    lodInstanceCapacityOverride: 3d000000af000000b8000000f20000000c01000014030000331c0000
     autoThinning: 1
-    autoStartDistance: 0
+    autoStartDistance: 200
     autoFalloff: 1
-    autoMaxWidth: 12
-    fadePastMaxWidth: 1
+    autoMaxWidth: 1.5
+    fadePastMaxWidth: 0
     slopeAlign: 0
   - name: Grass02
     unityTerrainPrototypeIndex: 8
@@ -685,7 +695,7 @@ MonoBehaviour:
     - 1
     - 1
     lodBandSettings: []
-    lodInstanceCapacityOverride: 44160000b8250000b8880000409c0000a0860100befe010070d3020070d3020050a50500
+    lodInstanceCapacityOverride: 010000000100000001000000010000000100000001000000010000000100000001000000
     autoThinning: 1
     autoStartDistance: 0
     autoFalloff: 1
@@ -806,7 +816,7 @@ MonoBehaviour:
       densityBias: 1
       falloffOffset: 0
       transitionWidth: 5
-    lodInstanceCapacityOverride: 4f0600001b130000931b00001527000060ea0000f0490200801a0600801a0600
+    lodInstanceCapacityOverride: 08000000970000003f030000c30d0000024101005f5c0200e3040400f98e0400
     autoThinning: 1
     autoStartDistance: 0
     autoFalloff: 1
@@ -873,8 +883,8 @@ MonoBehaviour:
     - 1
     - 1
     lodBandSettings: []
-    lodInstanceCapacityOverride: 
-    autoThinning: 1
+    lodInstanceCapacityOverride: 00000000e9030000360400001c200000
+    autoThinning: 0
     autoStartDistance: 0
     autoFalloff: 1
     autoMaxWidth: 12
@@ -954,8 +964,8 @@ MonoBehaviour:
     - 1
     - 1
     lodBandSettings: []
-    lodInstanceCapacityOverride: 
-    autoThinning: 1
+    lodInstanceCapacityOverride: 00000000be0100006c010000330100008f010000e10100002f080000
+    autoThinning: 0
     autoStartDistance: 0
     autoFalloff: 1
     autoMaxWidth: 12
@@ -977,14 +987,14 @@ MonoBehaviour:
       - {fileID: 2100000, guid: 659cde74f63466c45ac1889fcb9e71a2, type: 2}
       - {fileID: 2100000, guid: 4814f1b7976d220488a4b5ba8f6e12a3, type: 2}
     - submeshMaterials:
-      - {fileID: 2100000, guid: 659cde74f63466c45ac1889fcb9e71a2, type: 2}
       - {fileID: 2100000, guid: 4814f1b7976d220488a4b5ba8f6e12a3, type: 2}
+      - {fileID: 2100000, guid: 659cde74f63466c45ac1889fcb9e71a2, type: 2}
     - submeshMaterials:
-      - {fileID: 2100000, guid: 659cde74f63466c45ac1889fcb9e71a2, type: 2}
       - {fileID: 2100000, guid: 4814f1b7976d220488a4b5ba8f6e12a3, type: 2}
+      - {fileID: 2100000, guid: 659cde74f63466c45ac1889fcb9e71a2, type: 2}
     - submeshMaterials:
-      - {fileID: 2100000, guid: 659cde74f63466c45ac1889fcb9e71a2, type: 2}
       - {fileID: 2100000, guid: 4814f1b7976d220488a4b5ba8f6e12a3, type: 2}
+      - {fileID: 2100000, guid: 659cde74f63466c45ac1889fcb9e71a2, type: 2}
     - submeshMaterials:
       - {fileID: 2100000, guid: 4814f1b7976d220488a4b5ba8f6e12a3, type: 2}
       - {fileID: 2100000, guid: 659cde74f63466c45ac1889fcb9e71a2, type: 2}
@@ -1017,7 +1027,7 @@ MonoBehaviour:
     canopyPaletteIndex: 0
     canopyMaskByLOD: []
     useDistanceLOD: 0
-    chunkRingsPerLOD: 
+    chunkRingsPerLOD: 0000000003000000040000000500000006000000070000000a000000
     lodDistancesVariable:
     - 5
     - 10
@@ -1026,22 +1036,27 @@ MonoBehaviour:
     - 25
     lodKeepFractions:
     - 1
-    - 0.9
-    - 0.8
-    - 0.7
-    - 0.6
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
     lodWidthMultipliers:
     - 1
     - 1
     - 1
     - 1
+    - 1
+    - 1
+    - 1
     lodBandSettings: []
-    lodInstanceCapacityOverride: 
+    lodInstanceCapacityOverride: 0b000000370000004a000000520000005600000025010000560b0000
     autoThinning: 1
-    autoStartDistance: 0
+    autoStartDistance: 200
     autoFalloff: 1
-    autoMaxWidth: 12
-    fadePastMaxWidth: 1
+    autoMaxWidth: 1.25
+    fadePastMaxWidth: 0
     slopeAlign: 0
   - name: BasicTree 58
     unityTerrainPrototypeIndex: 11
@@ -1059,20 +1074,20 @@ MonoBehaviour:
       - {fileID: 2100000, guid: 659cde74f63466c45ac1889fcb9e71a2, type: 2}
       - {fileID: 2100000, guid: 4814f1b7976d220488a4b5ba8f6e12a3, type: 2}
     - submeshMaterials:
-      - {fileID: 2100000, guid: 659cde74f63466c45ac1889fcb9e71a2, type: 2}
       - {fileID: 2100000, guid: 4814f1b7976d220488a4b5ba8f6e12a3, type: 2}
+      - {fileID: 2100000, guid: 659cde74f63466c45ac1889fcb9e71a2, type: 2}
     - submeshMaterials:
-      - {fileID: 2100000, guid: 659cde74f63466c45ac1889fcb9e71a2, type: 2}
       - {fileID: 2100000, guid: 4814f1b7976d220488a4b5ba8f6e12a3, type: 2}
+      - {fileID: 2100000, guid: 659cde74f63466c45ac1889fcb9e71a2, type: 2}
     - submeshMaterials:
-      - {fileID: 2100000, guid: 659cde74f63466c45ac1889fcb9e71a2, type: 2}
       - {fileID: 2100000, guid: 4814f1b7976d220488a4b5ba8f6e12a3, type: 2}
+      - {fileID: 2100000, guid: 659cde74f63466c45ac1889fcb9e71a2, type: 2}
     - submeshMaterials:
-      - {fileID: 2100000, guid: 659cde74f63466c45ac1889fcb9e71a2, type: 2}
       - {fileID: 2100000, guid: 4814f1b7976d220488a4b5ba8f6e12a3, type: 2}
+      - {fileID: 2100000, guid: 659cde74f63466c45ac1889fcb9e71a2, type: 2}
     - submeshMaterials:
-      - {fileID: 2100000, guid: 659cde74f63466c45ac1889fcb9e71a2, type: 2}
       - {fileID: 2100000, guid: 4814f1b7976d220488a4b5ba8f6e12a3, type: 2}
+      - {fileID: 2100000, guid: 659cde74f63466c45ac1889fcb9e71a2, type: 2}
     - submeshMaterials:
       - {fileID: 2100000, guid: 4814f1b7976d220488a4b5ba8f6e12a3, type: 2}
     heightOffset: 0
@@ -1099,7 +1114,7 @@ MonoBehaviour:
     canopyPaletteIndex: 0
     canopyMaskByLOD: []
     useDistanceLOD: 0
-    chunkRingsPerLOD: 
+    chunkRingsPerLOD: 0000000003000000040000000500000006000000070000000a000000
     lodDistancesVariable:
     - 5
     - 10
@@ -1108,22 +1123,27 @@ MonoBehaviour:
     - 25
     lodKeepFractions:
     - 1
-    - 0.9
-    - 0.8
-    - 0.7
-    - 0.6
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
     lodWidthMultipliers:
     - 1
     - 1
     - 1
     - 1
+    - 1
+    - 1
+    - 1
     lodBandSettings: []
-    lodInstanceCapacityOverride: 
+    lodInstanceCapacityOverride: 060000001c0000002300000028000000330000009b00000074060000
     autoThinning: 1
-    autoStartDistance: 0
+    autoStartDistance: 200
     autoFalloff: 1
-    autoMaxWidth: 12
-    fadePastMaxWidth: 1
+    autoMaxWidth: 1.25
+    fadePastMaxWidth: 0
     slopeAlign: 0
   - name: BasicTree 59
     unityTerrainPrototypeIndex: 12
@@ -1141,17 +1161,17 @@ MonoBehaviour:
       - {fileID: 2100000, guid: 659cde74f63466c45ac1889fcb9e71a2, type: 2}
       - {fileID: 2100000, guid: 4814f1b7976d220488a4b5ba8f6e12a3, type: 2}
     - submeshMaterials:
-      - {fileID: 2100000, guid: 659cde74f63466c45ac1889fcb9e71a2, type: 2}
       - {fileID: 2100000, guid: 4814f1b7976d220488a4b5ba8f6e12a3, type: 2}
+      - {fileID: 2100000, guid: 659cde74f63466c45ac1889fcb9e71a2, type: 2}
     - submeshMaterials:
-      - {fileID: 2100000, guid: 659cde74f63466c45ac1889fcb9e71a2, type: 2}
       - {fileID: 2100000, guid: 4814f1b7976d220488a4b5ba8f6e12a3, type: 2}
+      - {fileID: 2100000, guid: 659cde74f63466c45ac1889fcb9e71a2, type: 2}
     - submeshMaterials:
-      - {fileID: 2100000, guid: 659cde74f63466c45ac1889fcb9e71a2, type: 2}
       - {fileID: 2100000, guid: 4814f1b7976d220488a4b5ba8f6e12a3, type: 2}
+      - {fileID: 2100000, guid: 659cde74f63466c45ac1889fcb9e71a2, type: 2}
     - submeshMaterials:
-      - {fileID: 2100000, guid: 659cde74f63466c45ac1889fcb9e71a2, type: 2}
       - {fileID: 2100000, guid: 4814f1b7976d220488a4b5ba8f6e12a3, type: 2}
+      - {fileID: 2100000, guid: 659cde74f63466c45ac1889fcb9e71a2, type: 2}
     - submeshMaterials:
       - {fileID: 2100000, guid: 4814f1b7976d220488a4b5ba8f6e12a3, type: 2}
       - {fileID: 2100000, guid: 659cde74f63466c45ac1889fcb9e71a2, type: 2}
@@ -1181,7 +1201,7 @@ MonoBehaviour:
     canopyPaletteIndex: 0
     canopyMaskByLOD: []
     useDistanceLOD: 0
-    chunkRingsPerLOD: 
+    chunkRingsPerLOD: 0000000003000000040000000500000006000000070000000a000000
     lodDistancesVariable:
     - 5
     - 10
@@ -1190,22 +1210,27 @@ MonoBehaviour:
     - 25
     lodKeepFractions:
     - 1
-    - 0.9
-    - 0.8
-    - 0.7
-    - 0.6
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
     lodWidthMultipliers:
     - 1
     - 1
     - 1
     - 1
+    - 1
+    - 1
+    - 1
     lodBandSettings: []
-    lodInstanceCapacityOverride: 
+    lodInstanceCapacityOverride: 050000001600000019000000200000002600000099000000f3060000
     autoThinning: 1
-    autoStartDistance: 0
+    autoStartDistance: 200
     autoFalloff: 1
-    autoMaxWidth: 12
-    fadePastMaxWidth: 1
+    autoMaxWidth: 1.25
+    fadePastMaxWidth: 0
     slopeAlign: 0
   - name: BasicTree 424
     unityTerrainPrototypeIndex: 13
@@ -1223,14 +1248,14 @@ MonoBehaviour:
       - {fileID: 2100000, guid: 659cde74f63466c45ac1889fcb9e71a2, type: 2}
       - {fileID: 2100000, guid: 4814f1b7976d220488a4b5ba8f6e12a3, type: 2}
     - submeshMaterials:
-      - {fileID: 2100000, guid: 659cde74f63466c45ac1889fcb9e71a2, type: 2}
       - {fileID: 2100000, guid: 4814f1b7976d220488a4b5ba8f6e12a3, type: 2}
+      - {fileID: 2100000, guid: 659cde74f63466c45ac1889fcb9e71a2, type: 2}
     - submeshMaterials:
-      - {fileID: 2100000, guid: 659cde74f63466c45ac1889fcb9e71a2, type: 2}
       - {fileID: 2100000, guid: 4814f1b7976d220488a4b5ba8f6e12a3, type: 2}
+      - {fileID: 2100000, guid: 659cde74f63466c45ac1889fcb9e71a2, type: 2}
     - submeshMaterials:
-      - {fileID: 2100000, guid: 659cde74f63466c45ac1889fcb9e71a2, type: 2}
       - {fileID: 2100000, guid: 4814f1b7976d220488a4b5ba8f6e12a3, type: 2}
+      - {fileID: 2100000, guid: 659cde74f63466c45ac1889fcb9e71a2, type: 2}
     - submeshMaterials:
       - {fileID: 2100000, guid: 4814f1b7976d220488a4b5ba8f6e12a3, type: 2}
       - {fileID: 2100000, guid: 659cde74f63466c45ac1889fcb9e71a2, type: 2}
@@ -1263,7 +1288,7 @@ MonoBehaviour:
     canopyPaletteIndex: 0
     canopyMaskByLOD: []
     useDistanceLOD: 0
-    chunkRingsPerLOD: 
+    chunkRingsPerLOD: 0000000003000000040000000500000006000000070000000a000000
     lodDistancesVariable:
     - 5
     - 10
@@ -1272,22 +1297,27 @@ MonoBehaviour:
     - 25
     lodKeepFractions:
     - 1
-    - 0.9
-    - 0.8
-    - 0.7
-    - 0.6
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
     lodWidthMultipliers:
     - 1
     - 1
     - 1
     - 1
+    - 1
+    - 1
+    - 1
     lodBandSettings: []
-    lodInstanceCapacityOverride: 
+    lodInstanceCapacityOverride: 03000000200000002d0000003c000000510000009e010000810c0000
     autoThinning: 1
-    autoStartDistance: 0
+    autoStartDistance: 200
     autoFalloff: 1
-    autoMaxWidth: 12
-    fadePastMaxWidth: 1
+    autoMaxWidth: 1.25
+    fadePastMaxWidth: 0
     slopeAlign: 0
   - name: BasicTree 446
     unityTerrainPrototypeIndex: 14
@@ -1305,17 +1335,17 @@ MonoBehaviour:
       - {fileID: 2100000, guid: 659cde74f63466c45ac1889fcb9e71a2, type: 2}
       - {fileID: 2100000, guid: 4814f1b7976d220488a4b5ba8f6e12a3, type: 2}
     - submeshMaterials:
-      - {fileID: 2100000, guid: 659cde74f63466c45ac1889fcb9e71a2, type: 2}
       - {fileID: 2100000, guid: 4814f1b7976d220488a4b5ba8f6e12a3, type: 2}
+      - {fileID: 2100000, guid: 659cde74f63466c45ac1889fcb9e71a2, type: 2}
     - submeshMaterials:
-      - {fileID: 2100000, guid: 659cde74f63466c45ac1889fcb9e71a2, type: 2}
       - {fileID: 2100000, guid: 4814f1b7976d220488a4b5ba8f6e12a3, type: 2}
+      - {fileID: 2100000, guid: 659cde74f63466c45ac1889fcb9e71a2, type: 2}
     - submeshMaterials:
-      - {fileID: 2100000, guid: 659cde74f63466c45ac1889fcb9e71a2, type: 2}
       - {fileID: 2100000, guid: 4814f1b7976d220488a4b5ba8f6e12a3, type: 2}
+      - {fileID: 2100000, guid: 659cde74f63466c45ac1889fcb9e71a2, type: 2}
     - submeshMaterials:
-      - {fileID: 2100000, guid: 659cde74f63466c45ac1889fcb9e71a2, type: 2}
       - {fileID: 2100000, guid: 4814f1b7976d220488a4b5ba8f6e12a3, type: 2}
+      - {fileID: 2100000, guid: 659cde74f63466c45ac1889fcb9e71a2, type: 2}
     - submeshMaterials:
       - {fileID: 2100000, guid: 4814f1b7976d220488a4b5ba8f6e12a3, type: 2}
       - {fileID: 2100000, guid: 659cde74f63466c45ac1889fcb9e71a2, type: 2}
@@ -1345,7 +1375,7 @@ MonoBehaviour:
     canopyPaletteIndex: 0
     canopyMaskByLOD: []
     useDistanceLOD: 0
-    chunkRingsPerLOD: 
+    chunkRingsPerLOD: 0000000003000000040000000500000006000000070000000a000000
     lodDistancesVariable:
     - 5
     - 10
@@ -1354,22 +1384,27 @@ MonoBehaviour:
     - 25
     lodKeepFractions:
     - 1
-    - 0.9
-    - 0.8
-    - 0.7
-    - 0.6
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
     lodWidthMultipliers:
     - 1
     - 1
     - 1
     - 1
+    - 1
+    - 1
+    - 1
     lodBandSettings: []
-    lodInstanceCapacityOverride: 
+    lodInstanceCapacityOverride: 010000000b0000000f000000170000001800000060000000df030000
     autoThinning: 1
-    autoStartDistance: 0
+    autoStartDistance: 200
     autoFalloff: 1
-    autoMaxWidth: 12
-    fadePastMaxWidth: 1
+    autoMaxWidth: 1.25
+    fadePastMaxWidth: 0
     slopeAlign: 0
   - name: BasicTree 456
     unityTerrainPrototypeIndex: 15
@@ -1387,20 +1422,20 @@ MonoBehaviour:
       - {fileID: 2100000, guid: 659cde74f63466c45ac1889fcb9e71a2, type: 2}
       - {fileID: 2100000, guid: 4814f1b7976d220488a4b5ba8f6e12a3, type: 2}
     - submeshMaterials:
-      - {fileID: 2100000, guid: 659cde74f63466c45ac1889fcb9e71a2, type: 2}
       - {fileID: 2100000, guid: 4814f1b7976d220488a4b5ba8f6e12a3, type: 2}
+      - {fileID: 2100000, guid: 659cde74f63466c45ac1889fcb9e71a2, type: 2}
     - submeshMaterials:
-      - {fileID: 2100000, guid: 659cde74f63466c45ac1889fcb9e71a2, type: 2}
       - {fileID: 2100000, guid: 4814f1b7976d220488a4b5ba8f6e12a3, type: 2}
+      - {fileID: 2100000, guid: 659cde74f63466c45ac1889fcb9e71a2, type: 2}
     - submeshMaterials:
-      - {fileID: 2100000, guid: 659cde74f63466c45ac1889fcb9e71a2, type: 2}
       - {fileID: 2100000, guid: 4814f1b7976d220488a4b5ba8f6e12a3, type: 2}
+      - {fileID: 2100000, guid: 659cde74f63466c45ac1889fcb9e71a2, type: 2}
     - submeshMaterials:
-      - {fileID: 2100000, guid: 659cde74f63466c45ac1889fcb9e71a2, type: 2}
       - {fileID: 2100000, guid: 4814f1b7976d220488a4b5ba8f6e12a3, type: 2}
+      - {fileID: 2100000, guid: 659cde74f63466c45ac1889fcb9e71a2, type: 2}
     - submeshMaterials:
-      - {fileID: 2100000, guid: 659cde74f63466c45ac1889fcb9e71a2, type: 2}
       - {fileID: 2100000, guid: 4814f1b7976d220488a4b5ba8f6e12a3, type: 2}
+      - {fileID: 2100000, guid: 659cde74f63466c45ac1889fcb9e71a2, type: 2}
     - submeshMaterials:
       - {fileID: 2100000, guid: 4814f1b7976d220488a4b5ba8f6e12a3, type: 2}
     heightOffset: 0
@@ -1427,7 +1462,7 @@ MonoBehaviour:
     canopyPaletteIndex: 0
     canopyMaskByLOD: []
     useDistanceLOD: 0
-    chunkRingsPerLOD: 
+    chunkRingsPerLOD: 0000000003000000040000000500000006000000070000000a000000
     lodDistancesVariable:
     - 5
     - 10
@@ -1436,22 +1471,27 @@ MonoBehaviour:
     - 25
     lodKeepFractions:
     - 1
-    - 0.9
-    - 0.8
-    - 0.7
-    - 0.6
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
     lodWidthMultipliers:
     - 1
     - 1
     - 1
     - 1
+    - 1
+    - 1
+    - 1
     lodBandSettings: []
-    lodInstanceCapacityOverride: 
+    lodInstanceCapacityOverride: 030000000f0000001b000000200000002b000000af000000b6050000
     autoThinning: 1
-    autoStartDistance: 0
+    autoStartDistance: 200
     autoFalloff: 1
-    autoMaxWidth: 12
-    fadePastMaxWidth: 1
+    autoMaxWidth: 1.25
+    fadePastMaxWidth: 0
     slopeAlign: 0
   - name: BasicTree 488
     unityTerrainPrototypeIndex: 16
@@ -1469,17 +1509,17 @@ MonoBehaviour:
       - {fileID: 2100000, guid: 659cde74f63466c45ac1889fcb9e71a2, type: 2}
       - {fileID: 2100000, guid: 4814f1b7976d220488a4b5ba8f6e12a3, type: 2}
     - submeshMaterials:
-      - {fileID: 2100000, guid: 659cde74f63466c45ac1889fcb9e71a2, type: 2}
       - {fileID: 2100000, guid: 4814f1b7976d220488a4b5ba8f6e12a3, type: 2}
+      - {fileID: 2100000, guid: 659cde74f63466c45ac1889fcb9e71a2, type: 2}
     - submeshMaterials:
-      - {fileID: 2100000, guid: 659cde74f63466c45ac1889fcb9e71a2, type: 2}
       - {fileID: 2100000, guid: 4814f1b7976d220488a4b5ba8f6e12a3, type: 2}
+      - {fileID: 2100000, guid: 659cde74f63466c45ac1889fcb9e71a2, type: 2}
     - submeshMaterials:
-      - {fileID: 2100000, guid: 659cde74f63466c45ac1889fcb9e71a2, type: 2}
       - {fileID: 2100000, guid: 4814f1b7976d220488a4b5ba8f6e12a3, type: 2}
+      - {fileID: 2100000, guid: 659cde74f63466c45ac1889fcb9e71a2, type: 2}
     - submeshMaterials:
-      - {fileID: 2100000, guid: 659cde74f63466c45ac1889fcb9e71a2, type: 2}
       - {fileID: 2100000, guid: 4814f1b7976d220488a4b5ba8f6e12a3, type: 2}
+      - {fileID: 2100000, guid: 659cde74f63466c45ac1889fcb9e71a2, type: 2}
     - submeshMaterials:
       - {fileID: 2100000, guid: 4814f1b7976d220488a4b5ba8f6e12a3, type: 2}
       - {fileID: 2100000, guid: 659cde74f63466c45ac1889fcb9e71a2, type: 2}
@@ -1509,7 +1549,7 @@ MonoBehaviour:
     canopyPaletteIndex: 0
     canopyMaskByLOD: []
     useDistanceLOD: 0
-    chunkRingsPerLOD: 
+    chunkRingsPerLOD: 0000000003000000040000000500000006000000070000000a000000
     lodDistancesVariable:
     - 5
     - 10
@@ -1518,22 +1558,27 @@ MonoBehaviour:
     - 25
     lodKeepFractions:
     - 1
-    - 0.9
-    - 0.8
-    - 0.7
-    - 0.6
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
     lodWidthMultipliers:
     - 1
     - 1
     - 1
     - 1
+    - 1
+    - 1
+    - 1
     lodBandSettings: []
-    lodInstanceCapacityOverride: 
+    lodInstanceCapacityOverride: 03000000120000001f0000002d00000039000000ef000000ca0c0000
     autoThinning: 1
-    autoStartDistance: 0
+    autoStartDistance: 200
     autoFalloff: 1
-    autoMaxWidth: 12
-    fadePastMaxWidth: 1
+    autoMaxWidth: 1.25
+    fadePastMaxWidth: 0
     slopeAlign: 0
   - name: BasicTree 489
     unityTerrainPrototypeIndex: 17
@@ -1551,20 +1596,20 @@ MonoBehaviour:
       - {fileID: 2100000, guid: 659cde74f63466c45ac1889fcb9e71a2, type: 2}
       - {fileID: 2100000, guid: 4814f1b7976d220488a4b5ba8f6e12a3, type: 2}
     - submeshMaterials:
-      - {fileID: 2100000, guid: 659cde74f63466c45ac1889fcb9e71a2, type: 2}
       - {fileID: 2100000, guid: 4814f1b7976d220488a4b5ba8f6e12a3, type: 2}
+      - {fileID: 2100000, guid: 659cde74f63466c45ac1889fcb9e71a2, type: 2}
     - submeshMaterials:
-      - {fileID: 2100000, guid: 659cde74f63466c45ac1889fcb9e71a2, type: 2}
       - {fileID: 2100000, guid: 4814f1b7976d220488a4b5ba8f6e12a3, type: 2}
+      - {fileID: 2100000, guid: 659cde74f63466c45ac1889fcb9e71a2, type: 2}
     - submeshMaterials:
-      - {fileID: 2100000, guid: 659cde74f63466c45ac1889fcb9e71a2, type: 2}
       - {fileID: 2100000, guid: 4814f1b7976d220488a4b5ba8f6e12a3, type: 2}
+      - {fileID: 2100000, guid: 659cde74f63466c45ac1889fcb9e71a2, type: 2}
     - submeshMaterials:
-      - {fileID: 2100000, guid: 659cde74f63466c45ac1889fcb9e71a2, type: 2}
       - {fileID: 2100000, guid: 4814f1b7976d220488a4b5ba8f6e12a3, type: 2}
+      - {fileID: 2100000, guid: 659cde74f63466c45ac1889fcb9e71a2, type: 2}
     - submeshMaterials:
-      - {fileID: 2100000, guid: 659cde74f63466c45ac1889fcb9e71a2, type: 2}
       - {fileID: 2100000, guid: 4814f1b7976d220488a4b5ba8f6e12a3, type: 2}
+      - {fileID: 2100000, guid: 659cde74f63466c45ac1889fcb9e71a2, type: 2}
     - submeshMaterials:
       - {fileID: 2100000, guid: 4814f1b7976d220488a4b5ba8f6e12a3, type: 2}
     heightOffset: 0
@@ -1591,7 +1636,7 @@ MonoBehaviour:
     canopyPaletteIndex: 0
     canopyMaskByLOD: []
     useDistanceLOD: 0
-    chunkRingsPerLOD: 
+    chunkRingsPerLOD: 0000000003000000040000000500000006000000070000000a000000
     lodDistancesVariable:
     - 5
     - 10
@@ -1600,22 +1645,27 @@ MonoBehaviour:
     - 25
     lodKeepFractions:
     - 1
-    - 0.9
-    - 0.8
-    - 0.7
-    - 0.6
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
     lodWidthMultipliers:
     - 1
     - 1
     - 1
     - 1
+    - 1
+    - 1
+    - 1
     lodBandSettings: []
-    lodInstanceCapacityOverride: 
+    lodInstanceCapacityOverride: 0100000008000000130000001d0000001a00000066000000e8050000
     autoThinning: 1
-    autoStartDistance: 0
+    autoStartDistance: 200
     autoFalloff: 1
-    autoMaxWidth: 12
-    fadePastMaxWidth: 1
+    autoMaxWidth: 1.25
+    fadePastMaxWidth: 0
     slopeAlign: 0
   - name: BasicTree 500
     unityTerrainPrototypeIndex: 18
@@ -1633,17 +1683,17 @@ MonoBehaviour:
       - {fileID: 2100000, guid: 659cde74f63466c45ac1889fcb9e71a2, type: 2}
       - {fileID: 2100000, guid: 4814f1b7976d220488a4b5ba8f6e12a3, type: 2}
     - submeshMaterials:
-      - {fileID: 2100000, guid: 659cde74f63466c45ac1889fcb9e71a2, type: 2}
       - {fileID: 2100000, guid: 4814f1b7976d220488a4b5ba8f6e12a3, type: 2}
+      - {fileID: 2100000, guid: 659cde74f63466c45ac1889fcb9e71a2, type: 2}
     - submeshMaterials:
-      - {fileID: 2100000, guid: 659cde74f63466c45ac1889fcb9e71a2, type: 2}
       - {fileID: 2100000, guid: 4814f1b7976d220488a4b5ba8f6e12a3, type: 2}
+      - {fileID: 2100000, guid: 659cde74f63466c45ac1889fcb9e71a2, type: 2}
     - submeshMaterials:
-      - {fileID: 2100000, guid: 659cde74f63466c45ac1889fcb9e71a2, type: 2}
       - {fileID: 2100000, guid: 4814f1b7976d220488a4b5ba8f6e12a3, type: 2}
+      - {fileID: 2100000, guid: 659cde74f63466c45ac1889fcb9e71a2, type: 2}
     - submeshMaterials:
-      - {fileID: 2100000, guid: 659cde74f63466c45ac1889fcb9e71a2, type: 2}
       - {fileID: 2100000, guid: 4814f1b7976d220488a4b5ba8f6e12a3, type: 2}
+      - {fileID: 2100000, guid: 659cde74f63466c45ac1889fcb9e71a2, type: 2}
     - submeshMaterials:
       - {fileID: 2100000, guid: 4814f1b7976d220488a4b5ba8f6e12a3, type: 2}
       - {fileID: 2100000, guid: 659cde74f63466c45ac1889fcb9e71a2, type: 2}
@@ -1673,7 +1723,7 @@ MonoBehaviour:
     canopyPaletteIndex: 0
     canopyMaskByLOD: []
     useDistanceLOD: 0
-    chunkRingsPerLOD: 
+    chunkRingsPerLOD: 0000000003000000040000000500000006000000070000000a000000
     lodDistancesVariable:
     - 5
     - 10
@@ -1682,22 +1732,27 @@ MonoBehaviour:
     - 25
     lodKeepFractions:
     - 1
-    - 0.9
-    - 0.8
-    - 0.7
-    - 0.6
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
     lodWidthMultipliers:
     - 1
     - 1
     - 1
     - 1
+    - 1
+    - 1
+    - 1
     lodBandSettings: []
-    lodInstanceCapacityOverride: 
+    lodInstanceCapacityOverride: 01000000020000000400000006000000090000002e000000a3020000
     autoThinning: 1
-    autoStartDistance: 0
+    autoStartDistance: 200
     autoFalloff: 1
-    autoMaxWidth: 12
-    fadePastMaxWidth: 1
+    autoMaxWidth: 1.25
+    fadePastMaxWidth: 0
     slopeAlign: 0
   - name: BasicTree 504
     unityTerrainPrototypeIndex: 19
@@ -1715,16 +1770,17 @@ MonoBehaviour:
       - {fileID: 2100000, guid: 659cde74f63466c45ac1889fcb9e71a2, type: 2}
       - {fileID: 2100000, guid: 4814f1b7976d220488a4b5ba8f6e12a3, type: 2}
     - submeshMaterials:
-      - {fileID: 2100000, guid: 659cde74f63466c45ac1889fcb9e71a2, type: 2}
       - {fileID: 2100000, guid: 4814f1b7976d220488a4b5ba8f6e12a3, type: 2}
-    - submeshMaterials:
       - {fileID: 2100000, guid: 659cde74f63466c45ac1889fcb9e71a2, type: 2}
-      - {fileID: 2100000, guid: 4814f1b7976d220488a4b5ba8f6e12a3, type: 2}
-    - submeshMaterials:
-      - {fileID: 2100000, guid: 659cde74f63466c45ac1889fcb9e71a2, type: 2}
-      - {fileID: 2100000, guid: 4814f1b7976d220488a4b5ba8f6e12a3, type: 2}
     - submeshMaterials:
       - {fileID: 2100000, guid: 4814f1b7976d220488a4b5ba8f6e12a3, type: 2}
+      - {fileID: 2100000, guid: 659cde74f63466c45ac1889fcb9e71a2, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: 4814f1b7976d220488a4b5ba8f6e12a3, type: 2}
+      - {fileID: 2100000, guid: 659cde74f63466c45ac1889fcb9e71a2, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: 4814f1b7976d220488a4b5ba8f6e12a3, type: 2}
+      - {fileID: 2100000, guid: 659cde74f63466c45ac1889fcb9e71a2, type: 2}
     - submeshMaterials:
       - {fileID: 2100000, guid: 4814f1b7976d220488a4b5ba8f6e12a3, type: 2}
       - {fileID: 2100000, guid: 659cde74f63466c45ac1889fcb9e71a2, type: 2}
@@ -1754,7 +1810,7 @@ MonoBehaviour:
     canopyPaletteIndex: 0
     canopyMaskByLOD: []
     useDistanceLOD: 0
-    chunkRingsPerLOD: 
+    chunkRingsPerLOD: 0000000003000000040000000500000006000000070000000a000000
     lodDistancesVariable:
     - 5
     - 10
@@ -1763,22 +1819,27 @@ MonoBehaviour:
     - 25
     lodKeepFractions:
     - 1
-    - 0.9
-    - 0.8
-    - 0.7
-    - 0.6
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
     lodWidthMultipliers:
     - 1
     - 1
     - 1
     - 1
+    - 1
+    - 1
+    - 1
     lodBandSettings: []
-    lodInstanceCapacityOverride: 
+    lodInstanceCapacityOverride: 0100000001000000010000000300000006000000190000006d020000
     autoThinning: 1
-    autoStartDistance: 0
+    autoStartDistance: 200
     autoFalloff: 1
-    autoMaxWidth: 12
-    fadePastMaxWidth: 1
+    autoMaxWidth: 1.25
+    fadePastMaxWidth: 0
     slopeAlign: 0
   - name: BasicTree 511
     unityTerrainPrototypeIndex: 20
@@ -1833,7 +1894,7 @@ MonoBehaviour:
     canopyPaletteIndex: 0
     canopyMaskByLOD: []
     useDistanceLOD: 0
-    chunkRingsPerLOD: 
+    chunkRingsPerLOD: 000000000300000004000000050000000600000007000000080000000c000000
     lodDistancesVariable:
     - 5
     - 10
@@ -1842,22 +1903,27 @@ MonoBehaviour:
     - 25
     lodKeepFractions:
     - 1
-    - 0.9
-    - 0.8
-    - 0.7
-    - 0.6
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
     lodWidthMultipliers:
     - 1
     - 1
     - 1
     - 1
+    - 1
+    - 1
+    - 1
     lodBandSettings: []
-    lodInstanceCapacityOverride: 
+    lodInstanceCapacityOverride: 0100000001000000010000000100000001000000010000000400000011000000
     autoThinning: 1
-    autoStartDistance: 0
+    autoStartDistance: 200
     autoFalloff: 1
-    autoMaxWidth: 12
-    fadePastMaxWidth: 1
+    autoMaxWidth: 1.25
+    fadePastMaxWidth: 0
     slopeAlign: 0
   - name: BasicTree 533
     unityTerrainPrototypeIndex: 21
@@ -1912,7 +1978,7 @@ MonoBehaviour:
     canopyPaletteIndex: 0
     canopyMaskByLOD: []
     useDistanceLOD: 0
-    chunkRingsPerLOD: 
+    chunkRingsPerLOD: 000000000300000004000000050000000600000007000000080000000a000000
     lodDistancesVariable:
     - 5
     - 10
@@ -1921,22 +1987,27 @@ MonoBehaviour:
     - 25
     lodKeepFractions:
     - 1
-    - 0.9
-    - 0.8
-    - 0.7
-    - 0.6
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
     lodWidthMultipliers:
     - 1
     - 1
     - 1
     - 1
+    - 1
+    - 1
+    - 1
     lodBandSettings: []
-    lodInstanceCapacityOverride: 
+    lodInstanceCapacityOverride: 010000000100000001000000010000000100000001000000010000000a000000
     autoThinning: 1
-    autoStartDistance: 0
+    autoStartDistance: 200
     autoFalloff: 1
-    autoMaxWidth: 12
-    fadePastMaxWidth: 1
+    autoMaxWidth: 1.25
+    fadePastMaxWidth: 0
     slopeAlign: 0
   - name: BasicTree 549
     unityTerrainPrototypeIndex: 22
@@ -1991,7 +2062,7 @@ MonoBehaviour:
     canopyPaletteIndex: 0
     canopyMaskByLOD: []
     useDistanceLOD: 0
-    chunkRingsPerLOD: 
+    chunkRingsPerLOD: 000000000300000004000000050000000600000007000000080000000c000000
     lodDistancesVariable:
     - 5
     - 10
@@ -2000,22 +2071,29 @@ MonoBehaviour:
     - 25
     lodKeepFractions:
     - 1
-    - 0.9
-    - 0.8
-    - 0.7
-    - 0.6
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
     lodWidthMultipliers:
     - 1
     - 1
     - 1
     - 1
+    - 1
+    - 1
+    - 1
+    - 1
     lodBandSettings: []
-    lodInstanceCapacityOverride: 
+    lodInstanceCapacityOverride: 35000000a1000000b3000000ba000000c2000000d6000000730300000e0d0000
     autoThinning: 1
-    autoStartDistance: 0
+    autoStartDistance: 200
     autoFalloff: 1
-    autoMaxWidth: 12
-    fadePastMaxWidth: 1
+    autoMaxWidth: 1.25
+    fadePastMaxWidth: 0
     slopeAlign: 0
   - name: Wheat
     unityTerrainPrototypeIndex: 23
@@ -2074,8 +2152,8 @@ MonoBehaviour:
     - 8.4375
     - 11.25
     - 14.0625
-    - 22.5
-    - 56.25
+    - 25
+    - 1000
     lodKeepFractions:
     - 1
     - 1
@@ -2092,12 +2170,40 @@ MonoBehaviour:
     - 1
     - 1
     - 1
-    lodBandSettings: []
-    lodInstanceCapacityOverride: 
+    lodBandSettings:
+    - mode: 0
+      densityBias: 0
+      falloffOffset: 0
+      transitionWidth: 1
+    - mode: 0
+      densityBias: 0
+      falloffOffset: 0
+      transitionWidth: 2
+    - mode: 0
+      densityBias: 0
+      falloffOffset: 0
+      transitionWidth: 2
+    - mode: 0
+      densityBias: 0
+      falloffOffset: 0
+      transitionWidth: 2
+    - mode: 0
+      densityBias: 0
+      falloffOffset: 0
+      transitionWidth: 4
+    - mode: 0
+      densityBias: 0
+      falloffOffset: 0
+      transitionWidth: 12
+    - mode: 0
+      densityBias: 0
+      falloffOffset: 0
+      transitionWidth: 12
+    lodInstanceCapacityOverride: 000000007f000000b10b0000770d0000721300005752010009110f00
     autoThinning: 1
     autoStartDistance: 0
-    autoFalloff: 1
-    autoMaxWidth: 12
+    autoFalloff: 1.3
+    autoMaxWidth: 28
     fadePastMaxWidth: 1
     slopeAlign: 0
   - name: Poppy
@@ -2119,11 +2225,11 @@ MonoBehaviour:
       - {fileID: 2100000, guid: afb72d64d677f8841bfe7bde69818f41, type: 2}
       - {fileID: 2100000, guid: faf2219a061633a4ab75bef9a10adbd9, type: 2}
     - submeshMaterials:
-      - {fileID: 2100000, guid: afb72d64d677f8841bfe7bde69818f41, type: 2}
       - {fileID: 2100000, guid: faf2219a061633a4ab75bef9a10adbd9, type: 2}
+      - {fileID: 2100000, guid: afb72d64d677f8841bfe7bde69818f41, type: 2}
     - submeshMaterials:
-      - {fileID: 2100000, guid: afb72d64d677f8841bfe7bde69818f41, type: 2}
       - {fileID: 2100000, guid: faf2219a061633a4ab75bef9a10adbd9, type: 2}
+      - {fileID: 2100000, guid: afb72d64d677f8841bfe7bde69818f41, type: 2}
     - submeshMaterials:
       - {fileID: 2100000, guid: faf2219a061633a4ab75bef9a10adbd9, type: 2}
       - {fileID: 2100000, guid: afb72d64d677f8841bfe7bde69818f41, type: 2}
@@ -2179,11 +2285,11 @@ MonoBehaviour:
     - 1
     - 1
     lodBandSettings: []
-    lodInstanceCapacityOverride: 
+    lodInstanceCapacityOverride: 000000000100000001000000b2020000bd050000c21b000041a70000
     autoThinning: 1
     autoStartDistance: 0
-    autoFalloff: 1
-    autoMaxWidth: 12
+    autoFalloff: 0.5
+    autoMaxWidth: 1.1
     fadePastMaxWidth: 1
     slopeAlign: 0
   - name: Tomato
@@ -2268,7 +2374,7 @@ MonoBehaviour:
     - 1
     - 1
     lodBandSettings: []
-    lodInstanceCapacityOverride: 0904000075030000840900007f0700008f0f0000fb150000b6020000c5140000
+    lodInstanceCapacityOverride: 0100000001000000010000000100000001000000010000000100000001000000
     autoThinning: 1
     autoStartDistance: 0
     autoFalloff: 1
@@ -2363,7 +2469,7 @@ MonoBehaviour:
     - 1
     - 1
     lodBandSettings: []
-    lodInstanceCapacityOverride: 
+    lodInstanceCapacityOverride: 0100000001000000010000000100000001000000010000000100000001000000
     autoThinning: 1
     autoStartDistance: 0
     autoFalloff: 1
@@ -2458,7 +2564,7 @@ MonoBehaviour:
     - 1
     - 1
     lodBandSettings: []
-    lodInstanceCapacityOverride: 44160000b8250000b8880000409c0000a0860100befe0100b08f0600b08f0600b08f0600
+    lodInstanceCapacityOverride: 01000000010000000100000001000000d50d0000b822000033200000954c00000e490000
     autoThinning: 1
     autoStartDistance: 0
     autoFalloff: 1
@@ -2525,7 +2631,7 @@ MonoBehaviour:
     canopyPaletteIndex: 0
     canopyMaskByLOD: []
     useDistanceLOD: 0
-    chunkRingsPerLOD: 
+    chunkRingsPerLOD: 0000000003000000040000000500000006000000070000000a000000
     lodDistancesVariable:
     - 7.5
     - 15
@@ -2543,11 +2649,142 @@ MonoBehaviour:
     - 1
     - 1
     lodBandSettings: []
-    lodInstanceCapacityOverride: 
+    lodInstanceCapacityOverride: 17000000530100005501000005010000f40000008c0200009b060000
     autoThinning: 1
     autoStartDistance: 0
     autoFalloff: 1
-    autoMaxWidth: 12
+    autoMaxWidth: 1.5
+    fadePastMaxWidth: 0
+    slopeAlign: 0
+  - name: Sunflower1
+    unityTerrainPrototypeIndex: 30
+    lodMeshes:
+    - {fileID: 4237780820175414805, guid: a2f0edf36b2205d438758ef9fe635e41, type: 3}
+    - {fileID: -800749815161859361, guid: a2f0edf36b2205d438758ef9fe635e41, type: 3}
+    - {fileID: -804524877654429661, guid: a2f0edf36b2205d438758ef9fe635e41, type: 3}
+    - {fileID: -7671361542734610378, guid: a2f0edf36b2205d438758ef9fe635e41, type: 3}
+    - {fileID: -4253622665150985801, guid: a2f0edf36b2205d438758ef9fe635e41, type: 3}
+    - {fileID: -5589787340332421631, guid: a2f0edf36b2205d438758ef9fe635e41, type: 3}
+    - {fileID: -6779436092862617885, guid: a2f0edf36b2205d438758ef9fe635e41, type: 3}
+    - {fileID: 9146918542838315963, guid: a2f0edf36b2205d438758ef9fe635e41, type: 3}
+    billboardStartLOD: -1
+    submeshMaterialsPerLOD:
+    - submeshMaterials:
+      - {fileID: 2100000, guid: 71d8c2fe624125b4f801330a6c6c410f, type: 2}
+      - {fileID: 2100000, guid: 68555c0bc3334ad45b501cba8b7185db, type: 2}
+      - {fileID: 2100000, guid: f01f0ae0b7a146543b0a430600da6d23, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: 71d8c2fe624125b4f801330a6c6c410f, type: 2}
+      - {fileID: 2100000, guid: 68555c0bc3334ad45b501cba8b7185db, type: 2}
+      - {fileID: 2100000, guid: f01f0ae0b7a146543b0a430600da6d23, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: 71d8c2fe624125b4f801330a6c6c410f, type: 2}
+      - {fileID: 2100000, guid: 68555c0bc3334ad45b501cba8b7185db, type: 2}
+      - {fileID: 2100000, guid: f01f0ae0b7a146543b0a430600da6d23, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: 71d8c2fe624125b4f801330a6c6c410f, type: 2}
+      - {fileID: 2100000, guid: f01f0ae0b7a146543b0a430600da6d23, type: 2}
+      - {fileID: 2100000, guid: 68555c0bc3334ad45b501cba8b7185db, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: f01f0ae0b7a146543b0a430600da6d23, type: 2}
+      - {fileID: 2100000, guid: 68555c0bc3334ad45b501cba8b7185db, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: f01f0ae0b7a146543b0a430600da6d23, type: 2}
+      - {fileID: 2100000, guid: 68555c0bc3334ad45b501cba8b7185db, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: f01f0ae0b7a146543b0a430600da6d23, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: f01f0ae0b7a146543b0a430600da6d23, type: 2}
+    heightOffset: 0
+    lod1PlusHeightOffset: 0
+    shouldInstance: 1
+    instanceAlways: 1
+    hasConnectors: 0
+    connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
+    connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
+    conflictCategory: 3
+    sizeVariability:
+      enabled: 1
+      mode: 1
+      minUniformScale: 1.5
+      maxUniformScale: 2
+      minHeightScale: 1.5
+      maxHeightScale: 2
+      minWidthScale: 0.9
+      maxWidthScale: 1.1
+      distributionSteepness: 2
+    impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
+    sourcePrefab: {fileID: 756033216307222911, guid: 36ff1667b05f9fa439a1f60235c22ebe, type: 3}
+    canopyOverlayEnabled: 0
+    canopyPaletteIndex: 0
+    canopyMaskByLOD: []
+    useDistanceLOD: 1
+    chunkRingsPerLOD: 
+    lodDistancesVariable:
+    - 3
+    - 7
+    - 12
+    - 20
+    - 30
+    - 50
+    - 80
+    - 1000
+    lodKeepFractions:
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    lodWidthMultipliers:
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    lodBandSettings:
+    - mode: 0
+      densityBias: 0
+      falloffOffset: 0
+      transitionWidth: 2
+    - mode: 0
+      densityBias: 0
+      falloffOffset: 0
+      transitionWidth: 3
+    - mode: 0
+      densityBias: 0
+      falloffOffset: 0
+      transitionWidth: 4
+    - mode: 0
+      densityBias: 0
+      falloffOffset: 0
+      transitionWidth: 5
+    - mode: 0
+      densityBias: 0
+      falloffOffset: 0
+      transitionWidth: 5
+    - mode: 0
+      densityBias: 0
+      falloffOffset: 0
+      transitionWidth: 5
+    - mode: 0
+      densityBias: 0
+      falloffOffset: 0
+      transitionWidth: 5
+    - mode: 0
+      densityBias: 0
+      falloffOffset: 0
+      transitionWidth: 5
+    lodInstanceCapacityOverride: 0000000096040000394000006e430000655b00000f550000d46c00009f9e0000
+    autoThinning: 1
+    autoStartDistance: 0
+    autoFalloff: 1.2
+    autoMaxWidth: 28
     fadePastMaxWidth: 1
     slopeAlign: 0
   - name: Sunflower0
@@ -2577,12 +2814,14 @@ MonoBehaviour:
       - {fileID: 2100000, guid: f01f0ae0b7a146543b0a430600da6d23, type: 2}
     - submeshMaterials:
       - {fileID: 2100000, guid: 71d8c2fe624125b4f801330a6c6c410f, type: 2}
+      - {fileID: 2100000, guid: f01f0ae0b7a146543b0a430600da6d23, type: 2}
       - {fileID: 2100000, guid: 68555c0bc3334ad45b501cba8b7185db, type: 2}
-      - {fileID: 2100000, guid: f01f0ae0b7a146543b0a430600da6d23, type: 2}
     - submeshMaterials:
       - {fileID: 2100000, guid: f01f0ae0b7a146543b0a430600da6d23, type: 2}
+      - {fileID: 2100000, guid: 68555c0bc3334ad45b501cba8b7185db, type: 2}
     - submeshMaterials:
       - {fileID: 2100000, guid: f01f0ae0b7a146543b0a430600da6d23, type: 2}
+      - {fileID: 2100000, guid: 68555c0bc3334ad45b501cba8b7185db, type: 2}
     - submeshMaterials:
       - {fileID: 2100000, guid: f01f0ae0b7a146543b0a430600da6d23, type: 2}
     - submeshMaterials:
@@ -2598,10 +2837,10 @@ MonoBehaviour:
     sizeVariability:
       enabled: 1
       mode: 1
-      minUniformScale: 0.7
-      maxUniformScale: 1.3
-      minHeightScale: 1.4
-      maxHeightScale: 0.8
+      minUniformScale: 1.5
+      maxUniformScale: 2
+      minHeightScale: 1.5
+      maxHeightScale: 2
       minWidthScale: 0.9
       maxWidthScale: 1.1
       distributionSteepness: 2
@@ -2613,110 +2852,14 @@ MonoBehaviour:
     useDistanceLOD: 1
     chunkRingsPerLOD: 
     lodDistancesVariable:
-    - 6
-    - 10
-    - 15
+    - 3
+    - 7
+    - 12
     - 20
-    - 25
     - 30
-    - 35
-    - 40
-    lodKeepFractions:
-    - 1
-    - 1
-    - 1
-    - 1
-    - 1
-    - 1
-    - 1
-    lodWidthMultipliers:
-    - 1
-    - 1
-    - 1
-    - 1
-    - 1
-    - 1
-    - 1
-    - 1
-    lodBandSettings: []
-    lodInstanceCapacityOverride: 
-    autoThinning: 1
-    autoStartDistance: 0
-    autoFalloff: 1
-    autoMaxWidth: 12
-    fadePastMaxWidth: 1
-    slopeAlign: 0
-  - name: Sunflower1
-    unityTerrainPrototypeIndex: 30
-    lodMeshes:
-    - {fileID: 4237780820175414805, guid: a2f0edf36b2205d438758ef9fe635e41, type: 3}
-    - {fileID: -800749815161859361, guid: a2f0edf36b2205d438758ef9fe635e41, type: 3}
-    - {fileID: -804524877654429661, guid: a2f0edf36b2205d438758ef9fe635e41, type: 3}
-    - {fileID: -7671361542734610378, guid: a2f0edf36b2205d438758ef9fe635e41, type: 3}
-    - {fileID: -4253622665150985801, guid: a2f0edf36b2205d438758ef9fe635e41, type: 3}
-    - {fileID: -5589787340332421631, guid: a2f0edf36b2205d438758ef9fe635e41, type: 3}
-    - {fileID: -6779436092862617885, guid: a2f0edf36b2205d438758ef9fe635e41, type: 3}
-    - {fileID: 9146918542838315963, guid: a2f0edf36b2205d438758ef9fe635e41, type: 3}
-    billboardStartLOD: -1
-    submeshMaterialsPerLOD:
-    - submeshMaterials:
-      - {fileID: 2100000, guid: 71d8c2fe624125b4f801330a6c6c410f, type: 2}
-      - {fileID: 2100000, guid: 68555c0bc3334ad45b501cba8b7185db, type: 2}
-      - {fileID: 2100000, guid: f01f0ae0b7a146543b0a430600da6d23, type: 2}
-    - submeshMaterials:
-      - {fileID: 2100000, guid: 71d8c2fe624125b4f801330a6c6c410f, type: 2}
-      - {fileID: 2100000, guid: 68555c0bc3334ad45b501cba8b7185db, type: 2}
-      - {fileID: 2100000, guid: f01f0ae0b7a146543b0a430600da6d23, type: 2}
-    - submeshMaterials:
-      - {fileID: 2100000, guid: 71d8c2fe624125b4f801330a6c6c410f, type: 2}
-      - {fileID: 2100000, guid: 68555c0bc3334ad45b501cba8b7185db, type: 2}
-      - {fileID: 2100000, guid: f01f0ae0b7a146543b0a430600da6d23, type: 2}
-    - submeshMaterials:
-      - {fileID: 2100000, guid: 71d8c2fe624125b4f801330a6c6c410f, type: 2}
-      - {fileID: 2100000, guid: 68555c0bc3334ad45b501cba8b7185db, type: 2}
-      - {fileID: 2100000, guid: f01f0ae0b7a146543b0a430600da6d23, type: 2}
-    - submeshMaterials:
-      - {fileID: 2100000, guid: f01f0ae0b7a146543b0a430600da6d23, type: 2}
-    - submeshMaterials:
-      - {fileID: 2100000, guid: f01f0ae0b7a146543b0a430600da6d23, type: 2}
-    - submeshMaterials:
-      - {fileID: 2100000, guid: f01f0ae0b7a146543b0a430600da6d23, type: 2}
-    - submeshMaterials:
-      - {fileID: 2100000, guid: f01f0ae0b7a146543b0a430600da6d23, type: 2}
-    heightOffset: 0
-    lod1PlusHeightOffset: 0
-    shouldInstance: 1
-    instanceAlways: 1
-    hasConnectors: 0
-    connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
-    connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
-    conflictCategory: 3
-    sizeVariability:
-      enabled: 1
-      mode: 1
-      minUniformScale: 0.7
-      maxUniformScale: 1.3
-      minHeightScale: 1.4
-      maxHeightScale: 0.8
-      minWidthScale: 0.9
-      maxWidthScale: 1.1
-      distributionSteepness: 2
-    impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
-    sourcePrefab: {fileID: 756033216307222911, guid: 36ff1667b05f9fa439a1f60235c22ebe, type: 3}
-    canopyOverlayEnabled: 0
-    canopyPaletteIndex: 0
-    canopyMaskByLOD: []
-    useDistanceLOD: 1
-    chunkRingsPerLOD: 
-    lodDistancesVariable:
-    - 7.5
-    - 10
-    - 15
-    - 20
-    - 25
-    - 30
-    - 35
-    - 40
+    - 50
+    - 80
+    - 1000
     lodKeepFractions:
     - 1
     - 1
@@ -2735,12 +2878,44 @@ MonoBehaviour:
     - 1
     - 1
     - 1
-    lodBandSettings: []
-    lodInstanceCapacityOverride: 
+    lodBandSettings:
+    - mode: 0
+      densityBias: 0
+      falloffOffset: 0
+      transitionWidth: 2
+    - mode: 0
+      densityBias: 0
+      falloffOffset: 0
+      transitionWidth: 3
+    - mode: 0
+      densityBias: 0
+      falloffOffset: 0
+      transitionWidth: 4
+    - mode: 0
+      densityBias: 0
+      falloffOffset: 0
+      transitionWidth: 5
+    - mode: 0
+      densityBias: 0
+      falloffOffset: 0
+      transitionWidth: 5
+    - mode: 0
+      densityBias: 0
+      falloffOffset: 0
+      transitionWidth: 5
+    - mode: 0
+      densityBias: 0
+      falloffOffset: 0
+      transitionWidth: 5
+    - mode: 0
+      densityBias: 0
+      falloffOffset: 0
+      transitionWidth: 5
+    lodInstanceCapacityOverride: 8a000000540200003107000049100000a0120000531e0000be270000ce3d0000
     autoThinning: 1
     autoStartDistance: 0
-    autoFalloff: 1
-    autoMaxWidth: 12
+    autoFalloff: 1.2
+    autoMaxWidth: 28
     fadePastMaxWidth: 1
     slopeAlign: 0
   - name: Hay Bale 0
@@ -2809,8 +2984,8 @@ MonoBehaviour:
     - 1
     - 1
     lodBandSettings: []
-    lodInstanceCapacityOverride: 010000008001000073010000730100007301000073010000
-    autoThinning: 1
+    lodInstanceCapacityOverride: 01000000f001000037020000780200006d02000035040000
+    autoThinning: 0
     autoStartDistance: 0
     autoFalloff: 1
     autoMaxWidth: 12
@@ -2877,8 +3052,8 @@ MonoBehaviour:
     - 1
     - 1
     lodBandSettings: []
-    lodInstanceCapacityOverride: 
-    autoThinning: 1
+    lodInstanceCapacityOverride: 010000003b000000400000003700000054000000
+    autoThinning: 0
     autoStartDistance: 0
     autoFalloff: 1
     autoMaxWidth: 12
@@ -2945,8 +3120,8 @@ MonoBehaviour:
     - 1
     - 1
     lodBandSettings: []
-    lodInstanceCapacityOverride: 
-    autoThinning: 1
+    lodInstanceCapacityOverride: 01000000240000006d0000004a00000076000000
+    autoThinning: 0
     autoStartDistance: 0
     autoFalloff: 1
     autoMaxWidth: 12

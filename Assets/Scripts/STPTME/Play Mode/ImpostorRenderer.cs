@@ -79,7 +79,40 @@ public class ImpostorRenderer : MonoBehaviour
     [SerializeField] private bool debugDrawVisibleChunks = false;
     [SerializeField] private bool debugLogStats = false;
     [SerializeField] private bool logBucketOverflow = true;
+    [Tooltip("Seconds between bucket-demand readbacks while logBucketOverflow is on.")]
+    [SerializeField] private float overflowCheckInterval = 1f;
     private float _lastOverflowCheckTime;
+
+    // ── Capacity survey hooks (used by CapacitySurveyAutopilot) ─────────────────────────
+    public bool LogBucketOverflow { get => logBucketOverflow; set => logBucketOverflow = value; }
+    public float OverflowCheckInterval { get => overflowCheckInterval; set => overflowCheckInterval = Mathf.Max(0.05f, value); }
+    /// <summary>Peaks are still tracked, but the per-bucket overflow / near-limit lines aren't printed
+    /// (with capacities at 1 they'd flood the console several times a second).</summary>
+    public bool QuietOverflowLogging { get; set; }
+    /// <summary>Increments every time a bucket-demand readback completes.</summary>
+    public int DemandReadbackCount { get; private set; }
+    /// <summary>Sum of all buckets' wanted instances in the latest readback.</summary>
+    public ulong LastTotalDemand { get; private set; }
+    public MapObjectPrototypeRegistry PrototypeRegistry => prototypeRegistry;
+
+    /// <summary>Forgets all session high-water marks.</summary>
+    public void ResetBucketPeakDemand() { _bucketPeakDemand = null; }
+
+    /// <summary>Peak demand per (registry entry index, lodInstanceCapacityOverride slot), max over that
+    /// slot's submesh buckets. Returns false if nothing has been read back yet.</summary>
+    public bool TryGetSlotPeaks(Dictionary<(int proto, int lod), uint> peaks)
+    {
+        peaks.Clear();
+        if (_bucketPeakDemand == null || buckets == null) return false;
+        int n = Mathf.Min(bucketCount, _bucketPeakDemand.Length);
+        for (int b = 0; b < n; b++)
+        {
+            var key = (buckets[b].protoIdx, buckets[b].lod);
+            uint v = _bucketPeakDemand[b];
+            if (!peaks.TryGetValue(key, out uint cur) || v > cur) peaks[key] = v;
+        }
+        return true;
+    }
 
     private Texture2DArray activeLOD0HeightmapArray;
     // Per-face max height (metres) for the R16 height textures, packed 4 per Vector4 (6 faces -> 2).
@@ -340,6 +373,20 @@ public class ImpostorRenderer : MonoBehaviour
     /// so a stale reference sails through `?.` and throws inside Object.get_name's native
     /// getter. This funnels every diagnostic name lookup through the overloaded check instead.</summary>
     private static string SafeName(UnityEngine.Object obj) => (obj != null) ? obj.name : "null";
+
+    /// <summary>
+    /// "proto 31 'Sunflower0' slot 2": registry entry index + name + the index into that entry's
+    /// lodInstanceCapacityOverride array. Used by the capacity logs so a line maps straight onto
+    /// the registry field (mesh names alone are ambiguous — several prototypes share mesh names).
+    /// </summary>
+    private string BucketLabel(int b)
+    {
+        int p = buckets[b].protoIdx;
+        string n = (prototypeRegistry != null && prototypeRegistry.entries != null &&
+                    p >= 0 && p < prototypeRegistry.entries.Length && prototypeRegistry.entries[p] != null)
+                   ? prototypeRegistry.entries[p].name : "?";
+        return $"proto {p} '{n}' slot {buckets[b].lod}";
+    }
 
     private bool ValidateState()
     {
@@ -905,7 +952,7 @@ public class ImpostorRenderer : MonoBehaviour
             impostorSolverCompute.Dispatch(kernelFillArgs, aGroups, 1, 1);
         }
 
-        if (logBucketOverflow && Time.time - _lastOverflowCheckTime > 1f)
+        if (logBucketOverflow && Time.time - _lastOverflowCheckTime > overflowCheckInterval)
         {
             _lastOverflowCheckTime = Time.time;
             CheckBucketOverflow();
@@ -2314,31 +2361,35 @@ public class ImpostorRenderer : MonoBehaviour
             if (_bucketPeakDemand == null || _bucketPeakDemand.Length != bucketCount)
                 _bucketPeakDemand = new uint[bucketCount];
 
+            ulong total = 0;
             for (int b = 0; b < bucketCount; b++)
             {
                 int idx = 1 + b;
                 if (idx >= data.Length) break;
 
                 uint wanted = data[idx];
+                total += wanted;
                 if (wanted > _bucketPeakDemand[b]) _bucketPeakDemand[b] = wanted;
 
                 int cap = buckets[b].instanceCapacity;
-                if (cap <= 0) continue;
+                if (cap <= 0 || QuietOverflowLogging) continue;
 
                 if (wanted > cap)
                 {
                     Debug.LogWarning($"[ImpostorRenderer] Bucket {b} OVERFLOW: wanted {wanted}, cap {cap}, " +
-                        $"dropped {wanted - cap} (proto {buckets[b].protoIdx}, LOD {buckets[b].lod}, " +
-                        $"mesh={SafeName(buckets[b].mesh)}). Dropped instances vary per frame → strobing.");
+                        $"dropped {wanted - cap} ({BucketLabel(b)}, mesh={SafeName(buckets[b].mesh)}). " +
+                        $"Dropped instances vary per frame → strobing.");
                 }
                 else if (wanted > cap * 0.5f)
                 {
                     // Early warning while authoring: this spot is close to the ceiling, so a
                     // slightly denser area elsewhere would start strobing.
                     Debug.Log($"[ImpostorRenderer] Bucket {b} at {(wanted * 100f / cap):F0}% capacity " +
-                        $"({wanted}/{cap}, LOD {buckets[b].lod}, mesh={SafeName(buckets[b].mesh)}).");
+                        $"({wanted}/{cap}, {BucketLabel(b)}, mesh={SafeName(buckets[b].mesh)}).");
                 }
             }
+            LastTotalDemand = total;
+            DemandReadbackCount++;
         });
 
         // Distance-mode batch-list overflow. CSCountDistanceBlotches InterlockedAdds every blotch's
@@ -2432,7 +2483,7 @@ public class ImpostorRenderer : MonoBehaviour
 
             float pct = cap > 0 ? peak * 100f / cap : 0f;
             string flag = peak > cap ? "  ** OVERFLOWED **" : (pct > 80f ? "  (near limit)" : "");
-            sb.AppendLine($"  bucket {b} LOD{buckets[b].lod} {SafeName(buckets[b].mesh)}: " +
+            sb.AppendLine($"  bucket {b} {BucketLabel(b)} {SafeName(buckets[b].mesh)}: " +
                 $"peak {peak}/{cap} ({pct:F0}%){flag}");
         }
         Debug.Log(sb.ToString());
