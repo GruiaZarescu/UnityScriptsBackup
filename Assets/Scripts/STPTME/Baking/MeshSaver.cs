@@ -131,6 +131,8 @@ public class MeshSaver : MonoBehaviour
     private void SortTerrainsForGenerationInternal(bool forceRebake)
     {
         BlotchBaker.ResetBakeWarnings();
+        BakeMemory.Collect();
+        BakeMemory.Log("Bake start");
         settings = TerrainManagementSettings.Instance;
         tilingFactor = settings.tilingFactor;
         sphereRadius = settings.sphereRadius;
@@ -348,7 +350,8 @@ public class MeshSaver : MonoBehaviour
                 {
                     if (tdToUnload[ti] != null)
                         Resources.UnloadAsset(tdToUnload[ti]);
-                        AssetDatabase.Refresh();
+                    // (AssetDatabase.Refresh() used to run here once PER TERRAIN — it rescans the whole
+                    // project each time and frees nothing; a single refresh now runs at the end.)
                 }
                 
                 Undo.ClearAll();
@@ -367,6 +370,8 @@ public class MeshSaver : MonoBehaviour
             if (File.Exists(adjFile)) File.Delete(adjFile);
 
             GenerateAssets(terrainInfos, face, cellFolderPath, adjacentDataPath);
+            BakeMemory.Collect();
+            BakeMemory.Log($"{face}: cells written");
 
             // Add manifest entries for all terrains in this face (baked successfully).
             for (int ti = 0; ti < terrainInfos.Length; ti++)
@@ -416,6 +421,8 @@ public class MeshSaver : MonoBehaviour
                     normalBakeSettings, normalFolder,
                     settings.sphereCenter, settings.sphereRadius,
                     GetFaceOrientation(face));
+                BakeMemory.Collect();
+                BakeMemory.Log($"{face}: normals written");
             }
 
             var (blobs, classifications) = TextureBaker.BakeFaceSplatmaps(
@@ -426,6 +433,8 @@ public class MeshSaver : MonoBehaviour
             TextureBaker.WriteFaceSplatmaps((int)face, blobs, classifications);
             blobs = null;
             classifications = null;
+            BakeMemory.Collect();
+            BakeMemory.Log($"{face}: splatmaps written");
 
             // ── Destroy the entire prefab instance NOW to free memory ──
             // CRITICAL: TerrainData is a disk-based ScriptableObject asset that holds persistent native Texture2D objects.
@@ -452,7 +461,6 @@ public class MeshSaver : MonoBehaviour
                 if (terrainDataToUnload[ti] != null)
                 {
                     Resources.UnloadAsset(terrainDataToUnload[ti]);
-                    AssetDatabase.Refresh();
                 }
             }
             terrainDataToUnload = null;
@@ -470,6 +478,7 @@ public class MeshSaver : MonoBehaviour
             GC.Collect();
             
             Debug.Log($"[MeshSaver] Freed terrains for face '{face}' (TerrainData assets explicitly unloaded).");
+            BakeMemory.Log($"{face}: terrains freed");
         }
 
         // Write density stats for the collider pool manager
@@ -511,6 +520,7 @@ public class MeshSaver : MonoBehaviour
         // Clear all caches
         faceBlobsCache = null;
         faceClassificationsCache = null;
+        TextureBaker.ReleaseBakeBuffers();   // the reused whole-face height grid (~0.6 GB)
         
         // CRITICAL: Null out mainTerrainPrefab to break the InspectorWindow cache chain
         // The SerializableJsonDictionary in the InspectorWindow caches the serialized state
@@ -542,6 +552,8 @@ public class MeshSaver : MonoBehaviour
         mainTerrainPrefab = cachedPrefab;
         EditorUtility.SetDirty(this);
         
+        AssetDatabase.Refresh(); // once, instead of once per terrain inside the face loop
+        BakeMemory.Log("Bake complete");
         Debug.Log("[MeshSaver] *** BAKE COMPLETE *** All TerrainData references released. Memory should stabilize.");
         
     }
@@ -927,6 +939,11 @@ public class MeshSaver : MonoBehaviour
                     cellBuffers[cell] = cellBuffer;
                 }
             }
+
+            // Release this terrain's full heightmap (≈17 MB at 2049²) before the next one is
+            // read, instead of letting 36 of them pile up until the end of the face.
+            heights = null;
+            BakeMemory.CollectIfGrown();
         }
 
         // Phase 2: Extract trees from all terrains into cell buffers

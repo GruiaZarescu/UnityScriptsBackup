@@ -777,6 +777,10 @@ public class TextureBaker
             {
                 terrain.terrainData = null;
             }
+
+            // Drop this terrain's full alphamap before reading the next one.
+            fullAlphamap = null;
+            BakeMemory.CollectIfGrown();
         }
     }
 
@@ -1492,6 +1496,14 @@ public class TextureBaker
         }
     }
 
+    private static float[,] _faceHeightsBuffer;
+
+    /// <summary>Frees buffers kept alive between faces for reuse. Call once after the bake.</summary>
+    public static void ReleaseBakeBuffers()
+    {
+        _faceHeightsBuffer = null;
+    }
+
     /// <summary>
     /// Combines per-terrain heightmaps into a single contiguous grid covering the whole face.
     /// Output values are world-space heights (terrain.size.y * normalized height in [0,1]).
@@ -1516,7 +1528,15 @@ public class TextureBaker
         terrainGridSize = Mathf.RoundToInt(Mathf.Sqrt(terrains.Count));
 
         int facePixelsPerAxis = terrainGridSize * (heightRes - 1) + 1;
-        faceHeights = new float[facePixelsPerAxis, facePixelsPerAxis];
+        // Reused across faces (same size every face, and every cell is overwritten below) —
+        // allocating a fresh ~0.6 GB grid per face just left five dead ones for the GC.
+        if (_faceHeightsBuffer == null || _faceHeightsBuffer.GetLength(0) != facePixelsPerAxis)
+        {
+            _faceHeightsBuffer = null;
+            BakeMemory.Collect();
+            _faceHeightsBuffer = new float[facePixelsPerAxis, facePixelsPerAxis];
+        }
+        faceHeights = _faceHeightsBuffer;
 
         foreach (var ti in terrains)
         {
@@ -1536,6 +1556,8 @@ public class TextureBaker
                     faceHeights[dstY, dstX] = localHeights[y, x] * bakedMaxHeight;
                 }
             }
+            localHeights = null;
+            BakeMemory.CollectIfGrown();
         }
     }
 

@@ -170,11 +170,113 @@ public static class FaceContainerOrientations
     }
 
     /// <summary>
+    /// Re-orients <paramref name="src"/> IN PLACE so downstream code can treat indices [pz, px]
+    /// as plane-space (planeY, planeX) instead of container-space (worldZ, worldX), and returns
+    /// the same array. Result is identical to the old copy-based table (each orientation is a
+    /// transpose / row-flip / column-flip composition, verified for all 8 elements of D4), but
+    /// no second res×res array is allocated — that copy was a full extra heightmap per terrain,
+    /// twice per bake (cells + normals), on 4 of the 6 faces. Callers always pass a fresh
+    /// GetHeights() result, so mutating it is safe. Non-square input falls back to the copy.
+    /// </summary>
+    public static float[,] OrientHeights(float[,] src, FaceContainerOrientation o, int res)
+    {
+        if (o == FaceContainerOrientation.Identity)
+            return src;
+        if (src.GetLength(0) != res || src.GetLength(1) != res)
+            return OrientHeightsCopy(src, o, res);
+
+        switch (o)
+        {
+            case FaceContainerOrientation.Rot180:         FlipRows(src, res); FlipCols(src, res); break;
+            case FaceContainerOrientation.RotCW:          Transpose(src, res); FlipRows(src, res); break;
+            case FaceContainerOrientation.RotCCW:         Transpose(src, res); FlipCols(src, res); break;
+            case FaceContainerOrientation.MirrorX:        FlipCols(src, res); break;
+            case FaceContainerOrientation.MirrorY:        FlipRows(src, res); break;
+            case FaceContainerOrientation.MirrorDiag:     Transpose(src, res); break;
+            case FaceContainerOrientation.MirrorAntiDiag: Transpose(src, res); FlipRows(src, res); FlipCols(src, res); break;
+        }
+        return src;
+    }
+
+    /// <summary>
+    /// In-place equivalent of the old alphamap re-orientation (same decomposition as
+    /// <see cref="OrientHeights"/>, applied to every layer). Returns <paramref name="src"/>.
+    /// Removes a full res×res×layers float copy per terrain on rotated faces.
+    /// </summary>
+    public static float[,,] OrientAlphamaps(float[,,] src, FaceContainerOrientation o, int res, int layers)
+    {
+        if (o == FaceContainerOrientation.Identity)
+            return src;
+        if (src.GetLength(0) != res || src.GetLength(1) != res)
+            return OrientAlphamapsCopy(src, o, res, layers);
+
+        switch (o)
+        {
+            case FaceContainerOrientation.Rot180:         FlipRows(src, res, layers); FlipCols(src, res, layers); break;
+            case FaceContainerOrientation.RotCW:          Transpose(src, res, layers); FlipRows(src, res, layers); break;
+            case FaceContainerOrientation.RotCCW:         Transpose(src, res, layers); FlipCols(src, res, layers); break;
+            case FaceContainerOrientation.MirrorX:        FlipCols(src, res, layers); break;
+            case FaceContainerOrientation.MirrorY:        FlipRows(src, res, layers); break;
+            case FaceContainerOrientation.MirrorDiag:     Transpose(src, res, layers); break;
+            case FaceContainerOrientation.MirrorAntiDiag: Transpose(src, res, layers); FlipRows(src, res, layers); FlipCols(src, res, layers); break;
+        }
+        return src;
+    }
+
+    // ── in-place primitives (square arrays) ──
+
+    private static void Transpose(float[,] a, int n)
+    {
+        for (int y = 0; y < n; y++)
+            for (int x = y + 1; x < n; x++)
+            { float t = a[y, x]; a[y, x] = a[x, y]; a[x, y] = t; }
+    }
+
+    private static void FlipRows(float[,] a, int n)
+    {
+        for (int y = 0, y2 = n - 1; y < y2; y++, y2--)
+            for (int x = 0; x < n; x++)
+            { float t = a[y, x]; a[y, x] = a[y2, x]; a[y2, x] = t; }
+    }
+
+    private static void FlipCols(float[,] a, int n)
+    {
+        for (int y = 0; y < n; y++)
+            for (int x = 0, x2 = n - 1; x < x2; x++, x2--)
+            { float t = a[y, x]; a[y, x] = a[y, x2]; a[y, x2] = t; }
+    }
+
+    private static void Transpose(float[,,] a, int n, int layers)
+    {
+        for (int y = 0; y < n; y++)
+            for (int x = y + 1; x < n; x++)
+                for (int l = 0; l < layers; l++)
+                { float t = a[y, x, l]; a[y, x, l] = a[x, y, l]; a[x, y, l] = t; }
+    }
+
+    private static void FlipRows(float[,,] a, int n, int layers)
+    {
+        for (int y = 0, y2 = n - 1; y < y2; y++, y2--)
+            for (int x = 0; x < n; x++)
+                for (int l = 0; l < layers; l++)
+                { float t = a[y, x, l]; a[y, x, l] = a[y2, x, l]; a[y2, x, l] = t; }
+    }
+
+    private static void FlipCols(float[,,] a, int n, int layers)
+    {
+        for (int y = 0; y < n; y++)
+            for (int x = 0, x2 = n - 1; x < x2; x++, x2--)
+                for (int l = 0; l < layers; l++)
+                { float t = a[y, x, l]; a[y, x, l] = a[y, x2, l]; a[y, x2, l] = t; }
+    }
+
+    // Original copy-based implementations, kept only as the non-square fallback.
+    /// <summary>
     /// Returns a re-oriented copy of <paramref name="src"/> so that downstream code can treat
     /// indices [pz, px] as plane-space (planeY, planeX) instead of container-space (worldZ, worldX).
     /// Identity returns the original array (no copy).
     /// </summary>
-    public static float[,] OrientHeights(float[,] src, FaceContainerOrientation o, int res)
+    private static float[,] OrientHeightsCopy(float[,] src, FaceContainerOrientation o, int res)
     {
         if (o == FaceContainerOrientation.Identity)
             return src;
@@ -208,7 +310,7 @@ public static class FaceContainerOrientations
     /// [planeY, planeX, layer] as face-plane space instead of container/world XZ space.
     /// Identity returns the original array (no copy).
     /// </summary>
-    public static float[,,] OrientAlphamaps(float[,,] src, FaceContainerOrientation o, int res, int layers)
+    private static float[,,] OrientAlphamapsCopy(float[,,] src, FaceContainerOrientation o, int res, int layers)
     {
         if (o == FaceContainerOrientation.Identity)
             return src;
