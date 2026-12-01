@@ -43,11 +43,24 @@ public class BlotchOverrideGizmoDrawer : MonoBehaviour
              "to the first automatically, so there's no need to click precisely back on your " +
              "starting point.")]
     [SerializeField] private bool massOverrideModeEnabled = false;
+    [Tooltip("New radius written to every matching tree inside the polygon.")]
     [SerializeField] private float massOverrideRadius = 0f;
+    [Tooltip("New density written to every matching tree inside the polygon.")]
     [SerializeField] private float massOverrideDensity = 1f;
-    [Tooltip("-1 = match every prototype. Set to a specific registry index to only affect " +
-             "trees of that prototype within the drawn area.")]
+
+    [Header("Mass Override Filters (only trees passing every enabled filter are changed)")]
+    [Tooltip("Only affect trees of the prototype below.")]
+    [SerializeField] private bool massFilterByPrototype = true;
+    [Tooltip("-1 = match every prototype. Otherwise the registry index to affect.")]
     [SerializeField] private int massOverridePrototypeFilter = -1;
+    [Tooltip("Only affect trees whose CURRENT radius (override, or prototype default if none) equals the value below.")]
+    [SerializeField] private bool massFilterByRadius = false;
+    [SerializeField] private float massFilterRadius = 5f;
+    [Tooltip("Only affect trees whose CURRENT density (override, or prototype default if none) equals the value below.")]
+    [SerializeField] private bool massFilterByDensity = false;
+    [SerializeField] private float massFilterDensity = 1f;
+    [Tooltip("How close a tree's current radius/density must be to the filter value to count as equal.")]
+    [SerializeField] private float massFilterTolerance = 0.01f;
     private readonly List<Vector3> _massOverridePolygon = new List<Vector3>();
 
     private struct TerrainCache
@@ -419,8 +432,9 @@ public class BlotchOverrideGizmoDrawer : MonoBehaviour
 
             for (int i = 0; i < tc.treeWorldPos.Length; i++)
             {
-                if (massOverridePrototypeFilter >= 0 && tc.treePrototypeIdx[i] != massOverridePrototypeFilter) continue;
+                if (!PassesMassPrototypeFilter(tc, i)) continue;
                 if (!PointInPolygonXZ(tc.treeWorldPos[i], _massOverridePolygon)) continue;
+                if (!PassesMassValueFilters(tc, i)) continue;
 
                 Handles.DrawWireDisc(tc.treeWorldPos[i], Vector3.up, 0.6f);
                 count++;
@@ -443,7 +457,10 @@ public class BlotchOverrideGizmoDrawer : MonoBehaviour
         // into a single undo step, so Ctrl+Z reverts the entire mass edit at once.
         Undo.RecordObject(database, "Mass Override Blotches");
 
-        int changed = 0;
+        // Collect every match BEFORE writing: SetOverride marks the database lookup dirty, so
+        // reading current values (the radius/density filters) between writes would rebuild the
+        // whole lookup once per tree.
+        var matches = new List<(TerrainCache tc, int i)>();
         foreach (var tc in _cache)
         {
             if (tc.boundsCenter.x + tc.boundsRadius < minX || tc.boundsCenter.x - tc.boundsRadius > maxX) continue;
@@ -451,17 +468,23 @@ public class BlotchOverrideGizmoDrawer : MonoBehaviour
 
             for (int i = 0; i < tc.treeWorldPos.Length; i++)
             {
-                if (massOverridePrototypeFilter >= 0 && tc.treePrototypeIdx[i] != massOverridePrototypeFilter) continue;
+                if (!PassesMassPrototypeFilter(tc, i)) continue;
                 if (!PointInPolygonXZ(tc.treeWorldPos[i], _massOverridePolygon)) continue;
-
-                database.SetOverride(tc.face, tc.gridX, tc.gridY, tc.treeSeeds[i], massOverrideRadius, massOverrideDensity);
-                changed++;
+                if (!PassesMassValueFilters(tc, i)) continue;
+                matches.Add((tc, i));
             }
+        }
+
+        int changed = 0;
+        foreach (var (tc, i) in matches)
+        {
+            database.SetOverride(tc.face, tc.gridX, tc.gridY, tc.treeSeeds[i], massOverrideRadius, massOverrideDensity);
+            changed++;
         }
 
         EditorUtility.SetDirty(database);
         Debug.Log($"[BlotchOverrideGizmoDrawer] Mass override: set {changed} tree(s) to " +
-            $"radius={massOverrideRadius:F2}, density={massOverrideDensity:F2}.");
+            $"radius={massOverrideRadius:F2}, density={massOverrideDensity:F2} (filters: {MassFilterSummary()}).");
 
         _massOverridePolygon.Clear();
         _linesDirty = true; // refresh gizmo colors so the change is visible immediately
@@ -470,7 +493,7 @@ public class BlotchOverrideGizmoDrawer : MonoBehaviour
     private void DrawMassOverrideBanner(int matchCount)
     {
         Handles.BeginGUI();
-        var rect = new Rect(10, 10, 380, 64);
+        var rect = new Rect(10, 10, 420, 84);
         EditorGUI.DrawRect(rect, new Color(0.5f, 0.2f, 0.55f, 0.85f));
         GUI.Label(new Rect(rect.x + 8, rect.y + 4, rect.width - 16, 18),
             "● MASS OVERRIDE — draw an enclosing polygon", EditorStyles.whiteBoldLabel);
@@ -479,7 +502,38 @@ public class BlotchOverrideGizmoDrawer : MonoBehaviour
         GUI.Label(new Rect(rect.x + 8, rect.y + 44, rect.width - 16, 18),
             $"Matches: {matchCount}  →  radius={massOverrideRadius:F2}  density={massOverrideDensity:F2}",
             EditorStyles.whiteMiniLabel);
+        GUI.Label(new Rect(rect.x + 8, rect.y + 62, rect.width - 16, 18),
+            $"Filters: {MassFilterSummary()}", EditorStyles.whiteMiniLabel);
         Handles.EndGUI();
+    }
+
+    private bool PassesMassPrototypeFilter(TerrainCache tc, int i)
+        => !massFilterByPrototype || massOverridePrototypeFilter < 0
+           || tc.treePrototypeIdx[i] == massOverridePrototypeFilter;
+
+    /// <summary>Radius/density filters compare against the tree's CURRENT values: its override
+    /// if it has one, otherwise its prototype default (same rule the gizmo colors use).</summary>
+    private bool PassesMassValueFilters(TerrainCache tc, int i)
+    {
+        if (!massFilterByRadius && !massFilterByDensity) return true;
+        int proto = tc.treePrototypeIdx[i];
+        BlotchOverrideDatabase.Entry ov = default;
+        bool hasOverride = database != null &&
+            database.TryGetOverride(tc.face, tc.gridX, tc.gridY, tc.treeSeeds[i], out ov);
+        float radius = hasOverride ? ov.radius : GetDefaultRadius(proto);
+        float density = hasOverride ? ov.density : GetDefaultDensity(proto);
+        if (massFilterByRadius && Mathf.Abs(radius - massFilterRadius) > massFilterTolerance) return false;
+        if (massFilterByDensity && Mathf.Abs(density - massFilterDensity) > massFilterTolerance) return false;
+        return true;
+    }
+
+    private string MassFilterSummary()
+    {
+        var parts = new List<string>(3);
+        if (massFilterByPrototype && massOverridePrototypeFilter >= 0) parts.Add($"proto={massOverridePrototypeFilter}");
+        if (massFilterByRadius) parts.Add($"radius={massFilterRadius:F2}");
+        if (massFilterByDensity) parts.Add($"density={massFilterDensity:F2}");
+        return parts.Count == 0 ? "none" : string.Join(", ", parts);
     }
 
     private void OnSceneGUI(SceneView view)

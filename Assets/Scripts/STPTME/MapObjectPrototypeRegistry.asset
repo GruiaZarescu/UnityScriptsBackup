@@ -81,7 +81,7 @@ MonoBehaviour:
     - 1.754
     - 1.754
     lodBandSettings: []
-    lodInstanceCapacityOverride: 0f0000008e0a0000a709000046080000ea2a00003d070100
+    lodInstanceCapacityOverride: 0f000000990a0000510a000078090000ea2a00003d070100
     autoThinning: 1
     autoStartDistance: 200
     autoFalloff: 1
@@ -156,7 +156,7 @@ MonoBehaviour:
     - 1
     - 1
     lodBandSettings: []
-    lodInstanceCapacityOverride: e20200001a0800003b0a0000a92100004ad5000023720000
+    lodInstanceCapacityOverride: e20200001a0800003b0a0000a92100004ad500008a770000
     autoThinning: 1
     autoStartDistance: 360
     autoFalloff: 1
@@ -231,11 +231,11 @@ MonoBehaviour:
     - 1
     - 1
     lodBandSettings: []
-    lodInstanceCapacityOverride: 740100003d04000085040000ea040000802500005b940000
+    lodInstanceCapacityOverride: 740100003d04000085040000ea040000ce2800007e9f0000
     autoThinning: 1
-    autoStartDistance: 200
-    autoFalloff: 1
-    autoMaxWidth: 1.75
+    autoStartDistance: 250
+    autoFalloff: 0.9
+    autoMaxWidth: 1.3
     fadePastMaxWidth: 0
     slopeAlign: 0
   - name: Tree01Rework
@@ -306,11 +306,11 @@ MonoBehaviour:
     - 1
     - 1
     lodBandSettings: []
-    lodInstanceCapacityOverride: 0101000055040000d003000042030000a51d000041a60000
+    lodInstanceCapacityOverride: 010100000a050000f80600002f06000081360000f5450100
     autoThinning: 1
-    autoStartDistance: 200
-    autoFalloff: 1.7
-    autoMaxWidth: 2.5
+    autoStartDistance: 350
+    autoFalloff: 1
+    autoMaxWidth: 1.3
     fadePastMaxWidth: 0
     slopeAlign: 0
   - name: Tree04Rework
@@ -381,11 +381,11 @@ MonoBehaviour:
     - 1
     - 1
     lodBandSettings: []
-    lodInstanceCapacityOverride: f000000016030000bf0200008002000059260000b4660000
+    lodInstanceCapacityOverride: f0000000e4030000ea040000fb040000d64c0000a1b50000
     autoThinning: 1
-    autoStartDistance: 200
-    autoFalloff: 1.7
-    autoMaxWidth: 2.5
+    autoStartDistance: 350
+    autoFalloff: 1
+    autoMaxWidth: 1.3
     fadePastMaxWidth: 0
     slopeAlign: 0
   - name: Tree01ReworkSavana
@@ -466,13 +466,13 @@ MonoBehaviour:
     billboardStartLOD: -1
     submeshMaterialsPerLOD:
     - submeshMaterials:
-      - {fileID: 2100000, guid: 0c154f321b15add46aa1c49ecfaafd17, type: 2}
+      - {fileID: 2100000, guid: 1262a9349bfed7b4b84192407e0fe87b, type: 2}
     - submeshMaterials:
-      - {fileID: 2100000, guid: 0c154f321b15add46aa1c49ecfaafd17, type: 2}
+      - {fileID: 2100000, guid: 1262a9349bfed7b4b84192407e0fe87b, type: 2}
     - submeshMaterials:
-      - {fileID: 2100000, guid: 0c154f321b15add46aa1c49ecfaafd17, type: 2}
+      - {fileID: 2100000, guid: 1262a9349bfed7b4b84192407e0fe87b, type: 2}
     - submeshMaterials:
-      - {fileID: 2100000, guid: 0c154f321b15add46aa1c49ecfaafd17, type: 2}
+      - {fileID: 2100000, guid: 1262a9349bfed7b4b84192407e0fe87b, type: 2}
     heightOffset: 0
     lod1PlusHeightOffset: 0
     shouldInstance: 1
@@ -617,14 +617,8 @@ MonoBehaviour:
     - {fileID: 7731215442789207376, guid: 34dd5e3c4cfbdba479f80f3db1501ff9, type: 3}
     - {fileID: -1300123225995191822, guid: 34dd5e3c4cfbdba479f80f3db1501ff9, type: 3}
     - {fileID: -6528009378711253735, guid: 34dd5e3c4cfbdba479f80f3db1501ff9, type: 3}
-    - {fileID: -6528009378711253735, guid: 34dd5e3c4cfbdba479f80f3db1501ff9, type: 3}
-    - {fileID: -6528009378711253735, guid: 34dd5e3c4cfbdba479f80f3db1501ff9, type: 3}
     billboardStartLOD: 6
     submeshMaterialsPerLOD:
-    - submeshMaterials:
-      - {fileID: 2100000, guid: 759710daeb4938d4a9734967d63956f7, type: 2}
-    - submeshMaterials:
-      - {fileID: 2100000, guid: 759710daeb4938d4a9734967d63956f7, type: 2}
     - submeshMaterials:
       - {fileID: 2100000, guid: 759710daeb4938d4a9734967d63956f7, type: 2}
     - submeshMaterials:
@@ -671,12 +665,8 @@ MonoBehaviour:
     - 22.5
     - 37.5
     - 56.25
-    - 75
-    - 150
     - 300
     lodKeepFractions:
-    - 1
-    - 1
     - 1
     - 1
     - 1
@@ -692,10 +682,8 @@ MonoBehaviour:
     - 1
     - 1
     - 1
-    - 1
-    - 1
     lodBandSettings: []
-    lodInstanceCapacityOverride: 010000000100000001000000010000000100000001000000010000000100000001000000
+    lodInstanceCapacityOverride: 8000000081010000bb02000082010000620200004500000001000000
     autoThinning: 1
     autoStartDistance: 0
     autoFalloff: 1
@@ -816,7 +804,7 @@ MonoBehaviour:
       densityBias: 1
       falloffOffset: 0
       transitionWidth: 5
-    lodInstanceCapacityOverride: 08000000970000003f030000c30d0000024101005f5c0200e3040400f98e0400
+    lodInstanceCapacityOverride: 080000009f0000003f030000c30d0000024101005f5c0200e3040400f98e0400
     autoThinning: 1
     autoStartDistance: 0
     autoFalloff: 1
@@ -964,7 +952,7 @@ MonoBehaviour:
     - 1
     - 1
     lodBandSettings: []
-    lodInstanceCapacityOverride: 00000000be0100006c010000330100008f010000e10100002f080000
+    lodInstanceCapacityOverride: 00000000be0100006c010000330100008f010000e1010000d3090000
     autoThinning: 0
     autoStartDistance: 0
     autoFalloff: 1
@@ -1051,7 +1039,7 @@ MonoBehaviour:
     - 1
     - 1
     lodBandSettings: []
-    lodInstanceCapacityOverride: 0b000000370000004a000000520000005600000025010000560b0000
+    lodInstanceCapacityOverride: 0b000000370000004a000000520000005f0000004f0100008b0b0000
     autoThinning: 1
     autoStartDistance: 200
     autoFalloff: 1
@@ -1138,7 +1126,7 @@ MonoBehaviour:
     - 1
     - 1
     lodBandSettings: []
-    lodInstanceCapacityOverride: 060000001c0000002300000028000000330000009b00000074060000
+    lodInstanceCapacityOverride: 060000001c0000002300000028000000330000009b000000eb060000
     autoThinning: 1
     autoStartDistance: 200
     autoFalloff: 1
@@ -1225,7 +1213,7 @@ MonoBehaviour:
     - 1
     - 1
     lodBandSettings: []
-    lodInstanceCapacityOverride: 050000001600000019000000200000002600000099000000f3060000
+    lodInstanceCapacityOverride: 050000001f0000002e0000003700000048000000d8000000f3060000
     autoThinning: 1
     autoStartDistance: 200
     autoFalloff: 1
@@ -1312,7 +1300,7 @@ MonoBehaviour:
     - 1
     - 1
     lodBandSettings: []
-    lodInstanceCapacityOverride: 03000000200000002d0000003c000000510000009e010000810c0000
+    lodInstanceCapacityOverride: 030000002b0000003000000047000000510000009e010000e50d0000
     autoThinning: 1
     autoStartDistance: 200
     autoFalloff: 1
@@ -1399,7 +1387,7 @@ MonoBehaviour:
     - 1
     - 1
     lodBandSettings: []
-    lodInstanceCapacityOverride: 010000000b0000000f000000170000001800000060000000df030000
+    lodInstanceCapacityOverride: 010000000f000000140000001c000000180000006500000000040000
     autoThinning: 1
     autoStartDistance: 200
     autoFalloff: 1
@@ -1573,7 +1561,7 @@ MonoBehaviour:
     - 1
     - 1
     lodBandSettings: []
-    lodInstanceCapacityOverride: 03000000120000001f0000002d00000039000000ef000000ca0c0000
+    lodInstanceCapacityOverride: 0300000012000000220000003d000000460000001e010000760d0000
     autoThinning: 1
     autoStartDistance: 200
     autoFalloff: 1
@@ -1660,7 +1648,7 @@ MonoBehaviour:
     - 1
     - 1
     lodBandSettings: []
-    lodInstanceCapacityOverride: 0100000008000000130000001d0000001a00000066000000e8050000
+    lodInstanceCapacityOverride: 0100000008000000130000001e0000001a0000009300000065060000
     autoThinning: 1
     autoStartDistance: 200
     autoFalloff: 1
@@ -1747,7 +1735,7 @@ MonoBehaviour:
     - 1
     - 1
     lodBandSettings: []
-    lodInstanceCapacityOverride: 01000000020000000400000006000000090000002e000000a3020000
+    lodInstanceCapacityOverride: 01000000090000000f0000000a000000170000002e000000c8020000
     autoThinning: 1
     autoStartDistance: 200
     autoFalloff: 1
@@ -1834,7 +1822,7 @@ MonoBehaviour:
     - 1
     - 1
     lodBandSettings: []
-    lodInstanceCapacityOverride: 0100000001000000010000000300000006000000190000006d020000
+    lodInstanceCapacityOverride: 01000000050000000500000008000000110000003700000076020000
     autoThinning: 1
     autoStartDistance: 200
     autoFalloff: 1
@@ -1918,7 +1906,7 @@ MonoBehaviour:
     - 1
     - 1
     lodBandSettings: []
-    lodInstanceCapacityOverride: 0100000001000000010000000100000001000000010000000400000011000000
+    lodInstanceCapacityOverride: 0100000002000000010000000100000001000000010000000500000011000000
     autoThinning: 1
     autoStartDistance: 200
     autoFalloff: 1
@@ -2088,7 +2076,7 @@ MonoBehaviour:
     - 1
     - 1
     lodBandSettings: []
-    lodInstanceCapacityOverride: 35000000a1000000b3000000ba000000c2000000d6000000730300000e0d0000
+    lodInstanceCapacityOverride: 35000000a1000000b3000000c6000000d4000000d6000000730300000e0d0000
     autoThinning: 1
     autoStartDistance: 200
     autoFalloff: 1
@@ -2306,21 +2294,21 @@ MonoBehaviour:
     billboardStartLOD: -1
     submeshMaterialsPerLOD:
     - submeshMaterials:
-      - {fileID: 2100000, guid: 5d9a278adea359f4eb36e865e8f62aaa, type: 2}
+      - {fileID: 2100000, guid: e26b9d8bb1334381bc70a46f17b4cdb6, type: 2}
     - submeshMaterials:
-      - {fileID: 2100000, guid: 5d9a278adea359f4eb36e865e8f62aaa, type: 2}
+      - {fileID: 2100000, guid: e26b9d8bb1334381bc70a46f17b4cdb6, type: 2}
     - submeshMaterials:
-      - {fileID: 2100000, guid: 5d9a278adea359f4eb36e865e8f62aaa, type: 2}
+      - {fileID: 2100000, guid: e26b9d8bb1334381bc70a46f17b4cdb6, type: 2}
     - submeshMaterials:
-      - {fileID: 2100000, guid: 5d9a278adea359f4eb36e865e8f62aaa, type: 2}
+      - {fileID: 2100000, guid: e26b9d8bb1334381bc70a46f17b4cdb6, type: 2}
     - submeshMaterials:
-      - {fileID: 2100000, guid: 5d9a278adea359f4eb36e865e8f62aaa, type: 2}
+      - {fileID: 2100000, guid: e26b9d8bb1334381bc70a46f17b4cdb6, type: 2}
     - submeshMaterials:
-      - {fileID: 2100000, guid: 5d9a278adea359f4eb36e865e8f62aaa, type: 2}
+      - {fileID: 2100000, guid: e26b9d8bb1334381bc70a46f17b4cdb6, type: 2}
     - submeshMaterials:
-      - {fileID: 2100000, guid: 5d9a278adea359f4eb36e865e8f62aaa, type: 2}
+      - {fileID: 2100000, guid: e26b9d8bb1334381bc70a46f17b4cdb6, type: 2}
     - submeshMaterials:
-      - {fileID: 2100000, guid: 5d9a278adea359f4eb36e865e8f62aaa, type: 2}
+      - {fileID: 2100000, guid: e26b9d8bb1334381bc70a46f17b4cdb6, type: 2}
     heightOffset: 0
     lod1PlusHeightOffset: 0
     shouldInstance: 1
@@ -2374,7 +2362,7 @@ MonoBehaviour:
     - 1
     - 1
     lodBandSettings: []
-    lodInstanceCapacityOverride: 0100000001000000010000000100000001000000010000000100000001000000
+    lodInstanceCapacityOverride: 82000000720000003a010000dc0000001d020000c702000096020000e4020000
     autoThinning: 1
     autoStartDistance: 0
     autoFalloff: 1
@@ -2395,32 +2383,34 @@ MonoBehaviour:
     billboardStartLOD: -1
     submeshMaterialsPerLOD:
     - submeshMaterials:
-      - {fileID: 2100000, guid: 5d9a278adea359f4eb36e865e8f62aaa, type: 2}
-      - {fileID: 2100000, guid: f01f0ae0b7a146543b0a430600da6d23, type: 2}
-      - {fileID: 2100000, guid: 71d8c2fe624125b4f801330a6c6c410f, type: 2}
+      - {fileID: 2100000, guid: 3d523da4471d4141a8491ad8da7d162f, type: 2}
+      - {fileID: 2100000, guid: 3d523da4471d4141a8491ad8da7d162f, type: 2}
+      - {fileID: 2100000, guid: 3d523da4471d4141a8491ad8da7d162f, type: 2}
     - submeshMaterials:
-      - {fileID: 2100000, guid: 5d9a278adea359f4eb36e865e8f62aaa, type: 2}
-      - {fileID: 2100000, guid: f01f0ae0b7a146543b0a430600da6d23, type: 2}
-      - {fileID: 2100000, guid: 71d8c2fe624125b4f801330a6c6c410f, type: 2}
+      - {fileID: 2100000, guid: 3d523da4471d4141a8491ad8da7d162f, type: 2}
+      - {fileID: 2100000, guid: 3d523da4471d4141a8491ad8da7d162f, type: 2}
+      - {fileID: 2100000, guid: 3d523da4471d4141a8491ad8da7d162f, type: 2}
     - submeshMaterials:
-      - {fileID: 2100000, guid: 5d9a278adea359f4eb36e865e8f62aaa, type: 2}
-      - {fileID: 2100000, guid: f01f0ae0b7a146543b0a430600da6d23, type: 2}
-      - {fileID: 2100000, guid: 71d8c2fe624125b4f801330a6c6c410f, type: 2}
+      - {fileID: 2100000, guid: 3d523da4471d4141a8491ad8da7d162f, type: 2}
+      - {fileID: 2100000, guid: 3d523da4471d4141a8491ad8da7d162f, type: 2}
+      - {fileID: 2100000, guid: 3d523da4471d4141a8491ad8da7d162f, type: 2}
     - submeshMaterials:
-      - {fileID: 2100000, guid: 5d9a278adea359f4eb36e865e8f62aaa, type: 2}
-      - {fileID: 2100000, guid: f01f0ae0b7a146543b0a430600da6d23, type: 2}
-      - {fileID: 2100000, guid: 71d8c2fe624125b4f801330a6c6c410f, type: 2}
+      - {fileID: 2100000, guid: 3d523da4471d4141a8491ad8da7d162f, type: 2}
+      - {fileID: 2100000, guid: 3d523da4471d4141a8491ad8da7d162f, type: 2}
+      - {fileID: 2100000, guid: 3d523da4471d4141a8491ad8da7d162f, type: 2}
     - submeshMaterials:
-      - {fileID: 2100000, guid: 5d9a278adea359f4eb36e865e8f62aaa, type: 2}
-      - {fileID: 2100000, guid: f01f0ae0b7a146543b0a430600da6d23, type: 2}
-      - {fileID: 2100000, guid: 71d8c2fe624125b4f801330a6c6c410f, type: 2}
+      - {fileID: 2100000, guid: 3d523da4471d4141a8491ad8da7d162f, type: 2}
+      - {fileID: 2100000, guid: 3d523da4471d4141a8491ad8da7d162f, type: 2}
     - submeshMaterials:
-      - {fileID: 2100000, guid: 5d9a278adea359f4eb36e865e8f62aaa, type: 2}
-      - {fileID: 2100000, guid: f01f0ae0b7a146543b0a430600da6d23, type: 2}
+      - {fileID: 2100000, guid: 3d523da4471d4141a8491ad8da7d162f, type: 2}
     - submeshMaterials:
-      - {fileID: 2100000, guid: 5d9a278adea359f4eb36e865e8f62aaa, type: 2}
+      - {fileID: 2100000, guid: 3d523da4471d4141a8491ad8da7d162f, type: 2}
+      - {fileID: 2100000, guid: 3d523da4471d4141a8491ad8da7d162f, type: 2}
+      - {fileID: 2100000, guid: 3d523da4471d4141a8491ad8da7d162f, type: 2}
     - submeshMaterials:
-      - {fileID: 2100000, guid: 5d9a278adea359f4eb36e865e8f62aaa, type: 2}
+      - {fileID: 2100000, guid: 3d523da4471d4141a8491ad8da7d162f, type: 2}
+      - {fileID: 2100000, guid: 3d523da4471d4141a8491ad8da7d162f, type: 2}
+      - {fileID: 2100000, guid: 3d523da4471d4141a8491ad8da7d162f, type: 2}
     heightOffset: 0
     lod1PlusHeightOffset: 0
     shouldInstance: 1
@@ -2564,7 +2554,7 @@ MonoBehaviour:
     - 1
     - 1
     lodBandSettings: []
-    lodInstanceCapacityOverride: 01000000010000000100000001000000d50d0000b822000033200000954c00000e490000
+    lodInstanceCapacityOverride: 15020000d6040000750c0000d009000073160000b822000033200000954c00000e490000
     autoThinning: 1
     autoStartDistance: 0
     autoFalloff: 1
@@ -2588,21 +2578,21 @@ MonoBehaviour:
       - {fileID: 2100000, guid: 46438f15415ddaf41846c94536f29471, type: 2}
       - {fileID: 2100000, guid: ae377ddca1ec0cd4092e4aadb4056f44, type: 2}
     - submeshMaterials:
-      - {fileID: 2100000, guid: 2fa1712cb0bdc224889db2d6b54832ec, type: 2}
       - {fileID: 2100000, guid: 46438f15415ddaf41846c94536f29471, type: 2}
+      - {fileID: 2100000, guid: 2fa1712cb0bdc224889db2d6b54832ec, type: 2}
       - {fileID: 2100000, guid: ae377ddca1ec0cd4092e4aadb4056f44, type: 2}
     - submeshMaterials:
+      - {fileID: 2100000, guid: 46438f15415ddaf41846c94536f29471, type: 2}
       - {fileID: 2100000, guid: 2fa1712cb0bdc224889db2d6b54832ec, type: 2}
       - {fileID: 2100000, guid: ae377ddca1ec0cd4092e4aadb4056f44, type: 2}
-      - {fileID: 2100000, guid: 46438f15415ddaf41846c94536f29471, type: 2}
     - submeshMaterials:
+      - {fileID: 2100000, guid: 46438f15415ddaf41846c94536f29471, type: 2}
       - {fileID: 2100000, guid: 2fa1712cb0bdc224889db2d6b54832ec, type: 2}
       - {fileID: 2100000, guid: ae377ddca1ec0cd4092e4aadb4056f44, type: 2}
-      - {fileID: 2100000, guid: 46438f15415ddaf41846c94536f29471, type: 2}
     - submeshMaterials:
+      - {fileID: 2100000, guid: 46438f15415ddaf41846c94536f29471, type: 2}
       - {fileID: 2100000, guid: 2fa1712cb0bdc224889db2d6b54832ec, type: 2}
       - {fileID: 2100000, guid: ae377ddca1ec0cd4092e4aadb4056f44, type: 2}
-      - {fileID: 2100000, guid: 46438f15415ddaf41846c94536f29471, type: 2}
     - submeshMaterials:
       - {fileID: 2100000, guid: 46438f15415ddaf41846c94536f29471, type: 2}
     - submeshMaterials:
@@ -2721,13 +2711,13 @@ MonoBehaviour:
     useDistanceLOD: 1
     chunkRingsPerLOD: 
     lodDistancesVariable:
-    - 3
+    - 4
     - 7
     - 12
+    - 15
     - 20
-    - 30
-    - 50
-    - 80
+    - 35
+    - 65
     - 1000
     lodKeepFractions:
     - 1
@@ -2750,31 +2740,31 @@ MonoBehaviour:
     lodBandSettings:
     - mode: 0
       densityBias: 0
-      falloffOffset: 0
-      transitionWidth: 2
-    - mode: 0
-      densityBias: 0
-      falloffOffset: 0
-      transitionWidth: 3
-    - mode: 0
-      densityBias: 0
-      falloffOffset: 0
-      transitionWidth: 4
-    - mode: 0
-      densityBias: 0
-      falloffOffset: 0
+      falloffOffset: -2
       transitionWidth: 5
     - mode: 0
       densityBias: 0
-      falloffOffset: 0
+      falloffOffset: -1.7
       transitionWidth: 5
     - mode: 0
       densityBias: 0
-      falloffOffset: 0
+      falloffOffset: -1.4
       transitionWidth: 5
     - mode: 0
       densityBias: 0
-      falloffOffset: 0
+      falloffOffset: -1.1
+      transitionWidth: 5
+    - mode: 0
+      densityBias: 0
+      falloffOffset: -0.8
+      transitionWidth: 5
+    - mode: 0
+      densityBias: 0
+      falloffOffset: -0.5
+      transitionWidth: 5
+    - mode: 0
+      densityBias: 0
+      falloffOffset: -0.2
       transitionWidth: 5
     - mode: 0
       densityBias: 0
@@ -2852,13 +2842,13 @@ MonoBehaviour:
     useDistanceLOD: 1
     chunkRingsPerLOD: 
     lodDistancesVariable:
-    - 3
+    - 4
     - 7
     - 12
+    - 15
     - 20
-    - 30
-    - 50
-    - 80
+    - 35
+    - 65
     - 1000
     lodKeepFractions:
     - 1
@@ -2881,37 +2871,37 @@ MonoBehaviour:
     lodBandSettings:
     - mode: 0
       densityBias: 0
-      falloffOffset: 0
-      transitionWidth: 2
+      falloffOffset: -2
+      transitionWidth: 5
     - mode: 0
       densityBias: 0
-      falloffOffset: 0
-      transitionWidth: 3
+      falloffOffset: -1.7
+      transitionWidth: 5
     - mode: 0
       densityBias: 0
-      falloffOffset: 0
-      transitionWidth: 4
+      falloffOffset: -1.4
+      transitionWidth: 5
     - mode: 0
       densityBias: 0
-      falloffOffset: 0
+      falloffOffset: -1.1
+      transitionWidth: 5
+    - mode: 0
+      densityBias: 0
+      falloffOffset: -0.8
+      transitionWidth: 5
+    - mode: 0
+      densityBias: 0
+      falloffOffset: -0.5
+      transitionWidth: 5
+    - mode: 0
+      densityBias: 0
+      falloffOffset: -0.2
       transitionWidth: 5
     - mode: 0
       densityBias: 0
       falloffOffset: 0
       transitionWidth: 5
-    - mode: 0
-      densityBias: 0
-      falloffOffset: 0
-      transitionWidth: 5
-    - mode: 0
-      densityBias: 0
-      falloffOffset: 0
-      transitionWidth: 5
-    - mode: 0
-      densityBias: 0
-      falloffOffset: 0
-      transitionWidth: 5
-    lodInstanceCapacityOverride: 8a000000540200003107000049100000a0120000531e0000be270000ce3d0000
+    lodInstanceCapacityOverride: 8a000000ed02000072070000c8130000b8200000926100004ac70000c9100200
     autoThinning: 1
     autoStartDistance: 0
     autoFalloff: 1.2
