@@ -370,7 +370,8 @@ public class ChunkObjectLoader : MonoBehaviour
                 // Compute deterministic size scales (matches GPU pipeline)
                 // For single-instance blotches, instanceID = 0
                 uint sizeSeed = BlotchHash.SizeSeed(blob.Seed);
-                Vector2 scales = entry.sizeVariability.ComputeSizeScalesCPU(sizeSeed);
+                Vector2 scales = Vector2.Scale(entry.sizeVariability.ComputeSizeScalesCPU(sizeSeed),
+                                               blob.AuthoredScale); // matches GPU BlotchAuthoredScales
                 float heightScale = scales.x;
                 float widthScale = scales.y;
 

@@ -38,6 +38,12 @@ public static class CellFileBaking
     public const int GROUP_HEADER_SIZE = 64;
     public const int SUBCELL_ENTRY_SIZE = 32;
 
+    /// <summary>Group header flags bit 0: blotch records are 20 bytes (BlotchData incl.
+    /// packedRotation, which carries the authored height/width scale). Unset = legacy 16-byte
+    /// records. Lets CellBlotchReader load both without a version bump / forced rebake.</summary>
+    public const uint GROUP_FLAG_BLOTCH_EXT = 1u;
+    public const int BLOTCH_RECORD_SIZE_EXT = 20;
+
     // ===== COLLIDER STATS =====
     public const uint COLLIDER_STATS_MAGIC = 0x54435354; // "TSCT"
     public const ushort COLLIDER_STATS_VERSION = 1;
@@ -466,7 +472,7 @@ public static class CellFileBaking
                     cursor += tdSize;
 
                     int blotchCount = subcells[i].blotches?.Count ?? 0;
-                    cursor += (uint)(4 + blotchCount * 16);
+                    cursor += (uint)(4 + blotchCount * BLOTCH_RECORD_SIZE_EXT);
 
                     treeCounts[i] = treeCount;
                 }
@@ -475,7 +481,7 @@ public static class CellFileBaking
                 writer.Write(GROUP_MAGIC);
                 writer.Write(GROUP_FORMAT_VERSION);
                 writer.Write((ushort)GROUP_HEADER_SIZE);
-                writer.Write(0u);                                // flags
+                writer.Write(GROUP_FLAG_BLOTCH_EXT);             // flags
                 writer.Write(face);
                 writer.Write(origTerrainX);
                 writer.Write(origTerrainY);
@@ -543,6 +549,7 @@ public static class CellFileBaking
                             writer.Write(blotch.packedMeta);
                             writer.Write(blotch.seedAndDensity);
                             writer.Write(blotch.packedPos);
+                            writer.Write(blotch.packedRotation);   // GROUP_FLAG_BLOTCH_EXT
                         }
                     }
                 }

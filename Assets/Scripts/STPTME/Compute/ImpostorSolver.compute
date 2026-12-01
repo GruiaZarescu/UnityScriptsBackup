@@ -69,6 +69,15 @@ StructuredBuffer<BlotchData> _GlobalBlotchBuffer;
 bool BlotchHasExplicitRotation(uint packedRotation) { return (packedRotation & 1u) != 0; }
 uint BlotchExplicitRotQ(uint packedRotation) { return (packedRotation >> 8) & 0xFFu; }
 
+// bits16-23 / 24-31: authored height / width scale, signed byte s -> 2^(s/32); 0 -> exactly 1.
+// Mirrors BlotchData.DecodeAuthoredScale on the C# side.
+float DecodeAuthoredScale(uint b) { int s = ((int)(b << 24)) >> 24; return exp2(s / 32.0); }
+float2 BlotchAuthoredScales(BlotchData bl)
+{
+    return float2(DecodeAuthoredScale((bl.packedRotation >> 16) & 0xFFu),
+                  DecodeAuthoredScale((bl.packedRotation >> 24) & 0xFFu));
+}
+
 // Resolves the final quantized rotation for an instance: the blotch's stored explicit yaw
 // if it has one (map objects — fences etc., which need to keep their authored orientation),
 // otherwise the existing hash-derived yaw (terrain trees — random facing looks natural and
@@ -984,7 +993,7 @@ void CSExpandBlotches(uint3 gid : SV_GroupID, uint3 gtid : SV_GroupThreadID)
                         InterlockedAdd(_AtomicCounters[1 + bucketIdx], 1, perBucketSlot);
                         if (perBucketSlot < BucketCapacity(bucketIdx))
                         {
-                            float2 scales = ComputeSizeScales(protoIdx, hi);
+                            float2 scales = ComputeSizeScales(protoIdx, hi) * BlotchAuthoredScales(bl);
                             float wMulC = useAuto ? autoWidth : WidthMultiplierForLOD(protoIdx, selectedLOD);
                             scales.y *= wMulC;   // width only, never height
                             uint packedUp = ComputeUpAndLift(SlopeLean(protoIdx, wMulC), wp, face, bl.chunkPacked, storageSlot,
@@ -1249,7 +1258,7 @@ void CSGenerateDistanceInstances(uint3 gid : SV_GroupID, uint3 gtid : SV_GroupTh
     InterlockedAdd(_AtomicCounters[1 + bucketIdx], 1, perBucketSlot);
     if (perBucketSlot >= BucketCapacity(bucketIdx)) return;
 
-    float2 scales = ComputeSizeScales(protoIdx, hi);
+    float2 scales = ComputeSizeScales(protoIdx, hi) * BlotchAuthoredScales(bl);
     scales.y *= bandWidthMul;   // width only — height is never scaled by LOD (bands past the last mesh get their own width)
     uint packedUp = ComputeUpAndLift(SlopeLean(protoIdx, bandWidthMul), wp, face, bl.chunkPacked, storageSlot,
                                      base_lx, base_lz, uv_dx, uv_dz, chunkLOD, protoIdx, bandWidthMul);

@@ -26,6 +26,7 @@ public static class CellBlotchReader
     // Must match CellFileBaking group file constants
     private const ulong GROUP_MAGIC = 0x3250524754505453; // "STPGRP02"
     private const ushort GROUP_FORMAT_VERSION = 1;
+    private const uint GROUP_FLAG_BLOTCH_EXT = 1u; // mirrors CellFileBaking.GROUP_FLAG_BLOTCH_EXT (editor-only class)
     private const int GROUP_HEADER_SIZE = 64;
     private const int SUBCELL_ENTRY_SIZE = 32;
     private const int TREE_INSTANCE_SIZE = 8;
@@ -84,7 +85,8 @@ public static class CellBlotchReader
             if (version != GROUP_FORMAT_VERSION) return;
 
             ushort headerSize = reader.ReadUInt16(); // should be GROUP_HEADER_SIZE
-            uint flags = reader.ReadUInt32();         // reserved
+            uint flags = reader.ReadUInt32();         // bit0 = GROUP_FLAG_BLOTCH_EXT (20-byte blotch records)
+            bool extBlotch = (flags & GROUP_FLAG_BLOTCH_EXT) != 0;
             byte face = reader.ReadByte();            // FaceId
             byte origTerrainX = reader.ReadByte();
             byte origTerrainY = reader.ReadByte();
@@ -164,6 +166,7 @@ public static class CellBlotchReader
                     uint packedMeta = reader.ReadUInt32();
                     uint seedAndDensity = reader.ReadUInt32();
                     uint packedPos = reader.ReadUInt32();
+                    uint packedRotation = extBlotch ? reader.ReadUInt32() : 0u;
 
                     // Reconstruct BlotchData from the raw fields we just read.
                     // Use the 16-byte struct layout directly — BlotchData has [StructLayout(Pack=1)].
@@ -180,6 +183,8 @@ public static class CellBlotchReader
                         localZMeters: ((packedPos >> 16) & 0xFFFF) / 65535f * 75f,
                         chunkSizeMeters: 75f
                     );
+                    // Raw copy: keeps the authored scale bits (and any future bits) bit-exact.
+                    bd.packedRotation = packedRotation;
                     
                     // Debug: log first few blobs from each subcell to verify packing
                     if (bi < 3)

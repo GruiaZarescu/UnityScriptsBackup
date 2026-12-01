@@ -18,7 +18,7 @@ using CustomTypes;
 /// </summary>
 public static class BlotchBaker
 {
-    public const int BLOTCH_INSTANCE_SIZE = 16; // BlotchData is 16 bytes
+    public const int BLOTCH_INSTANCE_SIZE = 20; // on-disk record incl. packedRotation (see CellFileBaking.GROUP_FLAG_BLOTCH_EXT)
     private static HashSet<int> _warnedMissingDefault = new HashSet<int>();
 
     // Cached Unity-prototype-index -> registry-array-index map, one per registry instance.
@@ -231,6 +231,14 @@ public static class BlotchBaker
             }
 
 
+                // Authored per-tree size from the Unity terrain (Paint Trees height/width, or
+                // edited instances), stored only for prototypes that opt in — otherwise any random
+                // height variation the paint brush already applied would suddenly start showing up
+                // on top of sizeVariability for every existing forest.
+                Vector2? authoredScale = proto.applyTerrainTreeScale
+                    ? new Vector2(tree.heightScale, tree.widthScale)
+                    : (Vector2?)null;
+
                 var blotch = new BlotchData(
                 chunkPacked: cellPacked,
                 face: face,
@@ -241,7 +249,8 @@ public static class BlotchBaker
                 radiusMeters: blotchRadius,
                 localXMeters: localX,
                 localZMeters: localZ,
-                chunkSizeMeters: chunkSizeMeters
+                chunkSizeMeters: chunkSizeMeters,
+                authoredScale: authoredScale
             );
 
             blotchList.Add(blotch);
@@ -265,6 +274,7 @@ public static class BlotchBaker
                 writer.Write(blotch.packedMeta);
                 writer.Write(blotch.seedAndDensity);
                 writer.Write(blotch.packedPos);
+                writer.Write(blotch.packedRotation); // 20-byte record — caller must set GROUP_FLAG_BLOTCH_EXT
             }
         }
     }

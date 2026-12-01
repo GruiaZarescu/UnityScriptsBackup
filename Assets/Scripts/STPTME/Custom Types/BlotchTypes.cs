@@ -21,13 +21,23 @@ namespace CustomTypes
     //   packedMeta      4B  — face|prototypeIndex|conflictCategory|flags
     //   seedAndDensity  4B  — seed|densityQuantized|radiusQuantized
     //   packedPos       4B  — localX|localZ (quantized position within chunk)
-    //   packedRotation  4B  — bit0: hasExplicitRotation; bits8-15: quantized yaw (0-255→0..360°)
+    //   packedRotation  4B  — bit0: hasExplicitRotation; bits8-15: quantized yaw (0-255→0..360°);
+    //                         bits16-23: authored HEIGHT scale; bits24-31: authored WIDTH scale
     //
-    // packedRotation is NOT present in the on-disk format for terrain-authored blotches
-    // (CellFileBaking/CellBlotchReader still read/write the original 16-byte layout — no
-    // rebake needed). It is only ever set in-memory, by MapContentOrchestrator, when
-    // converting a placed map object (which has a real authored rotation) into a
-    // single-instance blotch. Terrain trees keep their hash-derived yaw, unchanged.
+    // Explicit yaw is only ever set in-memory, by MapContentOrchestrator, when converting a
+    // placed map object (which has a real authored rotation) into a single-instance blotch.
+    // Terrain trees keep their hash-derived yaw, unchanged.
+    //
+    // Authored scale = the Unity terrain tree's own heightScale/widthScale at bake time
+    // (opt-in per prototype: MapObjectPrototypeEntry.applyTerrainTreeScale). It multiplies the
+    // runtime sizeVariability result for EVERY instance the blotch expands into (single and
+    // multi-instance alike). Each is a signed byte s, scale = 2^(s/32): 0 decodes to exactly
+    // 1.0, so old 16-byte files, map objects and opted-out prototypes are all unchanged.
+    // Range 1/16 .. ~15.7, ~2.2% steps.
+    //
+    // On disk: group files written with CellFileBaking.GROUP_FLAG_BLOTCH_EXT set store this
+    // 5th uint (20-byte records). Files without the flag (older bakes) still load as 16-byte
+    // records with packedRotation = 0.
     // =========================================================================
 
     [StructLayout(LayoutKind.Sequential, Pack = 1)]
@@ -75,7 +85,8 @@ namespace CustomTypes
             float localXMeters,
             float localZMeters,
             float chunkSizeMeters,
-            float? explicitYawDegrees = null)
+            float? explicitYawDegrees = null,
+            Vector2? authoredScale = null)
         {
             this.chunkPacked = chunkPacked;
 
@@ -100,6 +111,12 @@ namespace CustomTypes
             {
                 this.packedRotation = 0u;
             }
+
+            if (authoredScale.HasValue)
+            {
+                this.packedRotation |= QuantizeAuthoredScale(authoredScale.Value.x) << 16;
+                this.packedRotation |= QuantizeAuthoredScale(authoredScale.Value.y) << 24;
+            }
         }
 
         public FaceId Face => (FaceId)(packedMeta & 0xFF);
@@ -112,6 +129,12 @@ namespace CustomTypes
 
         public bool HasExplicitRotation => (packedRotation & 1u) != 0;
         public float ExplicitYawDegrees => ((packedRotation >> 8) & 0xFF) / 255f * 360f;
+
+        /// <summary>Authored (height, width) scale multiplier. (1,1) when none was stored.
+        /// Mirrors ImpostorSolver.compute BlotchAuthoredScales exactly.</summary>
+        public Vector2 AuthoredScale => new Vector2(
+            DecodeAuthoredScale((packedRotation >> 16) & 0xFFu),
+            DecodeAuthoredScale((packedRotation >> 24) & 0xFFu));
 
         public void GetLocalPosition(float chunkSizeMeters, out float localX, out float localZ)
         {
@@ -146,6 +169,21 @@ namespace CustomTypes
             float wrapped = degrees % 360f;
             if (wrapped < 0f) wrapped += 360f;
             return (uint)Mathf.Clamp(Mathf.RoundToInt(wrapped / 360f * 255f), 0, 255);
+        }
+
+        /// <summary>scale → signed byte s with scale ≈ 2^(s/32). 1.0 → 0. Non-positive → 0 (= 1.0).</summary>
+        public static uint QuantizeAuthoredScale(float scale)
+        {
+            if (!(scale > 0f)) return 0u;
+            int s = Mathf.Clamp(Mathf.RoundToInt(Mathf.Log(scale, 2f) * 32f), -128, 127);
+            return (uint)(s & 0xFF);
+        }
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static float DecodeAuthoredScale(uint b)
+        {
+            int s = (sbyte)(byte)(b & 0xFFu);
+            return s == 0 ? 1f : Mathf.Pow(2f, s / 32f);
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
