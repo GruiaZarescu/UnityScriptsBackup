@@ -31,6 +31,11 @@ public class BlotchOverrideGizmoDrawer : MonoBehaviour
     [SerializeField] private float pendingPlacementRadius = 5f;
     [Tooltip("Density applied to newly-placed trees, until changed here.")]
     [SerializeField] private float pendingPlacementDensity = 10f;
+    [Tooltip("Height scale applied to newly-placed trees (multiplied on top of the prototype's Size Variability). " +
+             "Unity's own Paint Trees height/width is ignored.")]
+    [SerializeField] private float pendingPlacementHeight = 1f;
+    [Tooltip("Width scale applied to newly-placed trees (multiplied on top of the prototype's Size Variability).")]
+    [SerializeField] private float pendingPlacementWidth = 1f;
     [Tooltip("Only auto-register newly placed trees whose prototype index is in this list. " +
              "Leave empty to apply to every newly placed tree.")]
     [SerializeField] private List<int> placementPrototypeFilter = new List<int>();
@@ -47,6 +52,10 @@ public class BlotchOverrideGizmoDrawer : MonoBehaviour
     [SerializeField] private float massOverrideRadius = 0f;
     [Tooltip("New density written to every matching tree inside the polygon.")]
     [SerializeField] private float massOverrideDensity = 1f;
+    [Tooltip("New height scale written to every matching tree inside the polygon.")]
+    [SerializeField] private float massOverrideHeight = 1f;
+    [Tooltip("New width scale written to every matching tree inside the polygon.")]
+    [SerializeField] private float massOverrideWidth = 1f;
 
     [Header("Mass Override Filters (only trees passing every enabled filter are changed)")]
     [Tooltip("Only affect trees of the prototype below.")]
@@ -86,7 +95,7 @@ public class BlotchOverrideGizmoDrawer : MonoBehaviour
     private bool _linesDirty = true;
 
     // Near-tier sphere entries rebuilt alongside line batches; drawn/picked in OnSceneGUI.
-    private struct SphereEntry { public int terrainIdx; public int treeIdx; public Vector3 pos; public float radius; public Color color; }
+    private struct SphereEntry { public int terrainIdx; public int treeIdx; public Vector3 pos; public float radius; public Color color; public float height, width; }
     private List<SphereEntry> _nearSpheres = new List<SphereEntry>();
 
     private int _hoverTerrain = -1, _hoverTree = -1;
@@ -238,11 +247,14 @@ public class BlotchOverrideGizmoDrawer : MonoBehaviour
             // is the entire point of separating defaults from per-instance overrides.
             bool matchesDefault = database.TryGetPrototypeDefault(tr.prototypeIndex, out var def)
                 && Mathf.Approximately(def.radius, pendingPlacementRadius)
-                && Mathf.Approximately(def.density, pendingPlacementDensity);
+                && Mathf.Approximately(def.density, pendingPlacementDensity)
+                && Mathf.Approximately(def.HeightScale, PendingHeight)
+                && Mathf.Approximately(def.WidthScale, PendingWidth);
             if (matchesDefault) continue;
 
             Undo.RecordObject(database, "Register Placed Tree Override");
-            database.SetOverride(tc.face, tc.gridX, tc.gridY, seed, pendingPlacementRadius, pendingPlacementDensity);
+            database.SetOverride(tc.face, tc.gridX, tc.gridY, seed, pendingPlacementRadius, pendingPlacementDensity,
+                PendingHeight, PendingWidth);
             EditorUtility.SetDirty(database);
         }
     }
@@ -270,13 +282,15 @@ public class BlotchOverrideGizmoDrawer : MonoBehaviour
                     database.TryGetOverride(tc.face, tc.gridX, tc.gridY, tc.treeSeeds[i], out ov);
                 float radius = hasOverride ? ov.radius : GetDefaultRadius(tc.treePrototypeIdx[i]);
                 float density = hasOverride ? ov.density : GetDefaultDensity(tc.treePrototypeIdx[i]);
+                GetCurrentScale(hasOverride, ov, tc.treePrototypeIdx[i], out float hScale, out float wScale);
                 if (radius <= 0.01f) radius = 0.5f;
 
                 Color color = hasOverride ? DensityColor(density) : defaultPrototypeColor;
 
                 if (d <= nearDistance)
                 {
-                    _nearSpheres.Add(new SphereEntry { terrainIdx = ti, treeIdx = i, pos = wp, radius = radius, color = color });
+                    _nearSpheres.Add(new SphereEntry { terrainIdx = ti, treeIdx = i, pos = wp, radius = radius, color = color,
+                        height = hScale, width = wScale });
                 }
                 else
                 {
@@ -478,13 +492,15 @@ public class BlotchOverrideGizmoDrawer : MonoBehaviour
         int changed = 0;
         foreach (var (tc, i) in matches)
         {
-            database.SetOverride(tc.face, tc.gridX, tc.gridY, tc.treeSeeds[i], massOverrideRadius, massOverrideDensity);
+            database.SetOverride(tc.face, tc.gridX, tc.gridY, tc.treeSeeds[i], massOverrideRadius, massOverrideDensity,
+                massOverrideHeight > 0f ? massOverrideHeight : 1f, massOverrideWidth > 0f ? massOverrideWidth : 1f);
             changed++;
         }
 
         EditorUtility.SetDirty(database);
         Debug.Log($"[BlotchOverrideGizmoDrawer] Mass override: set {changed} tree(s) to " +
-            $"radius={massOverrideRadius:F2}, density={massOverrideDensity:F2} (filters: {MassFilterSummary()}).");
+            $"radius={massOverrideRadius:F2}, density={massOverrideDensity:F2}, height={massOverrideHeight:F2}, width={massOverrideWidth:F2} " +
+            $"(filters: {MassFilterSummary()}).");
 
         _massOverridePolygon.Clear();
         _linesDirty = true; // refresh gizmo colors so the change is visible immediately
@@ -500,7 +516,7 @@ public class BlotchOverrideGizmoDrawer : MonoBehaviour
         GUI.Label(new Rect(rect.x + 8, rect.y + 24, rect.width - 16, 18),
             "Click = point · Backspace = undo · Enter = apply · Esc = cancel", EditorStyles.whiteMiniLabel);
         GUI.Label(new Rect(rect.x + 8, rect.y + 44, rect.width - 16, 18),
-            $"Matches: {matchCount}  →  radius={massOverrideRadius:F2}  density={massOverrideDensity:F2}",
+            $"Matches: {matchCount}  →  R={massOverrideRadius:F2}  D={massOverrideDensity:F2}  H={massOverrideHeight:F2}  W={massOverrideWidth:F2}",
             EditorStyles.whiteMiniLabel);
         GUI.Label(new Rect(rect.x + 8, rect.y + 62, rect.width - 16, 18),
             $"Filters: {MassFilterSummary()}", EditorStyles.whiteMiniLabel);
@@ -654,6 +670,10 @@ public class BlotchOverrideGizmoDrawer : MonoBehaviour
             Handles.DrawWireDisc(s.pos, Vector3.up,      r);  // XZ plane (horizontal ring)
             Handles.DrawWireDisc(s.pos, Vector3.right,    r);  // YZ plane
             Handles.DrawWireDisc(s.pos, Vector3.forward,  r);  // XY plane
+
+            // Authored size: only labelled when it differs from 1x1, to keep the view readable.
+            if (!Mathf.Approximately(s.height, 1f) || !Mathf.Approximately(s.width, 1f))
+                Handles.Label(s.pos + Vector3.up * (r + 0.3f), $"H{s.height:0.##} W{s.width:0.##}", EditorStyles.miniBoldLabel);
         }
     }
 
@@ -675,6 +695,18 @@ public class BlotchOverrideGizmoDrawer : MonoBehaviour
     private float GetDefaultDensity(int protoIdx)
         => database != null && database.TryGetPrototypeDefault(protoIdx, out var d) ? d.density : 0f;
 
+    private float PendingHeight => pendingPlacementHeight > 0f ? pendingPlacementHeight : 1f;
+    private float PendingWidth => pendingPlacementWidth > 0f ? pendingPlacementWidth : 1f;
+
+    /// <summary>Current authored height/width: override if present, else prototype default, else 1.
+    /// Same rule BlotchBaker uses.</summary>
+    private void GetCurrentScale(bool hasOverride, BlotchOverrideDatabase.Entry ov, int protoIdx, out float height, out float width)
+    {
+        if (hasOverride) { height = ov.HeightScale; width = ov.WidthScale; return; }
+        if (database != null && database.TryGetPrototypeDefault(protoIdx, out var d)) { height = d.HeightScale; width = d.WidthScale; return; }
+        height = 1f; width = 1f;
+    }
+
     private void DrawSelectedPanel()
     {
         _selectedPanelVisible = false;
@@ -692,9 +724,10 @@ public class BlotchOverrideGizmoDrawer : MonoBehaviour
         bool hasOverride = database != null && database.TryGetOverride(tc.face, tc.gridX, tc.gridY, seed, out ov);
         float curRadius = hasOverride ? ov.radius : GetDefaultRadius(proto);
         float curDensity = hasOverride ? ov.density : GetDefaultDensity(proto);
+        GetCurrentScale(hasOverride, ov, proto, out float curHeight, out float curWidth);
 
         Vector2 guiPos = HandleUtility.WorldToGUIPoint(wp + Vector3.up * (curRadius + 1f));
-        Rect panelRect = new Rect(guiPos.x - 90, guiPos.y - 90, 180, 90);
+        Rect panelRect = new Rect(guiPos.x - 90, guiPos.y - 112, 180, 112);
 
         _selectedPanelScreenRect = panelRect;
         _selectedPanelVisible = true;
@@ -710,10 +743,19 @@ public class BlotchOverrideGizmoDrawer : MonoBehaviour
         float newDensity = EditorGUILayout.FloatField(curDensity, GUILayout.Width(55));
         GUILayout.EndHorizontal();
 
-        if (!Mathf.Approximately(newRadius, curRadius) || !Mathf.Approximately(newDensity, curDensity))
+        GUILayout.BeginHorizontal();
+        GUILayout.Label("H", GUILayout.Width(12));
+        float newHeight = EditorGUILayout.FloatField(curHeight, GUILayout.Width(55));
+        GUILayout.Label("W", GUILayout.Width(12));
+        float newWidth = EditorGUILayout.FloatField(curWidth, GUILayout.Width(55));
+        GUILayout.EndHorizontal();
+
+        if (!Mathf.Approximately(newRadius, curRadius) || !Mathf.Approximately(newDensity, curDensity)
+            || !Mathf.Approximately(newHeight, curHeight) || !Mathf.Approximately(newWidth, curWidth))
         {
             Undo.RecordObject(database, "Edit Blotch Override");
-            database.SetOverride(tc.face, tc.gridX, tc.gridY, seed, newRadius, newDensity);
+            database.SetOverride(tc.face, tc.gridX, tc.gridY, seed, newRadius, newDensity,
+                newHeight > 0f ? newHeight : 1f, newWidth > 0f ? newWidth : 1f);
             EditorUtility.SetDirty(database);
             _linesDirty = true;
         }

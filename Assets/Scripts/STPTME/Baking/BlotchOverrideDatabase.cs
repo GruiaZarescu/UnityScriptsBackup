@@ -22,6 +22,13 @@ public class BlotchOverrideDatabase : ScriptableObject
         public uint seedHash;
         public float radius;
         public float density;
+        /// <summary>Authored height/width scale, multiplied on top of sizeVariability. Stored
+        /// raw; &lt;= 0 means 1 (entries saved before these fields existed deserialize as 0).
+        /// Read through HeightScale/WidthScale.</summary>
+        public float height;
+        public float width;
+        public float HeightScale => height > 0f ? height : 1f;
+        public float WidthScale => width > 0f ? width : 1f;
     }
 
     [System.Serializable]
@@ -30,6 +37,12 @@ public class BlotchOverrideDatabase : ScriptableObject
         public int prototypeIndex;
         public float radius;
         public float density;
+        [Tooltip("Height scale for this prototype's trees without an override. 0 = 1.")]
+        public float height;
+        [Tooltip("Width scale for this prototype's trees without an override. 0 = 1.")]
+        public float width;
+        public float HeightScale => height > 0f ? height : 1f;
+        public float WidthScale => width > 0f ? width : 1f;
     }
 
     [SerializeField] private List<PrototypeDefault> prototypeDefaults = new List<PrototypeDefault>();
@@ -101,7 +114,8 @@ public class BlotchOverrideDatabase : ScriptableObject
     public bool TryGetOverride(FaceId face, sbyte terrainGridX, sbyte terrainGridY, uint seedHash, out Entry entry)
         => Lookup.TryGetValue((face, terrainGridX, terrainGridY, seedHash), out entry);
 
-    public void SetOverride(FaceId face, sbyte terrainGridX, sbyte terrainGridY, uint seedHash, float radius, float density)
+    public void SetOverride(FaceId face, sbyte terrainGridX, sbyte terrainGridY, uint seedHash,
+        float radius, float density, float height, float width)
     {
         for (int i = 0; i < overrides.Count; i++)
         {
@@ -110,13 +124,15 @@ public class BlotchOverrideDatabase : ScriptableObject
             {
                 e.radius = radius;
                 e.density = density;
+                e.height = height;
+                e.width = width;
                 overrides[i] = e;
                 _dirty = true;
                 return;
             }
         }
         overrides.Add(new Entry { face = face, terrainGridX = terrainGridX, terrainGridY = terrainGridY,
-            seedHash = seedHash, radius = radius, density = density });
+            seedHash = seedHash, radius = radius, density = density, height = height, width = width });
         _dirty = true;
     }
 

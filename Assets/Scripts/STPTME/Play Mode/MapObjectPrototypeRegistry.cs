@@ -379,11 +379,6 @@ public class MapObjectPrototypeRegistry : ScriptableObject
         [Tooltip("Deterministic size variation per instance. Same seed = same size in both prefab and instanced pipelines.")]
         public SizeVariabilitySettings sizeVariability = new SizeVariabilitySettings();
 
-        [Tooltip("Bake each Unity terrain tree's own Height/Width scale into its blotch, multiplied on top of Size Variability "
-               + "for every instance the blotch expands into (single and multi-instance). Lets you author e.g. a 1x and a 2x "
-               + "forest of the same prototype. Requires a rebake. Off = terrain tree scale ignored (previous behaviour).")]
-        public bool applyTerrainTreeScale = false;
-
         // ── Material color override ─────────────────────────────────────────
         [Header("Material Color Override")]
         [Tooltip("Override the impostor material color. Leave white (1,1,1,1) to use the material's _Color property.")]

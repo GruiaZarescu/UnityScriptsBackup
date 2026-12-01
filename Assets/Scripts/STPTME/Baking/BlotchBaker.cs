@@ -206,6 +206,9 @@ public static class BlotchBaker
             byte conflictCategory = proto.conflictCategory;
 
             float blotchRadius, blotchDensity;
+            // Authored size: from the override / prototype default, NEVER from Unity's own tree
+            // height/width (the Paint Trees scale is deliberately ignored).
+            Vector2 authoredScale = Vector2.one;
             BlotchOverrideDatabase.Entry blotchOverride = default;
             bool hasOverride = overrideDatabase != null &&
                 overrideDatabase.TryGetOverride(face, terrainGridX, terrainGridY, seed, out blotchOverride);
@@ -214,11 +217,13 @@ public static class BlotchBaker
             {
                 blotchRadius = blotchOverride.radius;
                 blotchDensity = blotchOverride.density;
+                authoredScale = new Vector2(blotchOverride.HeightScale, blotchOverride.WidthScale);
             }
             else if (overrideDatabase != null && overrideDatabase.TryGetPrototypeDefault(protoIdx, out var protoDefault))
             {
                 blotchRadius = protoDefault.radius;
                 blotchDensity = protoDefault.density;
+                authoredScale = new Vector2(protoDefault.HeightScale, protoDefault.WidthScale);
             }
             else
             {
@@ -230,14 +235,6 @@ public static class BlotchBaker
                         $"— baking as (radius=0, density=0). Set a default in BlotchOverrideDatabase.");
             }
 
-
-                // Authored per-tree size from the Unity terrain (Paint Trees height/width, or
-                // edited instances), stored only for prototypes that opt in — otherwise any random
-                // height variation the paint brush already applied would suddenly start showing up
-                // on top of sizeVariability for every existing forest.
-                Vector2? authoredScale = proto.applyTerrainTreeScale
-                    ? new Vector2(tree.heightScale, tree.widthScale)
-                    : (Vector2?)null;
 
                 var blotch = new BlotchData(
                 chunkPacked: cellPacked,
