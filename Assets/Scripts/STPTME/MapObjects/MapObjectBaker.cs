@@ -105,6 +105,13 @@ public class MapObjectBaker : MonoBehaviour
             Debug.LogError("[MapObjectBaker] No MapObjectDatabase assigned. Cannot bake.");
             return;
         }
+        if (database.PositionsProjection != CubeProjection.Mode)
+        {
+            Debug.LogError($"[MapObjectBaker] Map objects were authored under the {database.PositionsProjection} projection " +
+                           $"but the settings use {CubeProjection.Mode}. Run Tools ▸ STPTME ▸ Migrate Map Objects To Current " +
+                           "Projection first, or they will bake onto the wrong spots relative to the terrain.");
+            return;
+        }
 
         var settings         = TerrainManagementSettings.Instance;
         int   subdivPow2     = 1 << settings.heightmapSubdivisions;

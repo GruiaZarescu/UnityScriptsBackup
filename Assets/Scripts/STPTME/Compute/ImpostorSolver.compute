@@ -157,6 +157,11 @@ float3 _EyePos;   // live eye, distance-LOD only
 float3 _SphereCenter; float _SphereRadius; float _HorizonMargin; float _ImpostorCullDistance;
 uint _MaxLODsPerBucket; uint _NumBuckets;
 uint _MinX; uint _NumberOfChunks; uint _MapsPerFace;
+int _CubeProjection; // 0 = gnomonic, 1 = equi-angular (mirrors C# CubeProjection / TerrainManagementSettings.projection)
+
+// Plane factor in [-1,1] <-> cube coordinate. Must match FaceTypes.cs CubeProjection exactly.
+float FactorToCube(float f) { return _CubeProjection == 1 ? tan(f * 0.785398163) : f; }
+float CubeToFactor(float c) { return _CubeProjection == 1 ? atan(c) * 1.273239545 : c; }
 uint _ConflictGridResolution;
 float _DensityMultiplierPerLOD[8];
 float _WidthMultiplierPerLOD[8];
@@ -512,8 +517,8 @@ void DirectionToFaceUV(float3 dir, uint face, out float globalLX, out float glob
     float invMax = max(abs(dir.x), max(abs(dir.y), abs(dir.z)));
     float3 cubePt = dir / invMax;
     float3 faceOffset = cubePt - FACE_LOCAL_UP[face];
-    float fx = dot(faceOffset, FACE_AXIS_A_EXACT[face]);
-    float fz = dot(faceOffset, FACE_AXIS_B_EXACT[face]);
+    float fx = CubeToFactor(dot(faceOffset, FACE_AXIS_A_EXACT[face]));
+    float fz = CubeToFactor(dot(faceOffset, FACE_AXIS_B_EXACT[face]));
     globalLX = fx * 0.5f + 0.5f;
     globalLZ = fz * 0.5f + 0.5f;
 }
@@ -649,8 +654,8 @@ float3 ComputeExactInstanceDir(uint face, int chunkPacked, uint storageSlot, flo
 
     float percentX = faceWorldSize > 0.0 ? px / faceWorldSize : 0.0;
     float percentY = faceWorldSize > 0.0 ? pz / faceWorldSize : 0.0;
-    float factorA = (percentX - 0.5) * 2.0;
-    float factorB = (percentY - 0.5) * 2.0;
+    float factorA = FactorToCube((percentX - 0.5) * 2.0);
+    float factorB = FactorToCube((percentY - 0.5) * 2.0);
 
     float3 cubeVec = FACE_LOCAL_UP[face] + factorA * FACE_AXIS_A_EXACT[face] + factorB * FACE_AXIS_B_EXACT[face];
     return normalize(cubeVec);

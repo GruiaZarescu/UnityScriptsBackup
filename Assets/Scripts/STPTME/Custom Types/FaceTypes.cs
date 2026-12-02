@@ -2,6 +2,83 @@ using System;
 using CustomTypes;
 using UnityEngine;
 
+/// <summary>
+/// How a flat face-plane coordinate maps onto the cube before it is normalised onto the sphere.
+///   Gnomonic    : plane factor == cube coordinate. 1 flat m ≈ 1 sphere m at a face centre, shrinking
+///                 to ~0.33-0.7 toward edges (area 1.0 → 0.19 at corners, 5.2× variation).
+///   EquiAngular : cube coordinate = tan(factor·π/4). Equal angles per flat metre: ~0.79 sphere m per
+///                 flat m everywhere along the axes, area variation only ~1.41×.
+/// Both map face edges to the same cube edges, so faces stay seamless either way. Switching needs
+/// a full rebake (BakeManifest hashes it) and, for placed map objects, the migration tool
+/// (Tools ▸ STPTME ▸ Migrate Map Objects To Current Projection).
+/// </summary>
+public enum CubeSphereProjection : byte
+{
+    Gnomonic = 0,
+    EquiAngular = 1,
+}
+
+/// <summary>
+/// Single switch point for the plane ⇄ cube warp. Every CPU projection site goes through
+/// FactorToCube / CubeToFactor ("factor" = linear face coordinate in [-1,1]); the GPU mirror is
+/// ImpostorSolver.compute's FactorToCube / CubeToFactor driven by _CubeProjection.
+/// The mode comes from TerrainManagementSettings.projection (set on asset load / OnValidate).
+/// Hot loops should read <see cref="IsEquiAngular"/> once and use the (f, equi) overloads.
+/// </summary>
+public static class CubeProjection
+{
+    private const float QuarterPi = 0.785398163f;
+    private const float InvQuarterPi = 1.273239545f;
+
+    private static bool _initialized;
+    private static bool _equiAngular;
+
+    public static bool IsEquiAngular
+    {
+        get
+        {
+            if (!_initialized) Refresh();
+            return _equiAngular;
+        }
+    }
+
+    public static CubeSphereProjection Mode => IsEquiAngular ? CubeSphereProjection.EquiAngular : CubeSphereProjection.Gnomonic;
+
+    /// <summary>Called by TerrainManagementSettings whenever its value is loaded or edited.</summary>
+    public static void Set(CubeSphereProjection mode)
+    {
+        _equiAngular = mode == CubeSphereProjection.EquiAngular;
+        _initialized = true;
+    }
+
+    /// <summary>Re-reads TerrainManagementSettings. Main thread only (Resources.Load).</summary>
+    public static void Refresh()
+    {
+        var s = TerrainManagementSettings.Instance;
+        _equiAngular = s != null && s.projection == CubeSphereProjection.EquiAngular;
+        _initialized = true;
+    }
+
+    [UnityEngine.RuntimeInitializeOnLoadMethod(UnityEngine.RuntimeInitializeLoadType.BeforeSceneLoad)]
+    private static void InitRuntime() => Refresh();
+
+#if UNITY_EDITOR
+    [UnityEditor.InitializeOnLoadMethod]
+    private static void InitEditor() => UnityEditor.EditorApplication.delayCall += Refresh;
+#endif
+
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    public static float FactorToCube(float factor, bool equiAngular)
+        => equiAngular ? Mathf.Tan(factor * QuarterPi) : factor;
+
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    public static float CubeToFactor(float cube, bool equiAngular)
+        => equiAngular ? Mathf.Atan(cube) * InvQuarterPi : cube;
+
+    public static float FactorToCube(float factor) => FactorToCube(factor, IsEquiAngular);
+    public static float CubeToFactor(float cube) => CubeToFactor(cube, IsEquiAngular);
+}
+
 public enum FaceId : byte
 {
     Up = 0,
@@ -227,8 +304,9 @@ public static class FaceIdUtility
         Vector3 pointOnUnitCube = direction / upDot;
         Vector3 faceOffset = pointOnUnitCube - localUp;
 
-        float percentX = 0.5f + (Vector3.Dot(faceOffset, axisA) * 0.5f);
-        float percentY = 0.5f + (Vector3.Dot(faceOffset, axisB) * 0.5f);
+        bool equi = CubeProjection.IsEquiAngular;
+        float percentX = 0.5f + (CubeProjection.CubeToFactor(Vector3.Dot(faceOffset, axisA), equi) * 0.5f);
+        float percentY = 0.5f + (CubeProjection.CubeToFactor(Vector3.Dot(faceOffset, axisB), equi) * 0.5f);
 
         const float tolerance = 1e-4f;
         if (percentX < -tolerance || percentX > 1f + tolerance || percentY < -tolerance || percentY > 1f + tolerance)
@@ -247,9 +325,10 @@ public static class FaceIdUtility
         float percentX = faceSize > 0f ? planeX / faceSize : 0f;
         float percentY = faceSize > 0f ? planeY / faceSize : 0f;
 
+        bool equi = CubeProjection.IsEquiAngular;
         Vector3 pointOnUnitCube = localUp
-            + (percentX - 0.5f) * 2f * axisA
-            + (percentY - 0.5f) * 2f * axisB;
+            + CubeProjection.FactorToCube((percentX - 0.5f) * 2f, equi) * axisA
+            + CubeProjection.FactorToCube((percentY - 0.5f) * 2f, equi) * axisB;
 
         return sphereCenter + pointOnUnitCube.normalized * sphereRadius;
     }

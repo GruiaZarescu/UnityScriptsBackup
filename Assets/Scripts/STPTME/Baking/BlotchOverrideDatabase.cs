@@ -144,4 +144,5 @@ public class BlotchOverrideDatabase : ScriptableObject
     }
 
     public IReadOnlyList<Entry> AllOverrides => overrides;
+    public IReadOnlyList<PrototypeDefault> AllPrototypeDefaults => prototypeDefaults;
 }

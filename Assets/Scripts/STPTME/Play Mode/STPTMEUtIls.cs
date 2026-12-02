@@ -391,8 +391,8 @@ public static class STPTMEUtils
         Vector3 pointOnUnitCube = cubePoint / upDot;
         Vector3 faceOffset = pointOnUnitCube - localUp;
 
-        percentX = 0.5f + (Vector3.Dot(faceOffset, axisA) * 0.5f);
-        percentY = 0.5f + (Vector3.Dot(faceOffset, axisB) * 0.5f);
+        percentX = 0.5f + (CubeProjection.CubeToFactor(Vector3.Dot(faceOffset, axisA)) * 0.5f);
+        percentY = 0.5f + (CubeProjection.CubeToFactor(Vector3.Dot(faceOffset, axisB)) * 0.5f);
         return true;
     }
 
@@ -491,9 +491,11 @@ public static class STPTMEUtils
         float percentY = (globalY / faceSpan) + (dy * cellPercent);
 
         FaceIdUtility.GetFaceAxes(face, out Vector3 localUp, out Vector3 axisA, out Vector3 axisB);
+        // Linear extrapolation of the factor past the face edge, then warped — tan() stays
+        // monotonic past ±1, so this lands in the right neighbouring face for both projections.
         Vector3 cubePoint = localUp
-            + (percentX - 0.5f) * 2f * axisA
-            + (percentY - 0.5f) * 2f * axisB;
+            + CubeProjection.FactorToCube((percentX - 0.5f) * 2f) * axisA
+            + CubeProjection.FactorToCube((percentY - 0.5f) * 2f) * axisB;
 
         FaceId targetFace = GetDominantFace(cubePoint);
         if (!TryProjectCubePointToFace(cubePoint, targetFace, out float targetPercentX, out float targetPercentY))

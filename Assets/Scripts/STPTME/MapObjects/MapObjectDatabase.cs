@@ -61,6 +61,30 @@ public class MapObjectDatabase : ScriptableObject
     public IReadOnlyList<MapObjectEntry> All => entries;
     public int Count => entries.Count;
 
+    [Tooltip("Projection the world positions in this database were authored under. Set by the " +
+             "projection migration tool — don't edit by hand. Everything authored before the option " +
+             "existed is Gnomonic (= 0).")]
+    [SerializeField] private CubeSphereProjection positionsProjection = CubeSphereProjection.Gnomonic;
+    public CubeSphereProjection PositionsProjection => positionsProjection;
+
+#if UNITY_EDITOR
+    /// <summary>Bulk position/rotation rewrite used by the projection migration. One Version bump.</summary>
+    public void RemapAllPositions(System.Func<MapObjectEntry, (Vector3 pos, Quaternion rot)> remap, CubeSphereProjection newProjection)
+    {
+        for (int i = 0; i < entries.Count; i++)
+        {
+            var e = entries[i];
+            var (p, r) = remap(e);
+            e.worldPosition = p;
+            e.worldRotation = r;
+            entries[i] = e;
+        }
+        positionsProjection = newProjection;
+        Version++;
+        MarkDirty();
+    }
+#endif
+
     /// <summary>
     /// Bumped on every Add/Remove/Update. Consumers (e.g. LiveDatabaseObjectSource) compare
     /// this against a cached value to know when their per-chunk index needs rebuilding,

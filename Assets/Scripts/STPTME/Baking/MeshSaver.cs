@@ -153,6 +153,13 @@ public class MeshSaver : MonoBehaviour
         // When forceRebake is true, skip the manifest entirely — treat all terrains as dirty.
         BakeManifest.Entry[] priorManifest = forceRebake ? System.Array.Empty<BakeManifest.Entry>() : BakeManifest.Load();
 
+        // Global + per-terrain inputs that the terrain/tree hashes can't see (blotch overrides,
+        // prototype defaults, registry mapping, settings, protection cubes, bake format version).
+        // Override hashes use the SAME (face, gridX, gridY) key BlotchBaker looks overrides up with.
+        ulong bakeConfigHash = BakeManifest.ComputeConfigHash(this, protectionCubesParent, settings,
+            prototypeRegistryForBake, blotchOverrideDatabase);
+        var overrideHashes = BakeManifest.ComputeOverrideHashes(blotchOverrideDatabase);
+
         // Collect entries for terrains that actually changed. Written back at the end.
         var newManifest = new System.Collections.Generic.List<BakeManifest.Entry>();
 
@@ -308,7 +315,8 @@ public class MeshSaver : MonoBehaviour
                 ref var info = ref terrainInfos[ti];
                 byte gx = (byte)info.terrainGridX;
                 byte gy = (byte)info.terrainGridY;
-                if (BakeManifest.IsUnchanged(info.terrain, info.terrain.terrainData, face, gx, gy, priorManifest))
+                ulong ovHash = BakeManifest.GetOverrideHash(overrideHashes, face, (sbyte)info.terrainGridX, (sbyte)info.terrainGridY);
+                if (BakeManifest.IsUnchanged(info.terrain, info.terrain.terrainData, face, gx, gy, ovHash, bakeConfigHash, priorManifest))
                 {
                     // Reuse last manifest entry for this terrain.
                     for (int pi = 0; pi < priorManifest.Length; pi++)
@@ -388,6 +396,8 @@ public class MeshSaver : MonoBehaviour
                     contentHashLo = lo,
                     contentHashHi = hi,
                     treeHash = treeHash,
+                    overrideHash = BakeManifest.GetOverrideHash(overrideHashes, face, (sbyte)info.terrainGridX, (sbyte)info.terrainGridY),
+                    configHash = bakeConfigHash,
                 });
             }
 

@@ -156,7 +156,7 @@ MonoBehaviour:
     - 1
     - 1
     lodBandSettings: []
-    lodInstanceCapacityOverride: e20200001a0800003b0a0000a92100004ad500008a770000
+    lodInstanceCapacityOverride: e20200001a0800003b0a0000a92100004ad5000083980000
     autoThinning: 1
     autoStartDistance: 360
     autoFalloff: 1
@@ -199,10 +199,10 @@ MonoBehaviour:
       mode: 1
       minUniformScale: 0.7
       maxUniformScale: 1.3
-      minHeightScale: 0.4
-      maxHeightScale: 1.5
-      minWidthScale: 0.65
-      maxWidthScale: 1.25
+      minHeightScale: 0.803
+      maxHeightScale: 1.8
+      minWidthScale: 0.709
+      maxWidthScale: 1.3
       distributionSteepness: 2
     impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
     sourcePrefab: {fileID: 9211694676256713346, guid: ca6623be249b0d94b97444eeeb9ed753, type: 3}
@@ -231,7 +231,7 @@ MonoBehaviour:
     - 1
     - 1
     lodBandSettings: []
-    lodInstanceCapacityOverride: 740100003d04000085040000ea040000ce2800007e9f0000
+    lodInstanceCapacityOverride: 6d0300001f060000fd0400004c050000ca2e000065aa0000
     autoThinning: 1
     autoStartDistance: 250
     autoFalloff: 0.9
@@ -274,10 +274,10 @@ MonoBehaviour:
       mode: 1
       minUniformScale: 0.7
       maxUniformScale: 1.3
-      minHeightScale: 0.7
-      maxHeightScale: 1.3
+      minHeightScale: 0.9
+      maxHeightScale: 1.5
       minWidthScale: 0.9
-      maxWidthScale: 1.1
+      maxWidthScale: 1.2
       distributionSteepness: 2
     impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
     sourcePrefab: {fileID: 9110096357674635966, guid: 8461c8693afe4314c9bf41623849df30, type: 3}
@@ -306,7 +306,7 @@ MonoBehaviour:
     - 1
     - 1
     lodBandSettings: []
-    lodInstanceCapacityOverride: 010100000a050000f80600002f06000081360000f5450100
+    lodInstanceCapacityOverride: b9010000cc06000034090000380b0000393e0000f5450100
     autoThinning: 1
     autoStartDistance: 350
     autoFalloff: 1
@@ -349,10 +349,10 @@ MonoBehaviour:
       mode: 1
       minUniformScale: 0.7
       maxUniformScale: 1.3
-      minHeightScale: 1
-      maxHeightScale: 2
+      minHeightScale: 1.2
+      maxHeightScale: 2.2
       minWidthScale: 0.9
-      maxWidthScale: 1.7
+      maxWidthScale: 1.5
       distributionSteepness: 1.5
     impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
     sourcePrefab: {fileID: 5203936471834951886, guid: 4ed7c84e484e88a41b797bc333f93337, type: 3}
@@ -381,7 +381,7 @@ MonoBehaviour:
     - 1
     - 1
     lodBandSettings: []
-    lodInstanceCapacityOverride: f0000000e4030000ea040000fb040000d64c0000a1b50000
+    lodInstanceCapacityOverride: 0f010000b5040000df060000df0600000f530000a1b50000
     autoThinning: 1
     autoStartDistance: 350
     autoFalloff: 1
@@ -804,7 +804,7 @@ MonoBehaviour:
       densityBias: 1
       falloffOffset: 0
       transitionWidth: 5
-    lodInstanceCapacityOverride: 080000009f0000003f030000c30d0000024101005f5c0200e3040400f98e0400
+    lodInstanceCapacityOverride: 2d000000bb00000061030000c30d0000024101005f5c0200e3040400f98e0400
     autoThinning: 1
     autoStartDistance: 0
     autoFalloff: 1
@@ -1039,7 +1039,7 @@ MonoBehaviour:
     - 1
     - 1
     lodBandSettings: []
-    lodInstanceCapacityOverride: 0b000000370000004a000000520000005f0000004f0100008b0b0000
+    lodInstanceCapacityOverride: 160000004e0000005b0000006a00000064000000bc0100008b0b0000
     autoThinning: 1
     autoStartDistance: 200
     autoFalloff: 1
@@ -1126,7 +1126,7 @@ MonoBehaviour:
     - 1
     - 1
     lodBandSettings: []
-    lodInstanceCapacityOverride: 060000001c0000002300000028000000330000009b000000eb060000
+    lodInstanceCapacityOverride: 0a0000002300000023000000280000003a000000cf000000eb060000
     autoThinning: 1
     autoStartDistance: 200
     autoFalloff: 1
@@ -1213,7 +1213,7 @@ MonoBehaviour:
     - 1
     - 1
     lodBandSettings: []
-    lodInstanceCapacityOverride: 050000001f0000002e0000003700000048000000d8000000f3060000
+    lodInstanceCapacityOverride: 070000002e00000037000000410000004d0000001d010000f3060000
     autoThinning: 1
     autoStartDistance: 200
     autoFalloff: 1
@@ -1300,7 +1300,7 @@ MonoBehaviour:
     - 1
     - 1
     lodBandSettings: []
-    lodInstanceCapacityOverride: 030000002b0000003000000047000000510000009e010000e50d0000
+    lodInstanceCapacityOverride: 17000000470000004000000050000000610000009e010000e50d0000
     autoThinning: 1
     autoStartDistance: 200
     autoFalloff: 1
@@ -1387,7 +1387,7 @@ MonoBehaviour:
     - 1
     - 1
     lodBandSettings: []
-    lodInstanceCapacityOverride: 010000000f000000140000001c000000180000006500000000040000
+    lodInstanceCapacityOverride: 0a000000220000001d0000001c000000230000008800000000040000
     autoThinning: 1
     autoStartDistance: 200
     autoFalloff: 1
@@ -1474,7 +1474,7 @@ MonoBehaviour:
     - 1
     - 1
     lodBandSettings: []
-    lodInstanceCapacityOverride: 030000000f0000001b000000200000002b000000af000000b6050000
+    lodInstanceCapacityOverride: 060000001a0000001b000000200000002b000000af000000b6050000
     autoThinning: 1
     autoStartDistance: 200
     autoFalloff: 1
@@ -1561,7 +1561,7 @@ MonoBehaviour:
     - 1
     - 1
     lodBandSettings: []
-    lodInstanceCapacityOverride: 0300000012000000220000003d000000460000001e010000760d0000
+    lodInstanceCapacityOverride: 1100000044000000450000005a0000005c00000048010000760d0000
     autoThinning: 1
     autoStartDistance: 200
     autoFalloff: 1
@@ -1648,7 +1648,7 @@ MonoBehaviour:
     - 1
     - 1
     lodBandSettings: []
-    lodInstanceCapacityOverride: 0100000008000000130000001e0000001a0000009300000065060000
+    lodInstanceCapacityOverride: 0700000020000000210000003500000031000000a100000065060000
     autoThinning: 1
     autoStartDistance: 200
     autoFalloff: 1
@@ -1735,7 +1735,7 @@ MonoBehaviour:
     - 1
     - 1
     lodBandSettings: []
-    lodInstanceCapacityOverride: 01000000090000000f0000000a000000170000002e000000c8020000
+    lodInstanceCapacityOverride: 040000001b00000010000000140000001a00000060000000c8020000
     autoThinning: 1
     autoStartDistance: 200
     autoFalloff: 1
@@ -1822,7 +1822,7 @@ MonoBehaviour:
     - 1
     - 1
     lodBandSettings: []
-    lodInstanceCapacityOverride: 01000000050000000500000008000000110000003700000076020000
+    lodInstanceCapacityOverride: 030000000f0000001100000011000000130000005000000076020000
     autoThinning: 1
     autoStartDistance: 200
     autoFalloff: 1
@@ -1906,7 +1906,7 @@ MonoBehaviour:
     - 1
     - 1
     lodBandSettings: []
-    lodInstanceCapacityOverride: 0100000002000000010000000100000001000000010000000500000011000000
+    lodInstanceCapacityOverride: 0100000002000000010000000200000002000000010000000500000011000000
     autoThinning: 1
     autoStartDistance: 200
     autoFalloff: 1
@@ -2610,8 +2610,8 @@ MonoBehaviour:
       mode: 1
       minUniformScale: 0.7
       maxUniformScale: 1.3
-      minHeightScale: 1.4
-      maxHeightScale: 0.8
+      minHeightScale: 0.7
+      maxHeightScale: 1.1
       minWidthScale: 0.9
       maxWidthScale: 1.1
       distributionSteepness: 2
@@ -2639,7 +2639,7 @@ MonoBehaviour:
     - 1
     - 1
     lodBandSettings: []
-    lodInstanceCapacityOverride: 17000000530100005501000005010000f40000008c0200009b060000
+    lodInstanceCapacityOverride: 17000000530100005501000005010000f40000008c0200001d080000
     autoThinning: 1
     autoStartDistance: 0
     autoFalloff: 1
@@ -3042,7 +3042,7 @@ MonoBehaviour:
     - 1
     - 1
     lodBandSettings: []
-    lodInstanceCapacityOverride: 010000003b000000400000003700000054000000
+    lodInstanceCapacityOverride: 010000003b000000400000004500000054000000
     autoThinning: 0
     autoStartDistance: 0
     autoFalloff: 1
@@ -3110,7 +3110,7 @@ MonoBehaviour:
     - 1
     - 1
     lodBandSettings: []
-    lodInstanceCapacityOverride: 01000000240000006d0000004a00000076000000
+    lodInstanceCapacityOverride: 01000000350000006d0000004a00000076000000
     autoThinning: 0
     autoStartDistance: 0
     autoFalloff: 1

@@ -187,6 +187,7 @@ public class ChunkManager : MonoBehaviour
         Instance = this;
 
         settings = TerrainManagementSettings.Instance;
+        CubeProjection.Refresh(); // main thread: mesh generation reads the cached mode
         sphereCenter = settings.sphereCenter;
         sphereRadius = settings.sphereRadius;
         heightmapSubdivisions = settings.heightmapSubdivisions;
@@ -1393,6 +1394,7 @@ public class ChunkManager : MonoBehaviour
 
         float invMaxJ = 1f / maxJ;
         float invMaxI = 1f / maxI;
+        bool equiAngular = CubeProjection.IsEquiAngular;
 
         for (int y = 0; y <= maxI; y++)
         {
@@ -1410,7 +1412,7 @@ public class ChunkManager : MonoBehaviour
                 pz = defaultPz;
 
             float percentY = pz * invFaceSize;
-            float factorB = (percentY - 0.5f) * 2f;
+            float factorB = CubeProjection.FactorToCube((percentY - 0.5f) * 2f, equiAngular);
             float uvY = y * invMaxI;
 
             for (int x = 0; x <= maxJ; x++)
@@ -1428,7 +1430,7 @@ public class ChunkManager : MonoBehaviour
 
                 // Inlined ComputeFaceSphereCorner + ProjectFacePlanePoint
                 float percentX = px * invFaceSize;
-                float factorA = (percentX - 0.5f) * 2f;
+                float factorA = CubeProjection.FactorToCube((percentX - 0.5f) * 2f, equiAngular);
 
                 float cubeX = localUp.x + factorA * axisA.x + factorB * axisB.x;
                 float cubeY = localUp.y + factorA * axisA.y + factorB * axisB.y;
@@ -2049,8 +2051,8 @@ public class ChunkManager : MonoBehaviour
 
         float percentX = exactFaceWorldSize > 0f ? px / exactFaceWorldSize : 0f;
         float percentY = exactFaceWorldSize > 0f ? pz / exactFaceWorldSize : 0f;
-        float factorA = (percentX - 0.5f) * 2f;
-        float factorB = (percentY - 0.5f) * 2f;
+        float factorA = CubeProjection.FactorToCube((percentX - 0.5f) * 2f);
+        float factorB = CubeProjection.FactorToCube((percentY - 0.5f) * 2f);
 
         FaceIdUtility.GetFaceAxes(face, out Vector3 localUp, out Vector3 axisA, out Vector3 axisB);
         return (localUp + factorA * axisA + factorB * axisB).normalized;

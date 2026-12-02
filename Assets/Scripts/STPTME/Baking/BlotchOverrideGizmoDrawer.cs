@@ -72,6 +72,13 @@ public class BlotchOverrideGizmoDrawer : MonoBehaviour
     [SerializeField] private float massFilterTolerance = 0.01f;
     private readonly List<Vector3> _massOverridePolygon = new List<Vector3>();
 
+    /// <summary>The polygon currently being drawn in Mass Override mode (world XZ, implicitly
+    /// closed). Read by DuplicatedTreeRemoverForEach for its inside-polygon scope.</summary>
+    public IReadOnlyList<Vector3> MassOverridePolygon => _massOverridePolygon;
+
+    [Tooltip("Tree thinner used by the T key in Mass Override mode. Auto-found if empty.")]
+    [SerializeField] private DuplicatedTreeRemoverForEach treeRemover;
+
     private struct TerrainCache
     {
         public Terrain terrain;
@@ -365,6 +372,11 @@ public class BlotchOverrideGizmoDrawer : MonoBehaviour
                 CommitMassOverride();
                 e.Use(); view.Repaint(); return;
             }
+            if (e.keyCode == KeyCode.T)
+            {
+                ThinTreesInsidePolygon();
+                e.Use(); view.Repaint(); return;
+            }
         }
 
         int matchCount = DrawMassOverridePreview();
@@ -509,7 +521,7 @@ public class BlotchOverrideGizmoDrawer : MonoBehaviour
     private void DrawMassOverrideBanner(int matchCount)
     {
         Handles.BeginGUI();
-        var rect = new Rect(10, 10, 420, 84);
+        var rect = new Rect(10, 10, 420, 102);
         EditorGUI.DrawRect(rect, new Color(0.5f, 0.2f, 0.55f, 0.85f));
         GUI.Label(new Rect(rect.x + 8, rect.y + 4, rect.width - 16, 18),
             "● MASS OVERRIDE — draw an enclosing polygon", EditorStyles.whiteBoldLabel);
@@ -520,7 +532,29 @@ public class BlotchOverrideGizmoDrawer : MonoBehaviour
             EditorStyles.whiteMiniLabel);
         GUI.Label(new Rect(rect.x + 8, rect.y + 62, rect.width - 16, 18),
             $"Filters: {MassFilterSummary()}", EditorStyles.whiteMiniLabel);
+        GUI.Label(new Rect(rect.x + 8, rect.y + 80, rect.width - 16, 18),
+            "T = thin trees inside (DuplicatedTreeRemoverForEach rules) · polygon is kept", EditorStyles.whiteMiniLabel);
         Handles.EndGUI();
+    }
+
+    /// <summary>Runs the duplicated-tree remover inside the current polygon. The polygon stays,
+    /// so you can thin with T and then set overrides for the same area with Enter.</summary>
+    private void ThinTreesInsidePolygon()
+    {
+        if (_massOverridePolygon.Count < 3)
+        {
+            Debug.LogWarning("[BlotchOverrideGizmoDrawer] Draw at least 3 polygon points before thinning (T).");
+            return;
+        }
+        if (treeRemover == null) treeRemover = FindFirstObjectByType<DuplicatedTreeRemoverForEach>();
+        if (treeRemover == null)
+        {
+            Debug.LogWarning("[BlotchOverrideGizmoDrawer] No DuplicatedTreeRemoverForEach in the scene — add one and set its rules.");
+            return;
+        }
+
+        treeRemover.RemoveInPolygon(_massOverridePolygon);
+        RebuildCache(); // tree indices changed; refresh gizmos and the match preview
     }
 
     private bool PassesMassPrototypeFilter(TerrainCache tc, int i)

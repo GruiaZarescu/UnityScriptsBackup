@@ -1795,8 +1795,8 @@ public class TextureBaker
         float h = h0 + (h1 - h0) * ty;
 
         // Cube-to-sphere projection.
-        float ax = planeX * twoOverFaceSize - 1f;
-        float by = planeY * twoOverFaceSize - 1f;
+        float ax = CubeProjection.FactorToCube(planeX * twoOverFaceSize - 1f);
+        float by = CubeProjection.FactorToCube(planeY * twoOverFaceSize - 1f);
         float cubeX = upX + ax * aAx + by * aBx;
         float cubeY = upY + ax * aAy + by * aBy;
         float cubeZ = upZ + ax * aAz + by * aBz;
@@ -1874,8 +1874,8 @@ public class TextureBaker
 
         float percentX = faceWorldSize > 0f ? planeX / faceWorldSize : 0f;
         float percentY = faceWorldSize > 0f ? planeY / faceWorldSize : 0f;
-        float ax = (percentX - 0.5f) * 2f;
-        float by = (percentY - 0.5f) * 2f;
+        float ax = CubeProjection.FactorToCube((percentX - 0.5f) * 2f);
+        float by = CubeProjection.FactorToCube((percentY - 0.5f) * 2f);
 
         float cubeX = localUp.x + ax * axisA.x + by * axisB.x;
         float cubeY = localUp.y + ax * axisA.y + by * axisB.y;

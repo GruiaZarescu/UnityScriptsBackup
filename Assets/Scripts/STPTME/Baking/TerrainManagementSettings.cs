@@ -90,6 +90,17 @@ public class TerrainManagementSettings : ScriptableObject
            + "close range are not hidden. Default: 1 (overlay on LOD1-maxLOD).")]
     [Range(0, 7)]
     public byte canopyStartLOD = 1;
+
+    [Header("Cube → Sphere Projection")]
+    [Tooltip("How the flat face terrains wrap onto the sphere.\n" +
+             "Gnomonic: 1 flat m = 1 sphere m at face centres, shrinking to 0.33-0.7 near edges (5.2× area variation).\n" +
+             "EquiAngular: ~0.79 sphere m per flat m almost everywhere (1.41× area variation).\n" +
+             "Changing it needs a full rebake (the bake detects it) and migrating placed map objects " +
+             "(Tools ▸ STPTME ▸ Migrate Map Objects To Current Projection).")]
+    public CubeSphereProjection projection = CubeSphereProjection.Gnomonic;
+
+    private void OnEnable() => CubeProjection.Set(projection);
+    private void OnValidate() => CubeProjection.Set(projection);
     public float faceWorldSize => Mathf.Sqrt(numberOfTerrains) * terrainSize;
     
     /// <summary>

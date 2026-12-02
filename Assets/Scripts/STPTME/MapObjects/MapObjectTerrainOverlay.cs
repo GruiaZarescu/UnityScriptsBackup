@@ -318,8 +318,8 @@ public class MapObjectTerrainOverlay : MonoBehaviour
         FaceIdUtility.GetFaceAxes(face, out Vector3 localUp, out Vector3 axisA, out Vector3 axisB);
         float upDot = Mathf.Max(Vector3.Dot(dir, localUp), 1e-5f);
         Vector3 offset = dir / upDot - localUp;
-        float u = 0.5f + Vector3.Dot(offset, axisA) * 0.5f;
-        float v = 0.5f + Vector3.Dot(offset, axisB) * 0.5f;
+        float u = 0.5f + CubeProjection.CubeToFactor(Vector3.Dot(offset, axisA)) * 0.5f;
+        float v = 0.5f + CubeProjection.CubeToFactor(Vector3.Dot(offset, axisB)) * 0.5f;
 
         PlaneToContainerNormalized(fr.orientation, u, v, out float wx, out float wz);
         return new Vector3(fr.minX + wx * fr.span, fr.baseY + (radial - _sphereRadius), fr.minZ + wz * fr.span);
