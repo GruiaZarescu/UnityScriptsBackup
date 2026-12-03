@@ -15,8 +15,10 @@ public class MeshSaver : MonoBehaviour
     private struct TerrainBakeInfo
     {
         public Terrain terrain;
-        public int terrainGridX;
+        public int terrainGridX;   // PLANE grid (after the face's rotation/mirror) — cell keys, plane positions
         public int terrainGridY;
+        public int worldGridX;     // CONTAINER grid (as laid out in the scene) — the key the blotch override
+        public int worldGridY;     // gizmo stores overrides under, so overrides must be looked up with it
     }
 
     private TerrainManagementSettings settings;
@@ -315,7 +317,7 @@ public class MeshSaver : MonoBehaviour
                 ref var info = ref terrainInfos[ti];
                 byte gx = (byte)info.terrainGridX;
                 byte gy = (byte)info.terrainGridY;
-                ulong ovHash = BakeManifest.GetOverrideHash(overrideHashes, face, (sbyte)info.terrainGridX, (sbyte)info.terrainGridY);
+                ulong ovHash = BakeManifest.GetOverrideHash(overrideHashes, face, (sbyte)info.worldGridX, (sbyte)info.worldGridY);
                 if (BakeManifest.IsUnchanged(info.terrain, info.terrain.terrainData, face, gx, gy, ovHash, bakeConfigHash, priorManifest))
                 {
                     // Reuse last manifest entry for this terrain.
@@ -396,7 +398,7 @@ public class MeshSaver : MonoBehaviour
                     contentHashLo = lo,
                     contentHashHi = hi,
                     treeHash = treeHash,
-                    overrideHash = BakeManifest.GetOverrideHash(overrideHashes, face, (sbyte)info.terrainGridX, (sbyte)info.terrainGridY),
+                    overrideHash = BakeManifest.GetOverrideHash(overrideHashes, face, (sbyte)info.worldGridX, (sbyte)info.worldGridY),
                     configHash = bakeConfigHash,
                 });
             }
@@ -669,6 +671,8 @@ public class MeshSaver : MonoBehaviour
                 terrain = terrain,
                 terrainGridX = planeGridX,
                 terrainGridY = planeGridY,
+                worldGridX = worldGridX,
+                worldGridY = worldGridY,
             };
         }
 
@@ -1011,8 +1015,11 @@ public class MeshSaver : MonoBehaviour
                     prototypeRegistryForBake,
                     chunkSizeForBlotch,
                     blotchOverrideDatabase,                       // single shared asset reference
-                    (sbyte)terrain.terrainGridX,                   // grid coords already known here
-                    (sbyte)terrain.terrainGridY
+                    // Override lookup key = CONTAINER grid, the same key BlotchOverrideGizmoDrawer stores
+                    // overrides under. (Was the plane grid, so overrides silently never applied on faces
+                    // with a rotation/mirror — Left/Forward/Back by default.)
+                    (sbyte)terrain.worldGridX,
+                    (sbyte)terrain.worldGridY
                 );
             }
         }

@@ -3,32 +3,43 @@ using UnityEngine;
 using UnityEditor;
 
 /// <summary>
-/// Moves placed map objects (MapObjectDatabase, sphere-space positions) so they stay on the
-/// same spot of the FLAT terrain when TerrainManagementSettings.projection changes.
+/// Keeps placed map objects (MapObjectDatabase, sphere-space positions) on the same spot of the
+/// FLAT terrain when either of these changes:
+///   • TerrainManagementSettings.projection (gnomonic / equi-angular), or
+///   • a face's rotation/mirror in MeshSaver ("Face Heightmap Orientation").
 ///
-/// Terrain, terrain trees and blotch overrides live in flat face-plane space, so they follow a
-/// projection switch automatically. Map objects store raw sphere positions, so without this the
-/// terrain would slide underneath them (by up to hundreds of metres near face edges).
+/// Terrain, terrain trees and blotch overrides live in flat container space, so they follow such
+/// a change automatically; map objects store raw sphere positions, so without this the terrain
+/// would turn/slide underneath them.
 ///
-/// Per object: sphere dir → face → plane factor under the OLD projection → sphere dir under the
-/// NEW one. Radial distance (height) is kept; rotation gets the same delta rotation as the
-/// direction. Running it again with the setting switched back restores the original positions.
-/// The database remembers which projection its positions are in, so it never applies twice.
+/// Per object: sphere dir → face → plane (OLD projection) → container (OLD orientation)
+///   → plane (NEW orientation) → sphere dir (NEW projection). Height is kept; heading turns with
+/// the terrain (its forward vector is carried through the same mapping). The database records
+/// which projection + orientations its positions are in, so it never applies twice and running it
+/// again after switching back restores the originals.
 /// </summary>
 public static class CubeProjectionMigration
 {
-    [MenuItem("Tools/STPTME/Migrate Map Objects To Current Projection")]
+    [MenuItem("Tools/STPTME/Migrate Map Objects To Current Projection & Orientation")]
     private static void Migrate()
     {
         var settings = TerrainManagementSettings.Instance;
         if (settings == null) return;
         CubeProjection.Refresh();
-        CubeSphereProjection target = settings.projection;
+        CubeSphereProjection targetProj = settings.projection;
+
+        var meshSaver = Object.FindFirstObjectByType<MeshSaver>();
+        if (meshSaver == null &&
+            !EditorUtility.DisplayDialog("Migrate map objects", "No MeshSaver in the open scene — face orientations will be taken as the built-in defaults. Continue?", "Continue", "Cancel"))
+            return;
+
+        var targetOrient = new FaceContainerOrientation[6];
+        for (int f = 0; f < 6; f++) targetOrient[f] = CubeSphereAtlas.ReadOrientation(meshSaver, (FaceId)f);
 
         string[] guids = AssetDatabase.FindAssets("t:MapObjectDatabase");
         if (guids.Length == 0)
         {
-            Debug.LogWarning("[ProjectionMigration] No MapObjectDatabase asset found.");
+            Debug.LogWarning("[MapObjectMigration] No MapObjectDatabase asset found.");
             return;
         }
 
@@ -37,25 +48,54 @@ public static class CubeProjectionMigration
             var db = AssetDatabase.LoadAssetAtPath<MapObjectDatabase>(AssetDatabase.GUIDToAssetPath(guid));
             if (db == null) continue;
 
-            CubeSphereProjection source = db.PositionsProjection;
-            if (source == target)
+            CubeSphereProjection srcProj = db.PositionsProjection;
+            var srcOrient = new FaceContainerOrientation[6];
+            var changes = new System.Text.StringBuilder();
+            if (srcProj != targetProj) changes.Append($"\n• projection: {srcProj} → {targetProj}");
+            for (int f = 0; f < 6; f++)
             {
-                Debug.Log($"[ProjectionMigration] '{db.name}' is already in {target} — nothing to do.");
+                srcOrient[f] = db.GetPositionsOrientation((FaceId)f);
+                if (srcOrient[f] != targetOrient[f]) changes.Append($"\n• {(FaceId)f} face: {srcOrient[f]} → {targetOrient[f]}");
+            }
+
+            if (changes.Length == 0)
+            {
+                Debug.Log($"[MapObjectMigration] '{db.name}' already matches the current projection and face orientations — nothing to do.");
                 continue;
             }
 
             if (!EditorUtility.DisplayDialog("Migrate map objects",
-                    $"Move {db.Count} map objects in '{db.name}' from {source} to {target}, so they stay on the same spot of the flat terrain?\n\n" +
-                    "Undo is recorded. Running this again after switching the setting back restores them.",
+                    $"Move {db.Count} map objects in '{db.name}' so they stay on the same spot of the flat terrain:{changes}\n\n" +
+                    "Undo is recorded. Running this again after switching the settings back restores them.",
                     "Migrate", "Cancel"))
                 continue;
 
-            Undo.RegisterCompleteObjectUndo(db, "Migrate Map Objects Projection");
+            Undo.RegisterCompleteObjectUndo(db, "Migrate Map Objects");
 
-            bool srcEq = source == CubeSphereProjection.EquiAngular;
-            bool dstEq = target == CubeSphereProjection.EquiAngular;
+            bool srcEq = srcProj == CubeSphereProjection.EquiAngular;
+            bool dstEq = targetProj == CubeSphereProjection.EquiAngular;
             Vector3 c = settings.sphereCenter;
             int moved = 0;
+
+            // One direction through the full chain. Returns false for degenerate input.
+            bool MapDir(Vector3 dir, out Vector3 newDir)
+            {
+                newDir = dir;
+                FaceId face = FaceIdUtility.GetClosestFace(c + dir, c);
+                FaceIdUtility.GetFaceAxes(face, out Vector3 up, out Vector3 axisA, out Vector3 axisB);
+                float upDot = Vector3.Dot(dir, up);
+                if (upDot <= 1e-5f) return false;
+
+                Vector3 offset = dir / upDot - up;
+                float u = 0.5f + 0.5f * CubeProjection.CubeToFactor(Vector3.Dot(offset, axisA), srcEq);
+                float v = 0.5f + 0.5f * CubeProjection.CubeToFactor(Vector3.Dot(offset, axisB), srcEq);
+                CubeSphereAtlas.PlaneToContainerNormalized(srcOrient[(int)face], u, v, out float wx, out float wz);
+                FaceContainerOrientations.NormalizedWorldToPlane(targetOrient[(int)face], wx, wz, out float u2, out float v2);
+                Vector3 cube = up + CubeProjection.FactorToCube(u2 * 2f - 1f, dstEq) * axisA
+                                  + CubeProjection.FactorToCube(v2 * 2f - 1f, dstEq) * axisB;
+                newDir = cube.normalized;
+                return true;
+            }
 
             db.RemapAllPositions(e =>
             {
@@ -63,26 +103,25 @@ public static class CubeProjectionMigration
                 float r = d.magnitude;
                 if (r < 1e-3f) return (e.worldPosition, e.worldRotation);
                 Vector3 dir = d / r;
+                if (!MapDir(dir, out Vector3 newDir)) return (e.worldPosition, e.worldRotation);
 
-                FaceId face = FaceIdUtility.GetClosestFace(e.worldPosition, c);
-                FaceIdUtility.GetFaceAxes(face, out Vector3 up, out Vector3 axisA, out Vector3 axisB);
-                float upDot = Vector3.Dot(dir, up);
-                if (upDot <= 1e-5f) return (e.worldPosition, e.worldRotation);
-
-                Vector3 offset = dir / upDot - up;
-                float fa = CubeProjection.CubeToFactor(Vector3.Dot(offset, axisA), srcEq);
-                float fb = CubeProjection.CubeToFactor(Vector3.Dot(offset, axisB), srcEq);
-                Vector3 cube = up + CubeProjection.FactorToCube(fa, dstEq) * axisA
-                                  + CubeProjection.FactorToCube(fb, dstEq) * axisB;
-                Vector3 newDir = cube.normalized;
+                // Heading: push a point 1 m along the object's forward through the same mapping.
+                Vector3 newUp = Quaternion.FromToRotation(dir, newDir) * (e.worldRotation * Vector3.up);
+                Vector3 fwdPoint = e.worldPosition + e.worldRotation * Vector3.forward;
+                Quaternion newRot = Quaternion.FromToRotation(dir, newDir) * e.worldRotation;
+                if (MapDir((fwdPoint - c).normalized, out Vector3 fwdDir))
+                {
+                    Vector3 newFwd = Vector3.ProjectOnPlane(fwdDir - newDir, newUp);
+                    if (newFwd.sqrMagnitude > 1e-12f) newRot = Quaternion.LookRotation(newFwd.normalized, newUp);
+                }
 
                 moved++;
-                return (c + newDir * r, Quaternion.FromToRotation(dir, newDir) * e.worldRotation);
-            }, target);
+                return (c + newDir * r, newRot);
+            }, targetProj, targetOrient);
 
             EditorUtility.SetDirty(db);
-            Debug.Log($"[ProjectionMigration] '{db.name}': moved {moved} map objects from {source} to {target}. " +
-                      "Rebake map objects (and the terrain, if not done yet).");
+            Debug.Log($"[MapObjectMigration] '{db.name}': moved {moved} map objects ({changes.ToString().Replace("\n", " ")}). " +
+                      "Rebake map objects and the terrain.");
         }
 
         AssetDatabase.SaveAssets();

@@ -359,7 +359,10 @@ public class ImpostorRenderer : MonoBehaviour
     private void Awake()
     {
         if (Instance == null) Instance = this;
+        CubeProjection.Refresh(); // main thread, before any compute constants are bound
     }
+
+    private int _boundCubeProjection = -1;
 
     private void OnDestroy()
     {
@@ -1019,6 +1022,17 @@ public class ImpostorRenderer : MonoBehaviour
         // between crossings — that's the "rings pinned to the map / camera does nothing" bug.
         Vector3 eye = cam.transform.position;          // live every frame; billboards already prove this updates
         impostorSolverCompute.SetVector("_EyePos", eye);
+
+        // Projection: re-sent every frame (free) so the GPU can never keep a stale value from
+        // init order or a settings change; logged once whenever it changes.
+        int cubeProj = CubeProjection.IsEquiAngular ? 1 : 0;
+        impostorSolverCompute.SetInt("_CubeProjection", cubeProj);
+        if (cubeProj != _boundCubeProjection)
+        {
+            _boundCubeProjection = cubeProj;
+            Debug.Log($"[ImpostorRenderer] GPU cube projection = {(cubeProj == 1 ? "EquiAngular" : "Gnomonic")} " +
+                      $"(settings: {TerrainManagementSettings.Instance?.projection})");
+        }
 
         // Auto thinning: focal length in pixels (screen height / (2 tan(fov/2))), so each
         // prototype's automatic start distance follows FOV and resolution live.

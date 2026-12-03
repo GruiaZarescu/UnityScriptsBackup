@@ -67,9 +67,19 @@ public class MapObjectDatabase : ScriptableObject
     [SerializeField] private CubeSphereProjection positionsProjection = CubeSphereProjection.Gnomonic;
     public CubeSphereProjection PositionsProjection => positionsProjection;
 
+    [Tooltip("Face rotations/mirrors (MeshSaver) the world positions were authored under, index = FaceId. " +
+             "Set by the migration tool — don't edit by hand. Empty = the original defaults.")]
+    [SerializeField] private FaceContainerOrientation[] positionsOrientations;
+
+    public FaceContainerOrientation GetPositionsOrientation(FaceId face)
+        => positionsOrientations != null && (int)face < positionsOrientations.Length
+            ? positionsOrientations[(int)face]
+            : FaceContainerOrientations.Get(face);
+
 #if UNITY_EDITOR
     /// <summary>Bulk position/rotation rewrite used by the projection migration. One Version bump.</summary>
-    public void RemapAllPositions(System.Func<MapObjectEntry, (Vector3 pos, Quaternion rot)> remap, CubeSphereProjection newProjection)
+    public void RemapAllPositions(System.Func<MapObjectEntry, (Vector3 pos, Quaternion rot)> remap,
+        CubeSphereProjection newProjection, FaceContainerOrientation[] newOrientations)
     {
         for (int i = 0; i < entries.Count; i++)
         {
@@ -80,6 +90,7 @@ public class MapObjectDatabase : ScriptableObject
             entries[i] = e;
         }
         positionsProjection = newProjection;
+        positionsOrientations = (FaceContainerOrientation[])newOrientations.Clone();
         Version++;
         MarkDirty();
     }

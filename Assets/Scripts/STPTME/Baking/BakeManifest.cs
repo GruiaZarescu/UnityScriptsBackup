@@ -32,9 +32,10 @@ public static class BakeManifest
     /// <summary>
     /// BUMP THIS whenever baker CODE changes what ends up in the files (format, math, new data).
     /// It's part of configHash, so the next incremental bake rebakes everything once.
-    ///   1 = original, 2 = 20-byte blotch records with authored height/width scale.
+    ///   1 = original, 2 = 20-byte blotch records with authored height/width scale,
+    ///   3 = blotch overrides looked up by container grid (now apply on rotated faces too).
     /// </summary>
-    public const int BAKE_FORMAT_VERSION = 2;
+    public const int BAKE_FORMAT_VERSION = 3;
 
     public const string MANIFEST_PATH = "MapAssets/BakeManifest.bytes";
 

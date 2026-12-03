@@ -52,10 +52,10 @@ public class BlotchOverrideGizmoDrawer : MonoBehaviour
     [SerializeField] private float massOverrideRadius = 0f;
     [Tooltip("New density written to every matching tree inside the polygon.")]
     [SerializeField] private float massOverrideDensity = 1f;
-    [Tooltip("New height scale written to every matching tree inside the polygon.")]
-    [SerializeField] private float massOverrideHeight = 1f;
-    [Tooltip("New width scale written to every matching tree inside the polygon.")]
-    [SerializeField] private float massOverrideWidth = 1f;
+    [Tooltip("New height scale written to every matching tree inside the polygon. 0 = keep each tree's current height.")]
+    [SerializeField] private float massOverrideHeight = 0f;
+    [Tooltip("New width scale written to every matching tree inside the polygon. 0 = keep each tree's current width.")]
+    [SerializeField] private float massOverrideWidth = 0f;
 
     [Header("Mass Override Filters (only trees passing every enabled filter are changed)")]
     [Tooltip("Only affect trees of the prototype below.")]
@@ -486,7 +486,7 @@ public class BlotchOverrideGizmoDrawer : MonoBehaviour
         // Collect every match BEFORE writing: SetOverride marks the database lookup dirty, so
         // reading current values (the radius/density filters) between writes would rebuild the
         // whole lookup once per tree.
-        var matches = new List<(TerrainCache tc, int i)>();
+        var matches = new List<(TerrainCache tc, int i, float h, float w)>();
         foreach (var tc in _cache)
         {
             if (tc.boundsCenter.x + tc.boundsRadius < minX || tc.boundsCenter.x - tc.boundsRadius > maxX) continue;
@@ -497,21 +497,26 @@ public class BlotchOverrideGizmoDrawer : MonoBehaviour
                 if (!PassesMassPrototypeFilter(tc, i)) continue;
                 if (!PointInPolygonXZ(tc.treeWorldPos[i], _massOverridePolygon)) continue;
                 if (!PassesMassValueFilters(tc, i)) continue;
-                matches.Add((tc, i));
+
+                // Current height/width, read now (before any write), for the "0 = keep" option.
+                BlotchOverrideDatabase.Entry ov = default;
+                bool hasOv = database.TryGetOverride(tc.face, tc.gridX, tc.gridY, tc.treeSeeds[i], out ov);
+                GetCurrentScale(hasOv, ov, tc.treePrototypeIdx[i], out float curH, out float curW);
+                matches.Add((tc, i, curH, curW));
             }
         }
 
         int changed = 0;
-        foreach (var (tc, i) in matches)
+        foreach (var (tc, i, curH, curW) in matches)
         {
             database.SetOverride(tc.face, tc.gridX, tc.gridY, tc.treeSeeds[i], massOverrideRadius, massOverrideDensity,
-                massOverrideHeight > 0f ? massOverrideHeight : 1f, massOverrideWidth > 0f ? massOverrideWidth : 1f);
+                massOverrideHeight > 0f ? massOverrideHeight : curH, massOverrideWidth > 0f ? massOverrideWidth : curW);
             changed++;
         }
 
         EditorUtility.SetDirty(database);
         Debug.Log($"[BlotchOverrideGizmoDrawer] Mass override: set {changed} tree(s) to " +
-            $"radius={massOverrideRadius:F2}, density={massOverrideDensity:F2}, height={massOverrideHeight:F2}, width={massOverrideWidth:F2} " +
+            $"radius={massOverrideRadius:F2}, density={massOverrideDensity:F2}, height={ScaleLabel(massOverrideHeight)}, width={ScaleLabel(massOverrideWidth)} " +
             $"(filters: {MassFilterSummary()}).");
 
         _massOverridePolygon.Clear();
@@ -528,7 +533,7 @@ public class BlotchOverrideGizmoDrawer : MonoBehaviour
         GUI.Label(new Rect(rect.x + 8, rect.y + 24, rect.width - 16, 18),
             "Click = point · Backspace = undo · Enter = apply · Esc = cancel", EditorStyles.whiteMiniLabel);
         GUI.Label(new Rect(rect.x + 8, rect.y + 44, rect.width - 16, 18),
-            $"Matches: {matchCount}  →  R={massOverrideRadius:F2}  D={massOverrideDensity:F2}  H={massOverrideHeight:F2}  W={massOverrideWidth:F2}",
+            $"Matches: {matchCount}  →  R={massOverrideRadius:F2}  D={massOverrideDensity:F2}  H={ScaleLabel(massOverrideHeight)}  W={ScaleLabel(massOverrideWidth)}",
             EditorStyles.whiteMiniLabel);
         GUI.Label(new Rect(rect.x + 8, rect.y + 62, rect.width - 16, 18),
             $"Filters: {MassFilterSummary()}", EditorStyles.whiteMiniLabel);
@@ -556,6 +561,8 @@ public class BlotchOverrideGizmoDrawer : MonoBehaviour
         treeRemover.RemoveInPolygon(_massOverridePolygon);
         RebuildCache(); // tree indices changed; refresh gizmos and the match preview
     }
+
+    private static string ScaleLabel(float v) => v > 0f ? v.ToString("F2") : "keep";
 
     private bool PassesMassPrototypeFilter(TerrainCache tc, int i)
         => !massFilterByPrototype || massOverridePrototypeFilter < 0
