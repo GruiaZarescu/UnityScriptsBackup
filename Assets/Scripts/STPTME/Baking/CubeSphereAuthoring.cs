@@ -374,9 +374,88 @@ public class CubeSphereAuthoring : MonoBehaviour
         return new Vector2(Vector3.Dot(p, t1), Vector3.Dot(p, t2)) * (rho / pm);
     }
 
+    // ─── image preview: the stamp itself, draped on the flat terrains (rebuilt only when it changes) ───
+    private Mesh _previewMesh;
+    private Material _previewMat;
+    private (Vector3 n, float rot, float size, int tex, bool paint, bool circ) _previewKey;
+
+    private void DrawStampImage(Vector3 n, Vector3 t1, Vector3 t2, StampSettings s)
+    {
+        if (_previewMat == null)
+        {
+            _previewMat = new Material(Shader.Find("Hidden/Internal-Colored")) { hideFlags = HideFlags.HideAndDontSave };
+            _previewMat.SetInt("_SrcBlend", (int)BlendMode.SrcAlpha);
+            _previewMat.SetInt("_DstBlend", (int)BlendMode.OneMinusSrcAlpha);
+            _previewMat.SetInt("_Cull", (int)CullMode.Off);
+            _previewMat.SetInt("_ZWrite", 0);
+            _previewMat.SetInt("_ZTest", (int)CompareFunction.Always);
+        }
+
+        var key = (n, s.rotation, s.size, s.texture != null ? s.texture.GetInstanceID() : 0, s.paintLayer != null, s.circular);
+        if (_previewMesh == null || !key.Equals(_previewKey))
+        {
+            _previewKey = key;
+            BuildStampImageMesh(n, t1, t2, s);
+        }
+        _previewMat.SetPass(0);
+        Graphics.DrawMeshNow(_previewMesh, Matrix4x4.identity);
+    }
+
+    private void BuildStampImageMesh(Vector3 n, Vector3 t1, Vector3 t2, StampSettings s)
+    {
+        const int G = 80;
+        int vn = G + 1;
+        float h = s.size * 0.5f;
+        float[,] samples = GetStampSamples(s.texture);
+
+        var verts = new Vector3[vn * vn];
+        var cols = new Color[vn * vn];
+        var face = new int[vn * vn];
+        for (int j = 0; j < vn; j++)
+        {
+            for (int i = 0; i < vn; i++)
+            {
+                int k = j * vn + i;
+                float u = i / (float)G, v = j / (float)G;
+                face[k] = -1;
+                if (s.circular && (u - 0.5f) * (u - 0.5f) + (v - 0.5f) * (v - 0.5f) > 0.25f) continue;
+                Vector3 d = StampLocalToDir(n, t1, t2, (u - 0.5f) * s.size, (v - 0.5f) * s.size);
+                if (!_atlas.DirToFlat(d, out int f, out Vector2 xz)) continue;
+                face[k] = f;
+                verts[k] = new Vector3(xz.x, _atlas.SurfaceY(f, xz.x, xz.y) + 3f, xz.y);
+                float val = samples != null ? SampleBilinear(samples, u, v) : 1f;
+                cols[k] = s.paintLayer != null
+                    ? new Color(1f, 0.55f, 0.1f, 0.75f * val)                         // paint amount
+                    : new Color(val, val, val, 0.6f);                                  // height: grey ramp
+            }
+        }
+
+        var tris = new List<int>(G * G * 6);
+        for (int j = 0; j < G; j++)
+        {
+            for (int i = 0; i < G; i++)
+            {
+                int a = j * vn + i, b = a + 1, c = a + vn, d = c + 1;
+                int f = face[a];
+                if (f < 0 || face[b] != f || face[c] != f || face[d] != f) continue;   // skip cells split by a seam
+                tris.Add(a); tris.Add(c); tris.Add(b);
+                tris.Add(b); tris.Add(c); tris.Add(d);
+            }
+        }
+
+        if (_previewMesh == null)
+            _previewMesh = new Mesh { hideFlags = HideFlags.HideAndDontSave, indexFormat = IndexFormat.UInt32 };
+        _previewMesh.Clear();
+        _previewMesh.vertices = verts;
+        _previewMesh.colors = cols;
+        _previewMesh.SetTriangles(tris, 0);
+        _previewMesh.RecalculateBounds();
+    }
+
     private void DrawStampPreview(Vector3 n, StampSettings s)
     {
         StampFrame(n, s.rotation, out Vector3 t1, out Vector3 t2);
+        DrawStampImage(n, t1, t2, s);
         float h = s.size * 0.5f;
 
         // Outline sampled on the sphere, then drawn on whichever face each point lands on —
