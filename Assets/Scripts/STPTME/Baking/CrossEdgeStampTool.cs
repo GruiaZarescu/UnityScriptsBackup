@@ -18,7 +18,7 @@ public class CrossEdgeStampTool : TerrainPaintTool<CrossEdgeStampTool>
     private const string Prefs = "STPTME.CrossEdgeStamp.";
 
     private CubeSphereAuthoring.StampMode _mode;
-    private float _height, _baseHeight, _rotation, _edgeFalloff;
+    private float _height, _baseHeight, _rotation, _edgeFalloff, _floor;
     private bool _circular;
     private bool _loaded;
 
@@ -44,6 +44,7 @@ public class CrossEdgeStampTool : TerrainPaintTool<CrossEdgeStampTool>
         _baseHeight = EditorPrefs.GetFloat(Prefs + "base", 0f);
         _rotation = EditorPrefs.GetFloat(Prefs + "rotation", 0f);
         _edgeFalloff = EditorPrefs.GetFloat(Prefs + "falloff", 0f);
+        _floor = EditorPrefs.GetFloat(Prefs + "floor", 0f);
         _circular = EditorPrefs.GetBool(Prefs + "circular", false);
         _target = (Target)EditorPrefs.GetInt(Prefs + "target", 0);
         _customSize = EditorPrefs.GetFloat(Prefs + "customSize", 0f);
@@ -64,6 +65,7 @@ public class CrossEdgeStampTool : TerrainPaintTool<CrossEdgeStampTool>
         EditorPrefs.SetFloat(Prefs + "base", _baseHeight);
         EditorPrefs.SetFloat(Prefs + "rotation", _rotation);
         EditorPrefs.SetFloat(Prefs + "falloff", _edgeFalloff);
+        EditorPrefs.SetFloat(Prefs + "floor", _floor);
         EditorPrefs.SetBool(Prefs + "circular", _circular);
         EditorPrefs.SetInt(Prefs + "target", (int)_target);
         EditorPrefs.SetFloat(Prefs + "customSize", _customSize);
@@ -95,6 +97,7 @@ public class CrossEdgeStampTool : TerrainPaintTool<CrossEdgeStampTool>
             paintLayer = _target == Target.Texture ? _paintLayer : null,
             height = _height,
             baseHeight = _baseHeight,
+            floor = _mode == CubeSphereAuthoring.StampMode.Set ? _floor : 0f,
             rotation = _rotation,
             edgeFalloff = _edgeFalloff,
             strength = brushStrength,
@@ -130,6 +133,10 @@ public class CrossEdgeStampTool : TerrainPaintTool<CrossEdgeStampTool>
         _height = EditorGUILayout.FloatField(new GUIContent("Stamp Height (m)", "Metres for a full-white brush pixel."), _height);
         using (new EditorGUI.DisabledScope(_target == Target.Texture || _mode == CubeSphereAuthoring.StampMode.Add || _mode == CubeSphereAuthoring.StampMode.Subtract))
             _baseHeight = EditorGUILayout.FloatField(new GUIContent("Base Height (m)", "Max / Set: brush heights are measured from this terrain height."), _baseHeight);
+        if (_target == Target.Heights && _mode == CubeSphereAuthoring.StampMode.Set)
+            _floor = EditorGUILayout.FloatField(new GUIContent("Floor (m)",
+                "Set mode never writes below this height. Use your sea level (1000) to re-stamp an island " +
+                "exactly while the rest of the stamp square becomes flat sea at that level."), _floor);
         _rotation = EditorGUILayout.Slider(new GUIContent("Rotation", ", and . in the scene rotate by 15°."), _rotation, 0f, 360f);
         _edgeFalloff = EditorGUILayout.Slider(new GUIContent("Extra Edge Falloff", "Additional fade toward the stamp border, on top of the brush's own falloff."), _edgeFalloff, 0f, 1f);
         _circular = EditorGUILayout.Toggle(new GUIContent("Circular Mask", "Clip to a circle instead of the brush's square."), _circular);

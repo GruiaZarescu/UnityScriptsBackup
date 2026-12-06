@@ -247,6 +247,9 @@ public class CubeSphereAuthoring : MonoBehaviour
         public bool circular;
         /// <summary>Non-null = paint this terrain layer (stamp value × mask = paint amount) instead of heights.</summary>
         public TerrainLayer paintLayer;
+        /// <summary>Set mode only: the stamp never writes below this height (m). Lets a Set re-stamp
+        /// fix an island while leaving the stamp's sea part at sea level instead of carving it.</summary>
+        public float floor;
     }
 
     public StampSettings ComponentStampSettings => new StampSettings
@@ -673,6 +676,7 @@ public class CubeSphereAuthoring : MonoBehaviour
 
         // ── 2. Write ──
         int touched = 0;
+        var clipped = new List<string>();
         foreach (var job in jobs)
         {
             var terrain = job.t;
@@ -685,6 +689,7 @@ public class CubeSphereAuthoring : MonoBehaviour
             float pxToX = td.size.x / (res - 1), pxToZ = td.size.z / (res - 1);
             float[,] heights = td.GetHeights(job.x0, job.y0, job.w, job.h);
             bool changed = false;
+            int clipHi = 0, clipLo = 0;
 
             for (int y = 0; y < job.h; y++)
             {
@@ -703,13 +708,18 @@ public class CubeSphereAuthoring : MonoBehaviour
                         case StampMode.Add:      newM = hM + v * s.height * mask; break;
                         case StampMode.Subtract: newM = hM - v * s.height * mask; break;
                         case StampMode.Max:      newM = Mathf.Max(hM, Mathf.Lerp(hM, s.baseHeight + v * s.height, mask)); break;
-                        default:                 newM = Mathf.Lerp(hM, s.baseHeight + v * s.height, mask); break;
+                        default:                 newM = Mathf.Lerp(hM, Mathf.Max(s.floor, s.baseHeight + v * s.height), mask); break;
                     }
-                    heights[y, x] = Mathf.Clamp01(newM / sizeY);
+                    float n01 = newM / sizeY;
+                    if (n01 > 1f) clipHi++;
+                    else if (n01 < 0f) clipLo++;
+                    heights[y, x] = Mathf.Clamp01(n01);
                     changed = true;
                 }
             }
 
+            if (clipHi > 0 || clipLo > 0)
+                clipped.Add($"{terrain.name} (face {(FaceId)f}, Terrain Height {sizeY:F0} m): {clipHi} px above the top, {clipLo} px below 0");
             if (!changed) continue;
             td.SetHeightsDelayLOD(job.x0, job.y0, heights);
             td.SyncHeightmap();
@@ -718,6 +728,9 @@ public class CubeSphereAuthoring : MonoBehaviour
         }
 
         Debug.Log($"[CubeSphereAuthoring] Stamp ({s.mode}, {s.size:F0} m) written to {touched} terrain(s).");
+        if (clipped.Count > 0)
+            Debug.LogWarning("[CubeSphereAuthoring] Stamp hit the terrain height limit (the result was clamped flat) on " +
+                             clipped.Count + " terrain(s). Check their Terrain Height:\n  " + string.Join("\n  ", clipped));
     }
 
     /// <summary>Paints s.paintLayer where the stamp is: paint amount = stamp value × mask, blended
