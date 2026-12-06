@@ -202,12 +202,13 @@ public class PlanetPreviewWindow : EditorWindow
         // The CPU copy is what's read; Unity refreshes it when the stroke syncs (synched == true),
         // which fires another change and re-samples, so mid-stroke stale reads fix themselves.
         if (textureName != TerrainData.AlphamapTextureName) return;
-        OnTerrainChanged(terrain);
+        HandleTerrainChanged(terrain);
     }
 
-    private void OnHeightmapChanged(Terrain terrain, RectInt region, bool synched) => OnTerrainChanged(terrain);
+    private void OnHeightmapChanged(Terrain terrain, RectInt region, bool synched) => HandleTerrainChanged(terrain);
 
-    private void OnTerrainChanged(Terrain terrain)
+    // Not "OnTerrainChanged": Unity reserves that name as a message with an int parameter.
+    private void HandleTerrainChanged(Terrain terrain)
     {
         if (!autoRefresh) return;
         if (_atlas == null) { MarkAllDirty(true); return; }

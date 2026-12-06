@@ -76,8 +76,9 @@ public class BlotchOverrideGizmoDrawer : MonoBehaviour
     /// closed). Read by DuplicatedTreeRemoverForEach for its inside-polygon scope.</summary>
     public IReadOnlyList<Vector3> MassOverridePolygon => _massOverridePolygon;
 
-    [Tooltip("Tree thinner used by the T key in Mass Override mode. Auto-found if empty.")]
-    [SerializeField] private DuplicatedTreeRemoverForEach treeRemover;
+    [Tooltip("Tree thinner (DuplicatedTreeRemoverForEach) used by the T key in Mass Override mode. Auto-found if empty.")]
+    // Typed as MonoBehaviour: DuplicatedTreeRemoverForEach is editor-only, and this component is in player builds.
+    [SerializeField] private MonoBehaviour treeRemover;
 
     private struct TerrainCache
     {
@@ -551,14 +552,15 @@ public class BlotchOverrideGizmoDrawer : MonoBehaviour
             Debug.LogWarning("[BlotchOverrideGizmoDrawer] Draw at least 3 polygon points before thinning (T).");
             return;
         }
-        if (treeRemover == null) treeRemover = FindFirstObjectByType<DuplicatedTreeRemoverForEach>();
-        if (treeRemover == null)
+        var remover = treeRemover as DuplicatedTreeRemoverForEach;
+        if (remover == null) treeRemover = remover = FindFirstObjectByType<DuplicatedTreeRemoverForEach>();
+        if (remover == null)
         {
             Debug.LogWarning("[BlotchOverrideGizmoDrawer] No DuplicatedTreeRemoverForEach in the scene — add one and set its rules.");
             return;
         }
 
-        treeRemover.RemoveInPolygon(_massOverridePolygon);
+        remover.RemoveInPolygon(_massOverridePolygon);
         RebuildCache(); // tree indices changed; refresh gizmos and the match preview
     }
 
