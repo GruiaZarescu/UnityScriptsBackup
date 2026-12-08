@@ -12,6 +12,8 @@ using UnityEngine;
 ///   Edit (zone selected, not drawing):
 ///                  drag a corner = move · Shift+click near an edge = insert corner
 ///                  Ctrl+click a corner = delete it · click inside a zone = select it
+///   "Edit zones" off = zones stay visible but every click goes to the editor (select terrains, paint...).
+///   Zone visibility works without this window: Tools/STPTME/Show Zones (Shift+Alt+Z), see ZoneOverlay.
 /// </summary>
 public class ZonePlannerWindow : EditorWindow
 {
@@ -20,15 +22,14 @@ public class ZonePlannerWindow : EditorWindow
 
     [SerializeField] private ZoneDatabase database;
     [SerializeField] private int selected = -1;
-    [SerializeField] private bool showAuthoring = true, showRuntime = true, showLabels = true;
     [SerializeField] private float seaLevel = 1000f;
+    private static bool EditZones { get => EditorPrefs.GetBool("STPTME.Zones.edit", true); set => EditorPrefs.SetBool("STPTME.Zones.edit", value); }
     [SerializeField] private Vector2 scroll;
     [SerializeField] private bool showTypes;
 
     private bool _drawing;
     private readonly List<Vector3> _draft = new List<Vector3>();
     private int _dragCorner = -1;
-    private CubeSphereAtlas _atlas;
 
     private const string DefaultPath = "Assets/Resources/ZoneDatabase.asset";
 
@@ -38,19 +39,27 @@ public class ZonePlannerWindow : EditorWindow
     {
         SceneView.duringSceneGui += OnSceneGUI;
         if (database == null) database = AssetDatabase.LoadAssetAtPath<ZoneDatabase>(DefaultPath);
+        ZoneOverlay.WindowOpen = true;
+        SyncOverlay();
     }
 
-    private void OnDisable() => SceneView.duringSceneGui -= OnSceneGUI;
-
-    private CubeSphereAtlas Atlas()
+    private void OnDisable()
     {
-        if (_atlas == null)
-        {
-            var a = FindFirstObjectByType<CubeSphereAuthoring>();
-            _atlas = a != null ? a.GetAtlas(true) : null;
-        }
-        return _atlas;
+        SceneView.duringSceneGui -= OnSceneGUI;
+        ZoneOverlay.WindowOpen = false;
+        ZoneOverlay.Selected = -1;
+        ZoneOverlay.DragCorner = -1;
+        SceneView.RepaintAll();
     }
+
+    private void SyncOverlay()
+    {
+        ZoneOverlay.Database = database;
+        ZoneOverlay.Selected = selected;
+        ZoneOverlay.DragCorner = _dragCorner;
+    }
+
+    private static CubeSphereAtlas Atlas() => ZoneOverlay.Atlas();
 
     // ═══════════════════════════════ window GUI ═══════════════════════════════
 
@@ -70,7 +79,8 @@ public class ZonePlannerWindow : EditorWindow
             return;
         }
 
-        if (GUILayout.Button("Refresh terrain layout", EditorStyles.miniButton)) { _atlas = null; Atlas(); SceneView.RepaintAll(); }
+        if (GUILayout.Button("Refresh terrain layout", EditorStyles.miniButton)) { ZoneOverlay.ResetAtlas(); Atlas(); SceneView.RepaintAll(); }
+        SyncOverlay();
 
         // Types
         showTypes = EditorGUILayout.Foldout(showTypes, $"Zone types ({database.types.Count})", true);
@@ -81,14 +91,33 @@ public class ZonePlannerWindow : EditorWindow
             if (so.ApplyModifiedProperties()) SceneView.RepaintAll();
         }
 
-        // Visibility
+        // Visibility + edit switch
         using (new EditorGUILayout.HorizontalScope())
         {
             EditorGUI.BeginChangeCheck();
-            showAuthoring = GUILayout.Toggle(showAuthoring, "Authoring zones", "Button");
-            showRuntime = GUILayout.Toggle(showRuntime, "Runtime zones", "Button");
-            showLabels = GUILayout.Toggle(showLabels, "Labels", "Button");
+            ZoneOverlay.Visible = GUILayout.Toggle(ZoneOverlay.Visible, new GUIContent("Show zones",
+                "Draw zones in the Scene view, also when this window is closed (Tools/STPTME/Show Zones, Shift+Alt+Z)."), "Button");
+            using (new EditorGUI.DisabledScope(!ZoneOverlay.Visible))
+            {
+                ZoneOverlay.ShowAuthoring = GUILayout.Toggle(ZoneOverlay.ShowAuthoring, "Authoring", "Button");
+                ZoneOverlay.ShowRuntime = GUILayout.Toggle(ZoneOverlay.ShowRuntime, "Runtime", "Button");
+                ZoneOverlay.ShowLabels = GUILayout.Toggle(ZoneOverlay.ShowLabels, "Labels", "Button");
+            }
             if (EditorGUI.EndChangeCheck()) SceneView.RepaintAll();
+        }
+        {
+            var c = GUI.backgroundColor;
+            GUI.backgroundColor = EditZones ? new Color(1f, 0.75f, 0.4f) : c;
+            bool edit = GUILayout.Toggle(EditZones, EditZones
+                ? new GUIContent("Edit zones: ON  (Scene clicks go to the planner)")
+                : new GUIContent("Edit zones: OFF  (Scene clicks go to the editor, zones only shown)"), "Button", GUILayout.Height(22));
+            GUI.backgroundColor = c;
+            if (edit != EditZones)
+            {
+                EditZones = edit;
+                if (!edit) { _drawing = false; _draft.Clear(); _dragCorner = -1; }
+                SceneView.RepaintAll();
+            }
         }
 
         // Draw
@@ -97,7 +126,7 @@ public class ZonePlannerWindow : EditorWindow
         {
             if (!_drawing)
             {
-                if (GUILayout.Button("Draw new zone", GUILayout.Height(24))) { _drawing = true; _draft.Clear(); SceneView.RepaintAll(); }
+                if (GUILayout.Button("Draw new zone", GUILayout.Height(24))) { EditZones = true; ZoneOverlay.Visible = true; _drawing = true; _draft.Clear(); SceneView.RepaintAll(); }
             }
             else
             {
@@ -112,6 +141,7 @@ public class ZonePlannerWindow : EditorWindow
         EditorGUILayout.Space();
         EditorGUILayout.LabelField("Zones", EditorStyles.boldLabel);
         float R = (Atlas()?.sphereRadius ?? 7162f) + seaLevel;
+        ZoneOverlay.SeaLevel = seaLevel;
         var typeNames = new string[database.types.Count];
         for (int i = 0; i < typeNames.Length; i++) typeNames[i] = database.types[i].name;
 
@@ -225,14 +255,7 @@ public class ZonePlannerWindow : EditorWindow
 
     // ═══════════════════════════════ scene ═══════════════════════════════
 
-    private bool ToFlat(Vector3 dir, out Vector3 world)
-    {
-        world = default;
-        var atlas = Atlas();
-        if (atlas == null || !atlas.DirToFlat(dir, out int f, out Vector2 xz)) return false;
-        world = new Vector3(xz.x, atlas.SurfaceY(f, xz.x, xz.y) + 3f, xz.y);
-        return true;
-    }
+    private static bool ToFlat(Vector3 dir, out Vector3 world) => ZoneOverlay.ToFlat(dir, out world);
 
     private bool MouseToDir(Event e, out Vector3 dir, out Vector3 hitPoint)
     {
@@ -251,70 +274,16 @@ public class ZonePlannerWindow : EditorWindow
         return atlas.TryFlatToDir(hit.point, out _, out dir);
     }
 
-    /// <summary>Great-circle path between two corners, as flat polyline segments (broken where the
-    /// path jumps between faces that aren't neighbours in the flat layout).</summary>
-    private void DrawEdge(Vector3 a, Vector3 b, float width)
-    {
-        var atlas = Atlas();
-        float ang = Vector3.Angle(a, b) * Mathf.Deg2Rad;
-        float stepAng = 60f / atlas.sphereRadius;                     // ~60 m steps
-        int n = Mathf.Clamp(Mathf.CeilToInt(ang / stepAng), 1, 400);
-        Vector3 prev = default;
-        bool havePrev = false;
-        float jump = 4f * stepAng * atlas.sphereRadius * 1.6f;
-        for (int i = 0; i <= n; i++)
-        {
-            Vector3 d = Vector3.Slerp(a, b, i / (float)n);
-            if (!ToFlat(d, out Vector3 p)) { havePrev = false; continue; }
-            if (havePrev && (new Vector2(p.x - prev.x, p.z - prev.z)).magnitude < jump)
-                Handles.DrawAAPolyLine(width, prev, p);
-            prev = p; havePrev = true;
-        }
-    }
-
-    private void DrawZone(ZoneDatabase.Zone z, Color col, bool isSelected)
-    {
-        int n = z.points.Count;
-        if (n < 2) return;
-        Handles.color = col;
-        for (int i = 0; i < n; i++)
-            DrawEdge(z.points[i], z.points[(i + 1) % n], isSelected ? 5f : 3f);
-
-        if (isSelected)
-        {
-            for (int i = 0; i < n; i++)
-                if (ToFlat(z.points[i], out Vector3 p))
-                {
-                    float s = HandleUtility.GetHandleSize(p) * 0.08f;
-                    Handles.color = i == _dragCorner ? Color.yellow : Color.white;
-                    Handles.DotHandleCap(0, p, Quaternion.identity, s, EventType.Repaint);
-                }
-        }
-        if (showLabels && n >= 3 && ToFlat(ZoneDatabase.Centroid(z.points), out Vector3 c))
-        {
-            var t = database.TypeOf(z);
-            var style = new GUIStyle(EditorStyles.whiteBoldLabel) { normal = { textColor = col } };
-            Handles.Label(c, $"{z.name}\n{t?.name}{(string.IsNullOrEmpty(z.variant) ? "" : " / " + z.variant)}" +
-                             (t != null && t.usage == ZoneDatabase.ZoneUsage.Runtime ? "  [runtime]" : ""), style);
-        }
-    }
+    private static void DrawEdge(Vector3 a, Vector3 b, float width) => ZoneOverlay.DrawEdge(a, b, width);
 
     private void OnSceneGUI(SceneView view)
     {
         if (database == null || Atlas() == null) return;
         Event e = Event.current;
 
+        SyncOverlay();   // zones themselves are drawn by ZoneOverlay (also when this window is closed)
         if (e.type == EventType.Repaint)
         {
-            for (int i = 0; i < database.zones.Count; i++)
-            {
-                var z = database.zones[i];
-                if (z.hidden) continue;
-                var t = database.TypeOf(z);
-                bool runtime = t != null && t.usage == ZoneDatabase.ZoneUsage.Runtime;
-                if (runtime ? !showRuntime : !showAuthoring) continue;
-                DrawZone(z, t != null ? t.color : Color.gray, i == selected);
-            }
             if (_drawing && _draft.Count > 0)
             {
                 Handles.color = new Color(1f, 0.85f, 0.3f);
@@ -329,6 +298,8 @@ public class ZonePlannerWindow : EditorWindow
                 }
             }
         }
+
+        if (!EditZones) return;                                 // view-only: every click goes to the editor
 
         int id = GUIUtility.GetControlID(FocusType.Passive);
 
@@ -455,6 +426,136 @@ public class ZonePlannerWindow : EditorWindow
             }
         }
         return best;
+    }
+}
+
+/// <summary>
+/// Draws the planet zones in the Scene view, independent of the Zone Planner window.
+/// Toggle: Tools/STPTME/Show Zones (Shift+Alt+Z) or the "Show zones" button in the planner.
+/// Drawing only: it never takes clicks, so terrain editing works normally.
+/// </summary>
+[InitializeOnLoad]
+public static class ZoneOverlay
+{
+    private const string P = "STPTME.Zones.";
+    private const string MenuName = "Tools/STPTME/Show Zones";
+    private const string DefaultPath = "Assets/Resources/ZoneDatabase.asset";
+
+    public static bool Visible { get => EditorPrefs.GetBool(P + "visible", true); set { EditorPrefs.SetBool(P + "visible", value); Menu.SetChecked(MenuName, value); } }
+    public static bool ShowAuthoring { get => EditorPrefs.GetBool(P + "authoring", true); set => EditorPrefs.SetBool(P + "authoring", value); }
+    public static bool ShowRuntime { get => EditorPrefs.GetBool(P + "runtime", true); set => EditorPrefs.SetBool(P + "runtime", value); }
+    public static bool ShowLabels { get => EditorPrefs.GetBool(P + "labels", true); set => EditorPrefs.SetBool(P + "labels", value); }
+
+    // set by the planner window while it is open
+    public static bool WindowOpen;
+    public static int Selected = -1;
+    public static int DragCorner = -1;
+    public static float SeaLevel = 1000f;
+
+    private static ZoneDatabase _db;
+    public static ZoneDatabase Database
+    {
+        get { if (_db == null) _db = AssetDatabase.LoadAssetAtPath<ZoneDatabase>(DefaultPath); return _db; }
+        set { if (value != null) _db = value; }
+    }
+
+    private static CubeSphereAtlas _atlas;
+    public static CubeSphereAtlas Atlas()
+    {
+        if (_atlas == null)
+        {
+            var a = Object.FindFirstObjectByType<CubeSphereAuthoring>();
+            _atlas = a != null ? a.GetAtlas(true) : null;
+        }
+        return _atlas;
+    }
+    public static void ResetAtlas() => _atlas = null;
+
+    static ZoneOverlay()
+    {
+        SceneView.duringSceneGui += OnSceneGUI;
+        EditorApplication.delayCall += () => Menu.SetChecked(MenuName, Visible);
+        UnityEditor.SceneManagement.EditorSceneManager.sceneOpened += (s, m) => ResetAtlas();
+    }
+
+    [MenuItem(MenuName + " #&z", false, 200)]
+    private static void ToggleMenu() { Visible = !Visible; SceneView.RepaintAll(); }
+
+    [MenuItem(MenuName + " #&z", true)]
+    private static bool ToggleMenuValidate() { Menu.SetChecked(MenuName, Visible); return true; }
+
+    private static void OnSceneGUI(SceneView view)
+    {
+        if (Event.current.type != EventType.Repaint || !Visible) return;
+        var db = Database;
+        if (db == null || Atlas() == null) return;
+        for (int i = 0; i < db.zones.Count; i++)
+        {
+            var z = db.zones[i];
+            if (z.hidden) continue;
+            var t = db.TypeOf(z);
+            bool runtime = t != null && t.usage == ZoneDatabase.ZoneUsage.Runtime;
+            if (runtime ? !ShowRuntime : !ShowAuthoring) continue;
+            DrawZone(db, z, t != null ? t.color : Color.gray, WindowOpen && i == Selected);
+        }
+    }
+
+    public static bool ToFlat(Vector3 dir, out Vector3 world)
+    {
+        world = default;
+        var atlas = Atlas();
+        if (atlas == null || !atlas.DirToFlat(dir, out int f, out Vector2 xz)) return false;
+        world = new Vector3(xz.x, atlas.SurfaceY(f, xz.x, xz.y) + 3f, xz.y);
+        return true;
+    }
+
+    /// <summary>Great-circle path between two corners, as flat polyline segments (broken where the
+    /// path jumps between faces that aren't neighbours in the flat layout).</summary>
+    public static void DrawEdge(Vector3 a, Vector3 b, float width)
+    {
+        var atlas = Atlas();
+        if (atlas == null) return;
+        float ang = Vector3.Angle(a, b) * Mathf.Deg2Rad;
+        float stepAng = 60f / atlas.sphereRadius;                     // ~60 m steps
+        int n = Mathf.Clamp(Mathf.CeilToInt(ang / stepAng), 1, 400);
+        Vector3 prev = default;
+        bool havePrev = false;
+        float jump = 4f * stepAng * atlas.sphereRadius * 1.6f;
+        for (int i = 0; i <= n; i++)
+        {
+            Vector3 d = Vector3.Slerp(a, b, i / (float)n);
+            if (!ToFlat(d, out Vector3 p)) { havePrev = false; continue; }
+            if (havePrev && (new Vector2(p.x - prev.x, p.z - prev.z)).magnitude < jump)
+                Handles.DrawAAPolyLine(width, prev, p);
+            prev = p; havePrev = true;
+        }
+    }
+
+    private static void DrawZone(ZoneDatabase db, ZoneDatabase.Zone z, Color col, bool isSelected)
+    {
+        int n = z.points.Count;
+        if (n < 2) return;
+        Handles.color = col;
+        for (int i = 0; i < n; i++)
+            DrawEdge(z.points[i], z.points[(i + 1) % n], isSelected ? 5f : 3f);
+
+        if (isSelected)
+        {
+            for (int i = 0; i < n; i++)
+                if (ToFlat(z.points[i], out Vector3 p))
+                {
+                    float s = HandleUtility.GetHandleSize(p) * 0.08f;
+                    Handles.color = i == DragCorner ? Color.yellow : Color.white;
+                    Handles.DotHandleCap(0, p, Quaternion.identity, s, EventType.Repaint);
+                }
+        }
+        if (ShowLabels && n >= 3 && ToFlat(ZoneDatabase.Centroid(z.points), out Vector3 c))
+        {
+            var t = db.TypeOf(z);
+            var style = new GUIStyle(EditorStyles.whiteBoldLabel) { normal = { textColor = col } };
+            Handles.Label(c, $"{z.name}\n{t?.name}{(string.IsNullOrEmpty(z.variant) ? "" : " / " + z.variant)}" +
+                             (t != null && t.usage == ZoneDatabase.ZoneUsage.Runtime ? "  [runtime]" : ""), style);
+        }
     }
 }
 #endif
