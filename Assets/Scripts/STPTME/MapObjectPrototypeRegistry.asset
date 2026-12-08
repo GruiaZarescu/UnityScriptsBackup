@@ -3117,6 +3117,4694 @@ MonoBehaviour:
     autoMaxWidth: 12
     fadePastMaxWidth: 1
     slopeAlign: 0
+  - name: Tree_Willow_01
+    unityTerrainPrototypeIndex: 31
+    lodMeshes:
+    - {fileID: -4738509388509912735, guid: f62682a42a897364d852b09eab2e93bb, type: 3}
+    - {fileID: -5992631722281459293, guid: f62682a42a897364d852b09eab2e93bb, type: 3}
+    - {fileID: 5714313742625784137, guid: f62682a42a897364d852b09eab2e93bb, type: 3}
+    - {fileID: -3637114762199571862, guid: f62682a42a897364d852b09eab2e93bb, type: 3}
+    - {fileID: -5564523474981106686, guid: f62682a42a897364d852b09eab2e93bb, type: 3}
+    - {fileID: 2406263477334636309, guid: f62682a42a897364d852b09eab2e93bb, type: 3}
+    - {fileID: 5684434223335386518, guid: f62682a42a897364d852b09eab2e93bb, type: 3}
+    billboardStartLOD: -1
+    submeshMaterialsPerLOD:
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    heightOffset: 0
+    lod1PlusHeightOffset: 0
+    shouldInstance: 1
+    instanceAlways: 0
+    hasConnectors: 0
+    connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
+    connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
+    conflictCategory: 3
+    sizeVariability:
+      enabled: 0
+      mode: 1
+      minUniformScale: 0.7
+      maxUniformScale: 1.3
+      minHeightScale: 1.4
+      maxHeightScale: 0.8
+      minWidthScale: 0.9
+      maxWidthScale: 1.1
+      distributionSteepness: 2
+    impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
+    sourcePrefab: {fileID: 1136961033947886253, guid: f2edf143e3e2a0c479ed43d421bf2a59, type: 3}
+    canopyOverlayEnabled: 0
+    canopyPaletteIndex: 0
+    canopyMaskByLOD: []
+    useDistanceLOD: 0
+    chunkRingsPerLOD: 00000000030000000400000005000000060000000700000009000000
+    lodDistancesVariable:
+    - 7.5
+    lodKeepFractions:
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    lodWidthMultipliers:
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    lodBandSettings: []
+    lodInstanceCapacityOverride: 01000000350000006d0000004a000000760000007600000076000000
+    autoThinning: 1
+    autoStartDistance: 0
+    autoFalloff: 1
+    autoMaxWidth: 1.25
+    fadePastMaxWidth: 0
+    slopeAlign: 0
+  - name: Tree_Apple_01
+    unityTerrainPrototypeIndex: 32
+    lodMeshes:
+    - {fileID: 1934406829524451226, guid: c91bd2ac082b44e4d8d7679c8982201b, type: 3}
+    - {fileID: 5639921685892965772, guid: c91bd2ac082b44e4d8d7679c8982201b, type: 3}
+    - {fileID: 5355715304799689202, guid: c91bd2ac082b44e4d8d7679c8982201b, type: 3}
+    - {fileID: 5476561867405040712, guid: c91bd2ac082b44e4d8d7679c8982201b, type: 3}
+    - {fileID: -5190882143452985603, guid: c91bd2ac082b44e4d8d7679c8982201b, type: 3}
+    - {fileID: 6003902246760779091, guid: c91bd2ac082b44e4d8d7679c8982201b, type: 3}
+    - {fileID: -3352690683543122060, guid: c91bd2ac082b44e4d8d7679c8982201b, type: 3}
+    billboardStartLOD: -1
+    submeshMaterialsPerLOD:
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    heightOffset: 0
+    lod1PlusHeightOffset: 0
+    shouldInstance: 1
+    instanceAlways: 0
+    hasConnectors: 0
+    connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
+    connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
+    conflictCategory: 3
+    sizeVariability:
+      enabled: 0
+      mode: 1
+      minUniformScale: 0.7
+      maxUniformScale: 1.3
+      minHeightScale: 1.4
+      maxHeightScale: 0.8
+      minWidthScale: 0.9
+      maxWidthScale: 1.1
+      distributionSteepness: 2
+    impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
+    sourcePrefab: {fileID: 6953800257973565336, guid: e6790e633ceed7d4583483ac08e0561c, type: 3}
+    canopyOverlayEnabled: 0
+    canopyPaletteIndex: 0
+    canopyMaskByLOD: []
+    useDistanceLOD: 0
+    chunkRingsPerLOD: 00000000030000000400000005000000060000000700000009000000
+    lodDistancesVariable:
+    - 7.5
+    lodKeepFractions:
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    lodWidthMultipliers:
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    lodBandSettings: []
+    lodInstanceCapacityOverride: 01000000350000006d0000004a000000760000007600000076000000
+    autoThinning: 1
+    autoStartDistance: 0
+    autoFalloff: 1
+    autoMaxWidth: 1.25
+    fadePastMaxWidth: 0
+    slopeAlign: 0
+  - name: Tree_Apple_02
+    unityTerrainPrototypeIndex: 33
+    lodMeshes:
+    - {fileID: 8252118379649854632, guid: 2bb5b5311fe29c04790fd3e929bba7d6, type: 3}
+    - {fileID: 3588637369810439558, guid: 2bb5b5311fe29c04790fd3e929bba7d6, type: 3}
+    - {fileID: 7084772362064161972, guid: 2bb5b5311fe29c04790fd3e929bba7d6, type: 3}
+    - {fileID: 6696150638189234006, guid: 2bb5b5311fe29c04790fd3e929bba7d6, type: 3}
+    - {fileID: 7220766920527432817, guid: 2bb5b5311fe29c04790fd3e929bba7d6, type: 3}
+    - {fileID: -8227712163500627836, guid: 2bb5b5311fe29c04790fd3e929bba7d6, type: 3}
+    - {fileID: 5637065067889369886, guid: 2bb5b5311fe29c04790fd3e929bba7d6, type: 3}
+    billboardStartLOD: -1
+    submeshMaterialsPerLOD:
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    heightOffset: 0
+    lod1PlusHeightOffset: 0
+    shouldInstance: 1
+    instanceAlways: 0
+    hasConnectors: 0
+    connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
+    connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
+    conflictCategory: 3
+    sizeVariability:
+      enabled: 0
+      mode: 1
+      minUniformScale: 0.7
+      maxUniformScale: 1.3
+      minHeightScale: 1.4
+      maxHeightScale: 0.8
+      minWidthScale: 0.9
+      maxWidthScale: 1.1
+      distributionSteepness: 2
+    impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
+    sourcePrefab: {fileID: 6953800257973565336, guid: e6790e633ceed7d4583483ac08e0561c, type: 3}
+    canopyOverlayEnabled: 0
+    canopyPaletteIndex: 0
+    canopyMaskByLOD: []
+    useDistanceLOD: 0
+    chunkRingsPerLOD: 00000000030000000400000005000000060000000700000009000000
+    lodDistancesVariable:
+    - 7.5
+    lodKeepFractions:
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    lodWidthMultipliers:
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    lodBandSettings: []
+    lodInstanceCapacityOverride: 01000000350000006d0000004a000000760000007600000076000000
+    autoThinning: 1
+    autoStartDistance: 0
+    autoFalloff: 1
+    autoMaxWidth: 1.25
+    fadePastMaxWidth: 0
+    slopeAlign: 0
+  - name: Tree_CherryBlossom_01
+    unityTerrainPrototypeIndex: 34
+    lodMeshes:
+    - {fileID: -513711065201800207, guid: 971a0d4292596634b9f573ab561f9d99, type: 3}
+    - {fileID: -3139911601913406834, guid: 971a0d4292596634b9f573ab561f9d99, type: 3}
+    - {fileID: -8213914681805940169, guid: 971a0d4292596634b9f573ab561f9d99, type: 3}
+    - {fileID: 1831866781807914861, guid: 971a0d4292596634b9f573ab561f9d99, type: 3}
+    - {fileID: -3309780223376230239, guid: 971a0d4292596634b9f573ab561f9d99, type: 3}
+    - {fileID: -3954940966490348571, guid: 971a0d4292596634b9f573ab561f9d99, type: 3}
+    - {fileID: 4855375112511375905, guid: 971a0d4292596634b9f573ab561f9d99, type: 3}
+    billboardStartLOD: -1
+    submeshMaterialsPerLOD:
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    heightOffset: 0
+    lod1PlusHeightOffset: 0
+    shouldInstance: 1
+    instanceAlways: 0
+    hasConnectors: 0
+    connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
+    connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
+    conflictCategory: 3
+    sizeVariability:
+      enabled: 0
+      mode: 1
+      minUniformScale: 0.7
+      maxUniformScale: 1.3
+      minHeightScale: 1.4
+      maxHeightScale: 0.8
+      minWidthScale: 0.9
+      maxWidthScale: 1.1
+      distributionSteepness: 2
+    impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
+    sourcePrefab: {fileID: 8886630451614271806, guid: 6822708b9b27d994da5a2a1a036347b6, type: 3}
+    canopyOverlayEnabled: 0
+    canopyPaletteIndex: 0
+    canopyMaskByLOD: []
+    useDistanceLOD: 0
+    chunkRingsPerLOD: 00000000030000000400000005000000060000000700000009000000
+    lodDistancesVariable:
+    - 7.5
+    lodKeepFractions:
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    lodWidthMultipliers:
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    lodBandSettings: []
+    lodInstanceCapacityOverride: 01000000350000006d0000004a000000760000007600000076000000
+    autoThinning: 1
+    autoStartDistance: 0
+    autoFalloff: 1
+    autoMaxWidth: 1.25
+    fadePastMaxWidth: 0
+    slopeAlign: 0
+  - name: Tree_CherryBlossom_02
+    unityTerrainPrototypeIndex: 35
+    lodMeshes:
+    - {fileID: 5888670881392179237, guid: a39807d2a26721242b4692303b6cb46e, type: 3}
+    - {fileID: 8811614086710811596, guid: a39807d2a26721242b4692303b6cb46e, type: 3}
+    - {fileID: 1941159672159558515, guid: a39807d2a26721242b4692303b6cb46e, type: 3}
+    - {fileID: 3597245968647119283, guid: a39807d2a26721242b4692303b6cb46e, type: 3}
+    - {fileID: 2641101344727273201, guid: a39807d2a26721242b4692303b6cb46e, type: 3}
+    - {fileID: -6995271391548933658, guid: a39807d2a26721242b4692303b6cb46e, type: 3}
+    - {fileID: -12427106229994360, guid: a39807d2a26721242b4692303b6cb46e, type: 3}
+    billboardStartLOD: -1
+    submeshMaterialsPerLOD:
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    heightOffset: 0
+    lod1PlusHeightOffset: 0
+    shouldInstance: 1
+    instanceAlways: 0
+    hasConnectors: 0
+    connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
+    connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
+    conflictCategory: 3
+    sizeVariability:
+      enabled: 0
+      mode: 1
+      minUniformScale: 0.7
+      maxUniformScale: 1.3
+      minHeightScale: 1.4
+      maxHeightScale: 0.8
+      minWidthScale: 0.9
+      maxWidthScale: 1.1
+      distributionSteepness: 2
+    impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
+    sourcePrefab: {fileID: 4474304564697116906, guid: 8cfb6de5dbf777b46a472327f29ab07a, type: 3}
+    canopyOverlayEnabled: 0
+    canopyPaletteIndex: 0
+    canopyMaskByLOD: []
+    useDistanceLOD: 0
+    chunkRingsPerLOD: 00000000030000000400000005000000060000000700000009000000
+    lodDistancesVariable:
+    - 7.5
+    lodKeepFractions:
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    lodWidthMultipliers:
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    lodBandSettings: []
+    lodInstanceCapacityOverride: 01000000350000006d0000004a000000760000007600000076000000
+    autoThinning: 1
+    autoStartDistance: 0
+    autoFalloff: 1
+    autoMaxWidth: 1.25
+    fadePastMaxWidth: 0
+    slopeAlign: 0
+  - name: Tree_CherryBlossom_03
+    unityTerrainPrototypeIndex: 36
+    lodMeshes:
+    - {fileID: -4679827330636488888, guid: 908f23f4c53d372429d967781cbb03ae, type: 3}
+    - {fileID: 8598108668074108886, guid: 908f23f4c53d372429d967781cbb03ae, type: 3}
+    - {fileID: -4015061945549773195, guid: 908f23f4c53d372429d967781cbb03ae, type: 3}
+    - {fileID: 5526109768097985039, guid: 908f23f4c53d372429d967781cbb03ae, type: 3}
+    - {fileID: 8031137592570221889, guid: 908f23f4c53d372429d967781cbb03ae, type: 3}
+    - {fileID: 7245727051328680862, guid: 908f23f4c53d372429d967781cbb03ae, type: 3}
+    - {fileID: 6519617400032720674, guid: 908f23f4c53d372429d967781cbb03ae, type: 3}
+    billboardStartLOD: -1
+    submeshMaterialsPerLOD:
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    heightOffset: 0
+    lod1PlusHeightOffset: 0
+    shouldInstance: 1
+    instanceAlways: 0
+    hasConnectors: 0
+    connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
+    connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
+    conflictCategory: 3
+    sizeVariability:
+      enabled: 0
+      mode: 1
+      minUniformScale: 0.7
+      maxUniformScale: 1.3
+      minHeightScale: 1.4
+      maxHeightScale: 0.8
+      minWidthScale: 0.9
+      maxWidthScale: 1.1
+      distributionSteepness: 2
+    impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
+    sourcePrefab: {fileID: 7512073585225169499, guid: b5faed5e199b29e4287aa7fa599c243d, type: 3}
+    canopyOverlayEnabled: 0
+    canopyPaletteIndex: 0
+    canopyMaskByLOD: []
+    useDistanceLOD: 0
+    chunkRingsPerLOD: 00000000030000000400000005000000060000000700000009000000
+    lodDistancesVariable:
+    - 7.5
+    lodKeepFractions:
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    lodWidthMultipliers:
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    lodBandSettings: []
+    lodInstanceCapacityOverride: 01000000350000006d0000004a000000760000007600000076000000
+    autoThinning: 1
+    autoStartDistance: 0
+    autoFalloff: 1
+    autoMaxWidth: 1.25
+    fadePastMaxWidth: 0
+    slopeAlign: 0
+  - name: Tree_BlueSpruce_01
+    unityTerrainPrototypeIndex: 37
+    lodMeshes:
+    - {fileID: -3903586354628398418, guid: 701c831726f54ed45b4556d70cac34a7, type: 3}
+    - {fileID: -5877141835835493442, guid: 701c831726f54ed45b4556d70cac34a7, type: 3}
+    - {fileID: 3233323019513858851, guid: 701c831726f54ed45b4556d70cac34a7, type: 3}
+    - {fileID: 1777903818641699102, guid: 701c831726f54ed45b4556d70cac34a7, type: 3}
+    - {fileID: 3400943692883968020, guid: 701c831726f54ed45b4556d70cac34a7, type: 3}
+    - {fileID: 4521289307456117032, guid: 701c831726f54ed45b4556d70cac34a7, type: 3}
+    billboardStartLOD: -1
+    submeshMaterialsPerLOD:
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    heightOffset: 0
+    lod1PlusHeightOffset: 0
+    shouldInstance: 1
+    instanceAlways: 0
+    hasConnectors: 0
+    connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
+    connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
+    conflictCategory: 3
+    sizeVariability:
+      enabled: 0
+      mode: 1
+      minUniformScale: 0.7
+      maxUniformScale: 1.3
+      minHeightScale: 1.4
+      maxHeightScale: 0.8
+      minWidthScale: 0.9
+      maxWidthScale: 1.1
+      distributionSteepness: 2
+    impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
+    sourcePrefab: {fileID: 4416198290090010274, guid: 1e482047c28fc7143902a4d0f4c82d37, type: 3}
+    canopyOverlayEnabled: 0
+    canopyPaletteIndex: 0
+    canopyMaskByLOD: []
+    useDistanceLOD: 0
+    chunkRingsPerLOD: 000000000300000004000000050000000600000007000000
+    lodDistancesVariable:
+    - 7.5
+    lodKeepFractions:
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    lodWidthMultipliers:
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    lodBandSettings: []
+    lodInstanceCapacityOverride: 01000000350000006d0000004a0000007600000076000000
+    autoThinning: 1
+    autoStartDistance: 0
+    autoFalloff: 1
+    autoMaxWidth: 1.25
+    fadePastMaxWidth: 0
+    slopeAlign: 0
+  - name: Tree_Cypress_01
+    unityTerrainPrototypeIndex: 38
+    lodMeshes:
+    - {fileID: -126565822456624162, guid: 9bec58ea9c5e981448ea5baa054b33ac, type: 3}
+    - {fileID: -2635439356923293086, guid: 9bec58ea9c5e981448ea5baa054b33ac, type: 3}
+    - {fileID: -2719584463800647617, guid: 9bec58ea9c5e981448ea5baa054b33ac, type: 3}
+    - {fileID: -618917606613882802, guid: 9bec58ea9c5e981448ea5baa054b33ac, type: 3}
+    - {fileID: 2492216406053170093, guid: 9bec58ea9c5e981448ea5baa054b33ac, type: 3}
+    - {fileID: -775760064547088648, guid: 9bec58ea9c5e981448ea5baa054b33ac, type: 3}
+    - {fileID: -8406916012187829822, guid: 9bec58ea9c5e981448ea5baa054b33ac, type: 3}
+    billboardStartLOD: -1
+    submeshMaterialsPerLOD:
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    heightOffset: 0
+    lod1PlusHeightOffset: 0
+    shouldInstance: 1
+    instanceAlways: 0
+    hasConnectors: 0
+    connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
+    connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
+    conflictCategory: 3
+    sizeVariability:
+      enabled: 0
+      mode: 1
+      minUniformScale: 0.7
+      maxUniformScale: 1.3
+      minHeightScale: 1.4
+      maxHeightScale: 0.8
+      minWidthScale: 0.9
+      maxWidthScale: 1.1
+      distributionSteepness: 2
+    impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
+    sourcePrefab: {fileID: 2794732408933578342, guid: b6d1677ecd56b7a448bf7e1785312568, type: 3}
+    canopyOverlayEnabled: 0
+    canopyPaletteIndex: 0
+    canopyMaskByLOD: []
+    useDistanceLOD: 0
+    chunkRingsPerLOD: 00000000030000000400000005000000060000000700000009000000
+    lodDistancesVariable:
+    - 7.5
+    lodKeepFractions:
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    lodWidthMultipliers:
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    lodBandSettings: []
+    lodInstanceCapacityOverride: 01000000350000006d0000004a000000760000007600000076000000
+    autoThinning: 1
+    autoStartDistance: 0
+    autoFalloff: 1
+    autoMaxWidth: 1.25
+    fadePastMaxWidth: 0
+    slopeAlign: 0
+  - name: Tree_Juniper_01
+    unityTerrainPrototypeIndex: 39
+    lodMeshes:
+    - {fileID: 8182157545892691310, guid: e3cc5fca1155c244ebafaf5a4cae600d, type: 3}
+    - {fileID: 8722956326435203452, guid: e3cc5fca1155c244ebafaf5a4cae600d, type: 3}
+    - {fileID: -7994900573036529491, guid: e3cc5fca1155c244ebafaf5a4cae600d, type: 3}
+    - {fileID: 7388000522282916370, guid: e3cc5fca1155c244ebafaf5a4cae600d, type: 3}
+    - {fileID: -8922014738394359118, guid: e3cc5fca1155c244ebafaf5a4cae600d, type: 3}
+    - {fileID: -3235229832326491684, guid: e3cc5fca1155c244ebafaf5a4cae600d, type: 3}
+    - {fileID: -1873969444562430702, guid: e3cc5fca1155c244ebafaf5a4cae600d, type: 3}
+    billboardStartLOD: -1
+    submeshMaterialsPerLOD:
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    heightOffset: 0
+    lod1PlusHeightOffset: 0
+    shouldInstance: 1
+    instanceAlways: 0
+    hasConnectors: 0
+    connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
+    connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
+    conflictCategory: 3
+    sizeVariability:
+      enabled: 0
+      mode: 1
+      minUniformScale: 0.7
+      maxUniformScale: 1.3
+      minHeightScale: 1.4
+      maxHeightScale: 0.8
+      minWidthScale: 0.9
+      maxWidthScale: 1.1
+      distributionSteepness: 2
+    impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
+    sourcePrefab: {fileID: 7122128274894691175, guid: 57f1a7aab4a2eef4fa3e859338b8b20b, type: 3}
+    canopyOverlayEnabled: 0
+    canopyPaletteIndex: 0
+    canopyMaskByLOD: []
+    useDistanceLOD: 0
+    chunkRingsPerLOD: 00000000030000000400000005000000060000000700000009000000
+    lodDistancesVariable:
+    - 7.5
+    lodKeepFractions:
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    lodWidthMultipliers:
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    lodBandSettings: []
+    lodInstanceCapacityOverride: 01000000350000006d0000004a000000760000007600000076000000
+    autoThinning: 1
+    autoStartDistance: 0
+    autoFalloff: 1
+    autoMaxWidth: 1.25
+    fadePastMaxWidth: 0
+    slopeAlign: 0
+  - name: Tree_PaperBirch_01
+    unityTerrainPrototypeIndex: 40
+    lodMeshes:
+    - {fileID: -6148621329992542770, guid: b30957b0aacd6a44d84b7b399b119168, type: 3}
+    - {fileID: -3996888880935855221, guid: b30957b0aacd6a44d84b7b399b119168, type: 3}
+    - {fileID: -6402597421817496832, guid: b30957b0aacd6a44d84b7b399b119168, type: 3}
+    - {fileID: 4330460148811666194, guid: b30957b0aacd6a44d84b7b399b119168, type: 3}
+    - {fileID: 2816511923889168229, guid: b30957b0aacd6a44d84b7b399b119168, type: 3}
+    - {fileID: 116738146668156777, guid: b30957b0aacd6a44d84b7b399b119168, type: 3}
+    - {fileID: 5351538665629409538, guid: b30957b0aacd6a44d84b7b399b119168, type: 3}
+    billboardStartLOD: -1
+    submeshMaterialsPerLOD:
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    heightOffset: 0
+    lod1PlusHeightOffset: 0
+    shouldInstance: 1
+    instanceAlways: 0
+    hasConnectors: 0
+    connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
+    connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
+    conflictCategory: 3
+    sizeVariability:
+      enabled: 0
+      mode: 1
+      minUniformScale: 0.7
+      maxUniformScale: 1.3
+      minHeightScale: 1.4
+      maxHeightScale: 0.8
+      minWidthScale: 0.9
+      maxWidthScale: 1.1
+      distributionSteepness: 2
+    impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
+    sourcePrefab: {fileID: 7769145182951058000, guid: 4890ac941a6a5af48b0a26352aac1c65, type: 3}
+    canopyOverlayEnabled: 0
+    canopyPaletteIndex: 0
+    canopyMaskByLOD: []
+    useDistanceLOD: 0
+    chunkRingsPerLOD: 00000000030000000400000005000000060000000700000009000000
+    lodDistancesVariable:
+    - 7.5
+    lodKeepFractions:
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    lodWidthMultipliers:
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    lodBandSettings: []
+    lodInstanceCapacityOverride: 01000000350000006d0000004a000000760000007600000076000000
+    autoThinning: 1
+    autoStartDistance: 0
+    autoFalloff: 1
+    autoMaxWidth: 1.25
+    fadePastMaxWidth: 0
+    slopeAlign: 0
+  - name: Tree_SilverBirch_01
+    unityTerrainPrototypeIndex: 41
+    lodMeshes:
+    - {fileID: -561348981696304890, guid: c4f8809014772e84b9fd7f2de3761b67, type: 3}
+    - {fileID: 3305748852817889940, guid: c4f8809014772e84b9fd7f2de3761b67, type: 3}
+    - {fileID: -3120829846861638185, guid: c4f8809014772e84b9fd7f2de3761b67, type: 3}
+    - {fileID: 2116926243288290926, guid: c4f8809014772e84b9fd7f2de3761b67, type: 3}
+    - {fileID: 1699394364998134218, guid: c4f8809014772e84b9fd7f2de3761b67, type: 3}
+    - {fileID: -5604697609466707487, guid: c4f8809014772e84b9fd7f2de3761b67, type: 3}
+    - {fileID: 1041649827569010128, guid: c4f8809014772e84b9fd7f2de3761b67, type: 3}
+    billboardStartLOD: -1
+    submeshMaterialsPerLOD:
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    heightOffset: 0
+    lod1PlusHeightOffset: 0
+    shouldInstance: 1
+    instanceAlways: 0
+    hasConnectors: 0
+    connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
+    connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
+    conflictCategory: 3
+    sizeVariability:
+      enabled: 0
+      mode: 1
+      minUniformScale: 0.7
+      maxUniformScale: 1.3
+      minHeightScale: 1.4
+      maxHeightScale: 0.8
+      minWidthScale: 0.9
+      maxWidthScale: 1.1
+      distributionSteepness: 2
+    impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
+    sourcePrefab: {fileID: 5726602854708378226, guid: 81b656977ab622345ad94bcef8544b62, type: 3}
+    canopyOverlayEnabled: 0
+    canopyPaletteIndex: 0
+    canopyMaskByLOD: []
+    useDistanceLOD: 0
+    chunkRingsPerLOD: 00000000030000000400000005000000060000000700000009000000
+    lodDistancesVariable:
+    - 7.5
+    lodKeepFractions:
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    lodWidthMultipliers:
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    lodBandSettings: []
+    lodInstanceCapacityOverride: 01000000350000006d0000004a000000760000007600000076000000
+    autoThinning: 1
+    autoStartDistance: 0
+    autoFalloff: 1
+    autoMaxWidth: 1.25
+    fadePastMaxWidth: 0
+    slopeAlign: 0
+  - name: Tree_SilverBirch_02
+    unityTerrainPrototypeIndex: 42
+    lodMeshes:
+    - {fileID: -969116163629653241, guid: d42a74af44eea224da4676f1aa242ffb, type: 3}
+    - {fileID: 7653438870503644257, guid: d42a74af44eea224da4676f1aa242ffb, type: 3}
+    - {fileID: 4985933705206484743, guid: d42a74af44eea224da4676f1aa242ffb, type: 3}
+    - {fileID: 5887464483822409583, guid: d42a74af44eea224da4676f1aa242ffb, type: 3}
+    - {fileID: -1021632780692597598, guid: d42a74af44eea224da4676f1aa242ffb, type: 3}
+    - {fileID: 6944048427216583022, guid: d42a74af44eea224da4676f1aa242ffb, type: 3}
+    - {fileID: 4079271400682965334, guid: d42a74af44eea224da4676f1aa242ffb, type: 3}
+    billboardStartLOD: -1
+    submeshMaterialsPerLOD:
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    heightOffset: 0
+    lod1PlusHeightOffset: 0
+    shouldInstance: 1
+    instanceAlways: 0
+    hasConnectors: 0
+    connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
+    connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
+    conflictCategory: 3
+    sizeVariability:
+      enabled: 0
+      mode: 1
+      minUniformScale: 0.7
+      maxUniformScale: 1.3
+      minHeightScale: 1.4
+      maxHeightScale: 0.8
+      minWidthScale: 0.9
+      maxWidthScale: 1.1
+      distributionSteepness: 2
+    impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
+    sourcePrefab: {fileID: 3624698532262907703, guid: d749e20b39eb9544f8c4cbdcde4ae37a, type: 3}
+    canopyOverlayEnabled: 0
+    canopyPaletteIndex: 0
+    canopyMaskByLOD: []
+    useDistanceLOD: 0
+    chunkRingsPerLOD: 00000000030000000400000005000000060000000700000009000000
+    lodDistancesVariable:
+    - 7.5
+    lodKeepFractions:
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    lodWidthMultipliers:
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    lodBandSettings: []
+    lodInstanceCapacityOverride: 01000000350000006d0000004a000000760000007600000076000000
+    autoThinning: 1
+    autoStartDistance: 0
+    autoFalloff: 1
+    autoMaxWidth: 1.25
+    fadePastMaxWidth: 0
+    slopeAlign: 0
+  - name: Tree_Hollow_01
+    unityTerrainPrototypeIndex: 43
+    lodMeshes:
+    - {fileID: 5510109701735344445, guid: 17cbb2674024d7349bcf259ff21b4b3c, type: 3}
+    - {fileID: -317010843752741140, guid: 17cbb2674024d7349bcf259ff21b4b3c, type: 3}
+    - {fileID: -5614600176785794648, guid: 17cbb2674024d7349bcf259ff21b4b3c, type: 3}
+    - {fileID: 6238351030656471652, guid: 17cbb2674024d7349bcf259ff21b4b3c, type: 3}
+    - {fileID: -6314509393580904765, guid: 17cbb2674024d7349bcf259ff21b4b3c, type: 3}
+    - {fileID: 7734404044002397677, guid: 17cbb2674024d7349bcf259ff21b4b3c, type: 3}
+    - {fileID: -3945770550838333189, guid: 17cbb2674024d7349bcf259ff21b4b3c, type: 3}
+    billboardStartLOD: -1
+    submeshMaterialsPerLOD:
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    heightOffset: 0
+    lod1PlusHeightOffset: 0
+    shouldInstance: 1
+    instanceAlways: 0
+    hasConnectors: 0
+    connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
+    connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
+    conflictCategory: 3
+    sizeVariability:
+      enabled: 0
+      mode: 1
+      minUniformScale: 0.7
+      maxUniformScale: 1.3
+      minHeightScale: 1.4
+      maxHeightScale: 0.8
+      minWidthScale: 0.9
+      maxWidthScale: 1.1
+      distributionSteepness: 2
+    impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
+    sourcePrefab: {fileID: 6624909528222809826, guid: fa595dec6f79663458cf2a6b7c9c6337, type: 3}
+    canopyOverlayEnabled: 0
+    canopyPaletteIndex: 0
+    canopyMaskByLOD: []
+    useDistanceLOD: 0
+    chunkRingsPerLOD: 00000000030000000400000005000000060000000700000009000000
+    lodDistancesVariable:
+    - 7.5
+    lodKeepFractions:
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    lodWidthMultipliers:
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    lodBandSettings: []
+    lodInstanceCapacityOverride: 01000000350000006d0000004a000000760000007600000076000000
+    autoThinning: 1
+    autoStartDistance: 0
+    autoFalloff: 1
+    autoMaxWidth: 1.25
+    fadePastMaxWidth: 0
+    slopeAlign: 0
+  - name: Tree_Lemon_01
+    unityTerrainPrototypeIndex: 44
+    lodMeshes:
+    - {fileID: -4689636848752913251, guid: 919b3957943a7e24c88f2fd5e64958a8, type: 3}
+    - {fileID: -3254227079506018884, guid: 919b3957943a7e24c88f2fd5e64958a8, type: 3}
+    - {fileID: -6810863842538656630, guid: 919b3957943a7e24c88f2fd5e64958a8, type: 3}
+    - {fileID: -7519626364690391682, guid: 919b3957943a7e24c88f2fd5e64958a8, type: 3}
+    - {fileID: -189272634942668894, guid: 919b3957943a7e24c88f2fd5e64958a8, type: 3}
+    - {fileID: -6463691914919154833, guid: 919b3957943a7e24c88f2fd5e64958a8, type: 3}
+    - {fileID: -2550615441597283000, guid: 919b3957943a7e24c88f2fd5e64958a8, type: 3}
+    billboardStartLOD: -1
+    submeshMaterialsPerLOD:
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    heightOffset: 0
+    lod1PlusHeightOffset: 0
+    shouldInstance: 1
+    instanceAlways: 0
+    hasConnectors: 0
+    connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
+    connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
+    conflictCategory: 3
+    sizeVariability:
+      enabled: 0
+      mode: 1
+      minUniformScale: 0.7
+      maxUniformScale: 1.3
+      minHeightScale: 1.4
+      maxHeightScale: 0.8
+      minWidthScale: 0.9
+      maxWidthScale: 1.1
+      distributionSteepness: 2
+    impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
+    sourcePrefab: {fileID: 1861094574675786006, guid: 7ff192fc8c127fc4bb5fd7f00276ba6c, type: 3}
+    canopyOverlayEnabled: 0
+    canopyPaletteIndex: 0
+    canopyMaskByLOD: []
+    useDistanceLOD: 0
+    chunkRingsPerLOD: 00000000030000000400000005000000060000000700000009000000
+    lodDistancesVariable:
+    - 7.5
+    lodKeepFractions:
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    lodWidthMultipliers:
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    lodBandSettings: []
+    lodInstanceCapacityOverride: 01000000350000006d0000004a000000760000007600000076000000
+    autoThinning: 1
+    autoStartDistance: 0
+    autoFalloff: 1
+    autoMaxWidth: 1.25
+    fadePastMaxWidth: 0
+    slopeAlign: 0
+  - name: Tree_Orange_01
+    unityTerrainPrototypeIndex: 45
+    lodMeshes:
+    - {fileID: -3200964373045465306, guid: caa07f72db0d4484baf69980f448ae61, type: 3}
+    - {fileID: 6968188727284897655, guid: caa07f72db0d4484baf69980f448ae61, type: 3}
+    - {fileID: -3386863447975498955, guid: caa07f72db0d4484baf69980f448ae61, type: 3}
+    - {fileID: -1628600687895943649, guid: caa07f72db0d4484baf69980f448ae61, type: 3}
+    - {fileID: 6528422486478879568, guid: caa07f72db0d4484baf69980f448ae61, type: 3}
+    - {fileID: -9181807990077599589, guid: caa07f72db0d4484baf69980f448ae61, type: 3}
+    - {fileID: 2673015970754922108, guid: caa07f72db0d4484baf69980f448ae61, type: 3}
+    billboardStartLOD: -1
+    submeshMaterialsPerLOD:
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    heightOffset: 0
+    lod1PlusHeightOffset: 0
+    shouldInstance: 1
+    instanceAlways: 0
+    hasConnectors: 0
+    connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
+    connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
+    conflictCategory: 3
+    sizeVariability:
+      enabled: 0
+      mode: 1
+      minUniformScale: 0.7
+      maxUniformScale: 1.3
+      minHeightScale: 1.4
+      maxHeightScale: 0.8
+      minWidthScale: 0.9
+      maxWidthScale: 1.1
+      distributionSteepness: 2
+    impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
+    sourcePrefab: {fileID: 7774063941509682875, guid: eb8635e3e5d1d134faeed16650fe3681, type: 3}
+    canopyOverlayEnabled: 0
+    canopyPaletteIndex: 0
+    canopyMaskByLOD: []
+    useDistanceLOD: 0
+    chunkRingsPerLOD: 00000000030000000400000005000000060000000700000009000000
+    lodDistancesVariable:
+    - 7.5
+    lodKeepFractions:
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    lodWidthMultipliers:
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    lodBandSettings: []
+    lodInstanceCapacityOverride: 01000000350000006d0000004a000000760000007600000076000000
+    autoThinning: 1
+    autoStartDistance: 0
+    autoFalloff: 1
+    autoMaxWidth: 1.25
+    fadePastMaxWidth: 0
+    slopeAlign: 0
+  - name: Tree_Broken_01
+    unityTerrainPrototypeIndex: 46
+    lodMeshes:
+    - {fileID: 3454252907201539555, guid: f9928354f754508468e561d762c6c528, type: 3}
+    - {fileID: 5500687252873823326, guid: f9928354f754508468e561d762c6c528, type: 3}
+    - {fileID: 5205615447648027435, guid: f9928354f754508468e561d762c6c528, type: 3}
+    - {fileID: 2021712257496538995, guid: f9928354f754508468e561d762c6c528, type: 3}
+    - {fileID: 1352579915481867422, guid: f9928354f754508468e561d762c6c528, type: 3}
+    - {fileID: -7358687895990382394, guid: f9928354f754508468e561d762c6c528, type: 3}
+    - {fileID: 5428149783392060213, guid: f9928354f754508468e561d762c6c528, type: 3}
+    billboardStartLOD: -1
+    submeshMaterialsPerLOD:
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    heightOffset: 0
+    lod1PlusHeightOffset: 0
+    shouldInstance: 1
+    instanceAlways: 0
+    hasConnectors: 0
+    connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
+    connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
+    conflictCategory: 3
+    sizeVariability:
+      enabled: 0
+      mode: 1
+      minUniformScale: 0.7
+      maxUniformScale: 1.3
+      minHeightScale: 1.4
+      maxHeightScale: 0.8
+      minWidthScale: 0.9
+      maxWidthScale: 1.1
+      distributionSteepness: 2
+    impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
+    sourcePrefab: {fileID: 6341802704412043744, guid: c7ef0110111d31444a2d361ff4bdfc2c, type: 3}
+    canopyOverlayEnabled: 0
+    canopyPaletteIndex: 0
+    canopyMaskByLOD: []
+    useDistanceLOD: 0
+    chunkRingsPerLOD: 00000000030000000400000005000000060000000700000009000000
+    lodDistancesVariable:
+    - 7.5
+    lodKeepFractions:
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    lodWidthMultipliers:
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    lodBandSettings: []
+    lodInstanceCapacityOverride: 01000000350000006d0000004a000000760000007600000076000000
+    autoThinning: 1
+    autoStartDistance: 0
+    autoFalloff: 1
+    autoMaxWidth: 1.25
+    fadePastMaxWidth: 0
+    slopeAlign: 0
+  - name: Tree_Burnt_01
+    unityTerrainPrototypeIndex: 47
+    lodMeshes:
+    - {fileID: 2239093091008666966, guid: 93d9ae29352139441b50218d84cfbc0e, type: 3}
+    - {fileID: 6519535032848407890, guid: 93d9ae29352139441b50218d84cfbc0e, type: 3}
+    - {fileID: 4894190579963579523, guid: 93d9ae29352139441b50218d84cfbc0e, type: 3}
+    - {fileID: 2972995193457093671, guid: 93d9ae29352139441b50218d84cfbc0e, type: 3}
+    - {fileID: 5427814759294636723, guid: 93d9ae29352139441b50218d84cfbc0e, type: 3}
+    - {fileID: 3600148173721517617, guid: 93d9ae29352139441b50218d84cfbc0e, type: 3}
+    billboardStartLOD: -1
+    submeshMaterialsPerLOD:
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    heightOffset: 0
+    lod1PlusHeightOffset: 0
+    shouldInstance: 1
+    instanceAlways: 0
+    hasConnectors: 0
+    connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
+    connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
+    conflictCategory: 3
+    sizeVariability:
+      enabled: 0
+      mode: 1
+      minUniformScale: 0.7
+      maxUniformScale: 1.3
+      minHeightScale: 1.4
+      maxHeightScale: 0.8
+      minWidthScale: 0.9
+      maxWidthScale: 1.1
+      distributionSteepness: 2
+    impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
+    sourcePrefab: {fileID: 7555372204852521275, guid: 9949f242b88f42e4ea0764d2f6498e94, type: 3}
+    canopyOverlayEnabled: 0
+    canopyPaletteIndex: 0
+    canopyMaskByLOD: []
+    useDistanceLOD: 0
+    chunkRingsPerLOD: 000000000300000004000000050000000600000007000000
+    lodDistancesVariable:
+    - 7.5
+    lodKeepFractions:
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    lodWidthMultipliers:
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    lodBandSettings: []
+    lodInstanceCapacityOverride: 01000000350000006d0000004a0000007600000076000000
+    autoThinning: 1
+    autoStartDistance: 0
+    autoFalloff: 1
+    autoMaxWidth: 1.25
+    fadePastMaxWidth: 0
+    slopeAlign: 0
+  - name: Log_01
+    unityTerrainPrototypeIndex: 48
+    lodMeshes:
+    - {fileID: 8792330263909584617, guid: 68be7a4f99f8b1a49824e2d76dcef5e1, type: 3}
+    - {fileID: -1555876114615954808, guid: 68be7a4f99f8b1a49824e2d76dcef5e1, type: 3}
+    - {fileID: -3066417975138365449, guid: 68be7a4f99f8b1a49824e2d76dcef5e1, type: 3}
+    - {fileID: 6182591851651785318, guid: 68be7a4f99f8b1a49824e2d76dcef5e1, type: 3}
+    - {fileID: -8797131315296552235, guid: 68be7a4f99f8b1a49824e2d76dcef5e1, type: 3}
+    - {fileID: -6954894059717522052, guid: 68be7a4f99f8b1a49824e2d76dcef5e1, type: 3}
+    billboardStartLOD: -1
+    submeshMaterialsPerLOD:
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    heightOffset: 0
+    lod1PlusHeightOffset: 0
+    shouldInstance: 1
+    instanceAlways: 0
+    hasConnectors: 0
+    connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
+    connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
+    conflictCategory: 3
+    sizeVariability:
+      enabled: 0
+      mode: 1
+      minUniformScale: 0.7
+      maxUniformScale: 1.3
+      minHeightScale: 1.4
+      maxHeightScale: 0.8
+      minWidthScale: 0.9
+      maxWidthScale: 1.1
+      distributionSteepness: 2
+    impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
+    sourcePrefab: {fileID: 3040414133446211722, guid: 1c082351b90ebf7428d5da2f717f0f03, type: 3}
+    canopyOverlayEnabled: 0
+    canopyPaletteIndex: 0
+    canopyMaskByLOD: []
+    useDistanceLOD: 0
+    chunkRingsPerLOD: 000000000300000004000000050000000600000007000000
+    lodDistancesVariable:
+    - 7.5
+    lodKeepFractions:
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    lodWidthMultipliers:
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    lodBandSettings: []
+    lodInstanceCapacityOverride: 01000000350000006d0000004a0000007600000076000000
+    autoThinning: 1
+    autoStartDistance: 0
+    autoFalloff: 1
+    autoMaxWidth: 1.25
+    fadePastMaxWidth: 0
+    slopeAlign: 0
+  - name: Stump_01
+    unityTerrainPrototypeIndex: 49
+    lodMeshes:
+    - {fileID: 8351151019764689191, guid: f3fa0a07f9646e34c9e8e10f8c0862a1, type: 3}
+    - {fileID: 435781722881279002, guid: f3fa0a07f9646e34c9e8e10f8c0862a1, type: 3}
+    - {fileID: -4250629354718408936, guid: f3fa0a07f9646e34c9e8e10f8c0862a1, type: 3}
+    - {fileID: -47995509388877238, guid: f3fa0a07f9646e34c9e8e10f8c0862a1, type: 3}
+    - {fileID: -6896969674925090657, guid: f3fa0a07f9646e34c9e8e10f8c0862a1, type: 3}
+    billboardStartLOD: -1
+    submeshMaterialsPerLOD:
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    heightOffset: 0
+    lod1PlusHeightOffset: 0
+    shouldInstance: 1
+    instanceAlways: 0
+    hasConnectors: 0
+    connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
+    connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
+    conflictCategory: 3
+    sizeVariability:
+      enabled: 0
+      mode: 1
+      minUniformScale: 0.7
+      maxUniformScale: 1.3
+      minHeightScale: 1.4
+      maxHeightScale: 0.8
+      minWidthScale: 0.9
+      maxWidthScale: 1.1
+      distributionSteepness: 2
+    impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
+    sourcePrefab: {fileID: 350394067171902707, guid: 36970b9da8091f34e83641d8c2c0ca2e, type: 3}
+    canopyOverlayEnabled: 0
+    canopyPaletteIndex: 0
+    canopyMaskByLOD: []
+    useDistanceLOD: 0
+    chunkRingsPerLOD: 0000000003000000040000000500000006000000
+    lodDistancesVariable:
+    - 7.5
+    lodKeepFractions:
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    lodWidthMultipliers:
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    lodBandSettings: []
+    lodInstanceCapacityOverride: 01000000350000006d0000004a00000076000000
+    autoThinning: 1
+    autoStartDistance: 0
+    autoFalloff: 1
+    autoMaxWidth: 1.25
+    fadePastMaxWidth: 0
+    slopeAlign: 0
+  - name: Tree_Fallen_01
+    unityTerrainPrototypeIndex: 50
+    lodMeshes:
+    - {fileID: 3727296052302748527, guid: 90d0b4b11f70e0b41bcb7e78e94a84d2, type: 3}
+    - {fileID: 4549849137406613907, guid: 90d0b4b11f70e0b41bcb7e78e94a84d2, type: 3}
+    - {fileID: -1604358838927777849, guid: 90d0b4b11f70e0b41bcb7e78e94a84d2, type: 3}
+    - {fileID: -5851313984009982057, guid: 90d0b4b11f70e0b41bcb7e78e94a84d2, type: 3}
+    - {fileID: -6776787603469352405, guid: 90d0b4b11f70e0b41bcb7e78e94a84d2, type: 3}
+    - {fileID: 67744521434933, guid: 90d0b4b11f70e0b41bcb7e78e94a84d2, type: 3}
+    billboardStartLOD: -1
+    submeshMaterialsPerLOD:
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    heightOffset: 0
+    lod1PlusHeightOffset: 0
+    shouldInstance: 1
+    instanceAlways: 0
+    hasConnectors: 0
+    connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
+    connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
+    conflictCategory: 3
+    sizeVariability:
+      enabled: 0
+      mode: 1
+      minUniformScale: 0.7
+      maxUniformScale: 1.3
+      minHeightScale: 1.4
+      maxHeightScale: 0.8
+      minWidthScale: 0.9
+      maxWidthScale: 1.1
+      distributionSteepness: 2
+    impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
+    sourcePrefab: {fileID: 6962692319931413590, guid: abb259eed7919d7419d42c5cb6b61a2b, type: 3}
+    canopyOverlayEnabled: 0
+    canopyPaletteIndex: 0
+    canopyMaskByLOD: []
+    useDistanceLOD: 0
+    chunkRingsPerLOD: 000000000300000004000000050000000600000007000000
+    lodDistancesVariable:
+    - 7.5
+    lodKeepFractions:
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    lodWidthMultipliers:
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    lodBandSettings: []
+    lodInstanceCapacityOverride: 01000000350000006d0000004a0000007600000076000000
+    autoThinning: 1
+    autoStartDistance: 0
+    autoFalloff: 1
+    autoMaxWidth: 1.25
+    fadePastMaxWidth: 0
+    slopeAlign: 0
+  - name: Branch_01
+    unityTerrainPrototypeIndex: 51
+    lodMeshes:
+    - {fileID: 2373412967854657968, guid: f8303360152168a4096482b58c7d710a, type: 3}
+    - {fileID: 8256713874502568241, guid: f8303360152168a4096482b58c7d710a, type: 3}
+    - {fileID: 665066431534049014, guid: f8303360152168a4096482b58c7d710a, type: 3}
+    - {fileID: 8305544706194303784, guid: f8303360152168a4096482b58c7d710a, type: 3}
+    - {fileID: 1487641327692213868, guid: f8303360152168a4096482b58c7d710a, type: 3}
+    - {fileID: -4146045193974808206, guid: f8303360152168a4096482b58c7d710a, type: 3}
+    billboardStartLOD: -1
+    submeshMaterialsPerLOD:
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    heightOffset: 0
+    lod1PlusHeightOffset: 0
+    shouldInstance: 1
+    instanceAlways: 0
+    hasConnectors: 0
+    connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
+    connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
+    conflictCategory: 3
+    sizeVariability:
+      enabled: 0
+      mode: 1
+      minUniformScale: 0.7
+      maxUniformScale: 1.3
+      minHeightScale: 1.4
+      maxHeightScale: 0.8
+      minWidthScale: 0.9
+      maxWidthScale: 1.1
+      distributionSteepness: 2
+    impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
+    sourcePrefab: {fileID: 6335698513633726825, guid: 3f85fbd5d1542cf4c9ebc2187c9fcc33, type: 3}
+    canopyOverlayEnabled: 0
+    canopyPaletteIndex: 0
+    canopyMaskByLOD: []
+    useDistanceLOD: 0
+    chunkRingsPerLOD: 000000000300000004000000050000000600000007000000
+    lodDistancesVariable:
+    - 7.5
+    lodKeepFractions:
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    lodWidthMultipliers:
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    lodBandSettings: []
+    lodInstanceCapacityOverride: 01000000350000006d0000004a0000007600000076000000
+    autoThinning: 1
+    autoStartDistance: 0
+    autoFalloff: 1
+    autoMaxWidth: 1.25
+    fadePastMaxWidth: 0
+    slopeAlign: 0
+  - name: Branch_02
+    unityTerrainPrototypeIndex: 52
+    lodMeshes:
+    - {fileID: 6863228845076741037, guid: ee4a87c2cf926964c84884bc92edc4dd, type: 3}
+    - {fileID: -3635073512927381288, guid: ee4a87c2cf926964c84884bc92edc4dd, type: 3}
+    - {fileID: 2808568494853559331, guid: ee4a87c2cf926964c84884bc92edc4dd, type: 3}
+    - {fileID: -555242409654134250, guid: ee4a87c2cf926964c84884bc92edc4dd, type: 3}
+    - {fileID: -7964206499847040997, guid: ee4a87c2cf926964c84884bc92edc4dd, type: 3}
+    billboardStartLOD: -1
+    submeshMaterialsPerLOD:
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    heightOffset: 0
+    lod1PlusHeightOffset: 0
+    shouldInstance: 1
+    instanceAlways: 0
+    hasConnectors: 0
+    connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
+    connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
+    conflictCategory: 3
+    sizeVariability:
+      enabled: 0
+      mode: 1
+      minUniformScale: 0.7
+      maxUniformScale: 1.3
+      minHeightScale: 1.4
+      maxHeightScale: 0.8
+      minWidthScale: 0.9
+      maxWidthScale: 1.1
+      distributionSteepness: 2
+    impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
+    sourcePrefab: {fileID: 3405922217799827390, guid: b7e9f96e9b16d154987e8631ceedf0a1, type: 3}
+    canopyOverlayEnabled: 0
+    canopyPaletteIndex: 0
+    canopyMaskByLOD: []
+    useDistanceLOD: 0
+    chunkRingsPerLOD: 0000000003000000040000000500000006000000
+    lodDistancesVariable:
+    - 7.5
+    lodKeepFractions:
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    lodWidthMultipliers:
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    lodBandSettings: []
+    lodInstanceCapacityOverride: 01000000350000006d0000004a00000076000000
+    autoThinning: 1
+    autoStartDistance: 0
+    autoFalloff: 1
+    autoMaxWidth: 1.25
+    fadePastMaxWidth: 0
+    slopeAlign: 0
+  - name: Branch_03
+    unityTerrainPrototypeIndex: 53
+    lodMeshes:
+    - {fileID: -9156899620511054245, guid: 9ed7864d66996c14f9f2e42d5fdab768, type: 3}
+    - {fileID: -2007717785572865912, guid: 9ed7864d66996c14f9f2e42d5fdab768, type: 3}
+    - {fileID: 8177395790329073639, guid: 9ed7864d66996c14f9f2e42d5fdab768, type: 3}
+    - {fileID: 3503516286973840070, guid: 9ed7864d66996c14f9f2e42d5fdab768, type: 3}
+    - {fileID: -4645772375716009936, guid: 9ed7864d66996c14f9f2e42d5fdab768, type: 3}
+    - {fileID: -5401042205026664136, guid: 9ed7864d66996c14f9f2e42d5fdab768, type: 3}
+    billboardStartLOD: -1
+    submeshMaterialsPerLOD:
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    heightOffset: 0
+    lod1PlusHeightOffset: 0
+    shouldInstance: 1
+    instanceAlways: 0
+    hasConnectors: 0
+    connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
+    connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
+    conflictCategory: 3
+    sizeVariability:
+      enabled: 0
+      mode: 1
+      minUniformScale: 0.7
+      maxUniformScale: 1.3
+      minHeightScale: 1.4
+      maxHeightScale: 0.8
+      minWidthScale: 0.9
+      maxWidthScale: 1.1
+      distributionSteepness: 2
+    impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
+    sourcePrefab: {fileID: 8921216611629484211, guid: fe9fbac14fa92ca4fb14af1d4897929e, type: 3}
+    canopyOverlayEnabled: 0
+    canopyPaletteIndex: 0
+    canopyMaskByLOD: []
+    useDistanceLOD: 0
+    chunkRingsPerLOD: 000000000300000004000000050000000600000007000000
+    lodDistancesVariable:
+    - 7.5
+    lodKeepFractions:
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    lodWidthMultipliers:
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    lodBandSettings: []
+    lodInstanceCapacityOverride: 01000000350000006d0000004a0000007600000076000000
+    autoThinning: 1
+    autoStartDistance: 0
+    autoFalloff: 1
+    autoMaxWidth: 1.25
+    fadePastMaxWidth: 0
+    slopeAlign: 0
+  - name: Campfire_01
+    unityTerrainPrototypeIndex: 54
+    lodMeshes:
+    - {fileID: 2488988806087972805, guid: 6560283c07949eb49b296d50e199c943, type: 3}
+    - {fileID: -4538099600811185051, guid: 6560283c07949eb49b296d50e199c943, type: 3}
+    - {fileID: 1475688072270305388, guid: 6560283c07949eb49b296d50e199c943, type: 3}
+    - {fileID: 601896943487583968, guid: 6560283c07949eb49b296d50e199c943, type: 3}
+    - {fileID: 1189610122328968514, guid: 6560283c07949eb49b296d50e199c943, type: 3}
+    - {fileID: -7863324232654109390, guid: 6560283c07949eb49b296d50e199c943, type: 3}
+    billboardStartLOD: -1
+    submeshMaterialsPerLOD:
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    heightOffset: 0
+    lod1PlusHeightOffset: 0
+    shouldInstance: 1
+    instanceAlways: 0
+    hasConnectors: 0
+    connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
+    connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
+    conflictCategory: 3
+    sizeVariability:
+      enabled: 0
+      mode: 1
+      minUniformScale: 0.7
+      maxUniformScale: 1.3
+      minHeightScale: 1.4
+      maxHeightScale: 0.8
+      minWidthScale: 0.9
+      maxWidthScale: 1.1
+      distributionSteepness: 2
+    impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
+    sourcePrefab: {fileID: 8650302208463850809, guid: 0eeac4cfcf6688d4297d3be16f55ca1d, type: 3}
+    canopyOverlayEnabled: 0
+    canopyPaletteIndex: 0
+    canopyMaskByLOD: []
+    useDistanceLOD: 0
+    chunkRingsPerLOD: 000000000300000004000000050000000600000007000000
+    lodDistancesVariable:
+    - 7.5
+    lodKeepFractions:
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    lodWidthMultipliers:
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    lodBandSettings: []
+    lodInstanceCapacityOverride: 01000000350000006d0000004a0000007600000076000000
+    autoThinning: 1
+    autoStartDistance: 0
+    autoFalloff: 1
+    autoMaxWidth: 1.25
+    fadePastMaxWidth: 0
+    slopeAlign: 0
+  - name: Log_Hollow_01
+    unityTerrainPrototypeIndex: 55
+    lodMeshes:
+    - {fileID: -2749738171771110927, guid: 879d1f0408be03748858f2fe989e0f8e, type: 3}
+    - {fileID: -4951205830335400750, guid: 879d1f0408be03748858f2fe989e0f8e, type: 3}
+    - {fileID: -981664492125865684, guid: 879d1f0408be03748858f2fe989e0f8e, type: 3}
+    - {fileID: -5355174741460153221, guid: 879d1f0408be03748858f2fe989e0f8e, type: 3}
+    - {fileID: -6848075911409125424, guid: 879d1f0408be03748858f2fe989e0f8e, type: 3}
+    - {fileID: 3366892222594929365, guid: 879d1f0408be03748858f2fe989e0f8e, type: 3}
+    billboardStartLOD: -1
+    submeshMaterialsPerLOD:
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    heightOffset: 0
+    lod1PlusHeightOffset: 0
+    shouldInstance: 1
+    instanceAlways: 0
+    hasConnectors: 0
+    connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
+    connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
+    conflictCategory: 3
+    sizeVariability:
+      enabled: 0
+      mode: 1
+      minUniformScale: 0.7
+      maxUniformScale: 1.3
+      minHeightScale: 1.4
+      maxHeightScale: 0.8
+      minWidthScale: 0.9
+      maxWidthScale: 1.1
+      distributionSteepness: 2
+    impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
+    sourcePrefab: {fileID: 1814449861408427901, guid: e7292e4cdc90491408491fd1a73d6ca2, type: 3}
+    canopyOverlayEnabled: 0
+    canopyPaletteIndex: 0
+    canopyMaskByLOD: []
+    useDistanceLOD: 0
+    chunkRingsPerLOD: 000000000300000004000000050000000600000007000000
+    lodDistancesVariable:
+    - 7.5
+    lodKeepFractions:
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    lodWidthMultipliers:
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    lodBandSettings: []
+    lodInstanceCapacityOverride: 01000000350000006d0000004a0000007600000076000000
+    autoThinning: 1
+    autoStartDistance: 0
+    autoFalloff: 1
+    autoMaxWidth: 1.25
+    fadePastMaxWidth: 0
+    slopeAlign: 0
+  - name: Roots_Arch_01
+    unityTerrainPrototypeIndex: 56
+    lodMeshes:
+    - {fileID: 5916530844884450870, guid: 9a8418bee2e99704c85bc3f8d86c9b87, type: 3}
+    - {fileID: -5199517538283677783, guid: 9a8418bee2e99704c85bc3f8d86c9b87, type: 3}
+    - {fileID: -3783986759112120102, guid: 9a8418bee2e99704c85bc3f8d86c9b87, type: 3}
+    - {fileID: -7364985932761246143, guid: 9a8418bee2e99704c85bc3f8d86c9b87, type: 3}
+    - {fileID: 4933608453056219035, guid: 9a8418bee2e99704c85bc3f8d86c9b87, type: 3}
+    - {fileID: 7054244113922077573, guid: 9a8418bee2e99704c85bc3f8d86c9b87, type: 3}
+    billboardStartLOD: -1
+    submeshMaterialsPerLOD:
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    heightOffset: 0
+    lod1PlusHeightOffset: 0
+    shouldInstance: 1
+    instanceAlways: 0
+    hasConnectors: 0
+    connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
+    connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
+    conflictCategory: 3
+    sizeVariability:
+      enabled: 0
+      mode: 1
+      minUniformScale: 0.7
+      maxUniformScale: 1.3
+      minHeightScale: 1.4
+      maxHeightScale: 0.8
+      minWidthScale: 0.9
+      maxWidthScale: 1.1
+      distributionSteepness: 2
+    impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
+    sourcePrefab: {fileID: 5042184240383546030, guid: f969c0a345e5f1c46af158be0cce6db1, type: 3}
+    canopyOverlayEnabled: 0
+    canopyPaletteIndex: 0
+    canopyMaskByLOD: []
+    useDistanceLOD: 0
+    chunkRingsPerLOD: 000000000300000004000000050000000600000007000000
+    lodDistancesVariable:
+    - 7.5
+    lodKeepFractions:
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    lodWidthMultipliers:
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    lodBandSettings: []
+    lodInstanceCapacityOverride: 01000000350000006d0000004a0000007600000076000000
+    autoThinning: 1
+    autoStartDistance: 0
+    autoFalloff: 1
+    autoMaxWidth: 1.25
+    fadePastMaxWidth: 0
+    slopeAlign: 0
+  - name: Bush_01
+    unityTerrainPrototypeIndex: 57
+    lodMeshes:
+    - {fileID: 8739603187252021473, guid: 87a6ccba0dec72d4fa4afdfdbbad26a6, type: 3}
+    - {fileID: -6522949633345540850, guid: 87a6ccba0dec72d4fa4afdfdbbad26a6, type: 3}
+    - {fileID: -6668123693148119347, guid: 87a6ccba0dec72d4fa4afdfdbbad26a6, type: 3}
+    - {fileID: -885954611072179262, guid: 87a6ccba0dec72d4fa4afdfdbbad26a6, type: 3}
+    billboardStartLOD: -1
+    submeshMaterialsPerLOD:
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    heightOffset: 0
+    lod1PlusHeightOffset: 0
+    shouldInstance: 1
+    instanceAlways: 0
+    hasConnectors: 0
+    connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
+    connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
+    conflictCategory: 3
+    sizeVariability:
+      enabled: 0
+      mode: 1
+      minUniformScale: 0.7
+      maxUniformScale: 1.3
+      minHeightScale: 1.4
+      maxHeightScale: 0.8
+      minWidthScale: 0.9
+      maxWidthScale: 1.1
+      distributionSteepness: 2
+    impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
+    sourcePrefab: {fileID: 3360659711391959019, guid: 4907df9297d52fc4f9aeb1e266e035f4, type: 3}
+    canopyOverlayEnabled: 0
+    canopyPaletteIndex: 0
+    canopyMaskByLOD: []
+    useDistanceLOD: 0
+    chunkRingsPerLOD: 00000000030000000400000005000000
+    lodDistancesVariable:
+    - 7.5
+    lodKeepFractions:
+    - 1
+    - 1
+    - 1
+    - 1
+    lodWidthMultipliers:
+    - 1
+    - 1
+    - 1
+    - 1
+    lodBandSettings: []
+    lodInstanceCapacityOverride: 01000000350000006d0000004a000000
+    autoThinning: 1
+    autoStartDistance: 0
+    autoFalloff: 1
+    autoMaxWidth: 1.25
+    fadePastMaxWidth: 0
+    slopeAlign: 0
+  - name: Bush_02
+    unityTerrainPrototypeIndex: 58
+    lodMeshes:
+    - {fileID: -8384901269118361933, guid: fef34c89a3f6326419b1d158e5270ff1, type: 3}
+    - {fileID: -224552697089988692, guid: fef34c89a3f6326419b1d158e5270ff1, type: 3}
+    - {fileID: 8347839146947767730, guid: fef34c89a3f6326419b1d158e5270ff1, type: 3}
+    - {fileID: 6446504862349603147, guid: fef34c89a3f6326419b1d158e5270ff1, type: 3}
+    billboardStartLOD: -1
+    submeshMaterialsPerLOD:
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    heightOffset: 0
+    lod1PlusHeightOffset: 0
+    shouldInstance: 1
+    instanceAlways: 0
+    hasConnectors: 0
+    connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
+    connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
+    conflictCategory: 3
+    sizeVariability:
+      enabled: 0
+      mode: 1
+      minUniformScale: 0.7
+      maxUniformScale: 1.3
+      minHeightScale: 1.4
+      maxHeightScale: 0.8
+      minWidthScale: 0.9
+      maxWidthScale: 1.1
+      distributionSteepness: 2
+    impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
+    sourcePrefab: {fileID: 949271924162163183, guid: b9bdef3f641e59148a9e6b72fcb38e46, type: 3}
+    canopyOverlayEnabled: 0
+    canopyPaletteIndex: 0
+    canopyMaskByLOD: []
+    useDistanceLOD: 0
+    chunkRingsPerLOD: 00000000030000000400000005000000
+    lodDistancesVariable:
+    - 7.5
+    lodKeepFractions:
+    - 1
+    - 1
+    - 1
+    - 1
+    lodWidthMultipliers:
+    - 1
+    - 1
+    - 1
+    - 1
+    lodBandSettings: []
+    lodInstanceCapacityOverride: 01000000350000006d0000004a000000
+    autoThinning: 1
+    autoStartDistance: 0
+    autoFalloff: 1
+    autoMaxWidth: 1.25
+    fadePastMaxWidth: 0
+    slopeAlign: 0
+  - name: Bush_Berry_Red_01
+    unityTerrainPrototypeIndex: 59
+    lodMeshes:
+    - {fileID: 8986589058688751343, guid: b0da5496dfa7cee40b73df9252692c62, type: 3}
+    - {fileID: 3314200505300330174, guid: b0da5496dfa7cee40b73df9252692c62, type: 3}
+    - {fileID: 5654753980265605548, guid: b0da5496dfa7cee40b73df9252692c62, type: 3}
+    billboardStartLOD: -1
+    submeshMaterialsPerLOD:
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    heightOffset: 0
+    lod1PlusHeightOffset: 0
+    shouldInstance: 1
+    instanceAlways: 0
+    hasConnectors: 0
+    connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
+    connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
+    conflictCategory: 3
+    sizeVariability:
+      enabled: 0
+      mode: 1
+      minUniformScale: 0.7
+      maxUniformScale: 1.3
+      minHeightScale: 1.4
+      maxHeightScale: 0.8
+      minWidthScale: 0.9
+      maxWidthScale: 1.1
+      distributionSteepness: 2
+    impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
+    sourcePrefab: {fileID: 3104306570328219405, guid: b21444b936b11b741b3315d0fe936e5c, type: 3}
+    canopyOverlayEnabled: 0
+    canopyPaletteIndex: 0
+    canopyMaskByLOD: []
+    useDistanceLOD: 0
+    chunkRingsPerLOD: 000000000300000004000000
+    lodDistancesVariable:
+    - 7.5
+    lodKeepFractions:
+    - 1
+    - 1
+    - 1
+    lodWidthMultipliers:
+    - 1
+    - 1
+    - 1
+    lodBandSettings: []
+    lodInstanceCapacityOverride: 01000000350000006d000000
+    autoThinning: 1
+    autoStartDistance: 0
+    autoFalloff: 1
+    autoMaxWidth: 1.25
+    fadePastMaxWidth: 0
+    slopeAlign: 0
+  - name: Bush_Berry_Blue_01
+    unityTerrainPrototypeIndex: 60
+    lodMeshes:
+    - {fileID: -5052039158592644825, guid: da814bd6b260f0f4cacb7a74358001d2, type: 3}
+    - {fileID: -4041763165255510599, guid: da814bd6b260f0f4cacb7a74358001d2, type: 3}
+    - {fileID: 4923453087202828280, guid: da814bd6b260f0f4cacb7a74358001d2, type: 3}
+    billboardStartLOD: -1
+    submeshMaterialsPerLOD:
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    heightOffset: 0
+    lod1PlusHeightOffset: 0
+    shouldInstance: 1
+    instanceAlways: 0
+    hasConnectors: 0
+    connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
+    connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
+    conflictCategory: 3
+    sizeVariability:
+      enabled: 0
+      mode: 1
+      minUniformScale: 0.7
+      maxUniformScale: 1.3
+      minHeightScale: 1.4
+      maxHeightScale: 0.8
+      minWidthScale: 0.9
+      maxWidthScale: 1.1
+      distributionSteepness: 2
+    impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
+    sourcePrefab: {fileID: 712402325502766779, guid: 38eb3f89765b19841822b4617556860c, type: 3}
+    canopyOverlayEnabled: 0
+    canopyPaletteIndex: 0
+    canopyMaskByLOD: []
+    useDistanceLOD: 0
+    chunkRingsPerLOD: 000000000300000004000000
+    lodDistancesVariable:
+    - 7.5
+    lodKeepFractions:
+    - 1
+    - 1
+    - 1
+    lodWidthMultipliers:
+    - 1
+    - 1
+    - 1
+    lodBandSettings: []
+    lodInstanceCapacityOverride: 01000000350000006d000000
+    autoThinning: 1
+    autoStartDistance: 0
+    autoFalloff: 1
+    autoMaxWidth: 1.25
+    fadePastMaxWidth: 0
+    slopeAlign: 0
+  - name: Fern_01
+    unityTerrainPrototypeIndex: 61
+    lodMeshes:
+    - {fileID: -7725419202604846670, guid: 5a9093345b1fb6e46b1433db6c25fb9d, type: 3}
+    - {fileID: 5212748630705007306, guid: 5a9093345b1fb6e46b1433db6c25fb9d, type: 3}
+    - {fileID: -4959627715107673809, guid: 5a9093345b1fb6e46b1433db6c25fb9d, type: 3}
+    - {fileID: 151511707296826965, guid: 5a9093345b1fb6e46b1433db6c25fb9d, type: 3}
+    - {fileID: -5740936926378561871, guid: 5a9093345b1fb6e46b1433db6c25fb9d, type: 3}
+    - {fileID: 9147330411284893265, guid: 5a9093345b1fb6e46b1433db6c25fb9d, type: 3}
+    billboardStartLOD: -1
+    submeshMaterialsPerLOD:
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    heightOffset: 0
+    lod1PlusHeightOffset: 0
+    shouldInstance: 1
+    instanceAlways: 1
+    hasConnectors: 0
+    connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
+    connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
+    conflictCategory: 3
+    sizeVariability:
+      enabled: 1
+      mode: 1
+      minUniformScale: 0.7
+      maxUniformScale: 1.3
+      minHeightScale: 1.4
+      maxHeightScale: 0.8
+      minWidthScale: 0.9
+      maxWidthScale: 1.1
+      distributionSteepness: 2
+    impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
+    sourcePrefab: {fileID: 61193593754078451, guid: 333883d9af3b72c4c93165240e0a75c7, type: 3}
+    canopyOverlayEnabled: 0
+    canopyPaletteIndex: 0
+    canopyMaskByLOD: []
+    useDistanceLOD: 1
+    chunkRingsPerLOD: 
+    lodDistancesVariable:
+    - 4.5
+    - 7.5
+    - 15
+    - 30
+    - 75
+    - 600
+    lodKeepFractions:
+    - 1
+    - 0.9
+    - 0.8
+    - 0.7
+    - 0.55
+    - 0.2
+    lodWidthMultipliers:
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    lodBandSettings: []
+    lodInstanceCapacityOverride: 000000000000000000000000000000000000000000000000
+    autoThinning: 1
+    autoStartDistance: 0
+    autoFalloff: 0.5
+    autoMaxWidth: 1.1
+    fadePastMaxWidth: 1
+    slopeAlign: 0.5
+  - name: Fern_02
+    unityTerrainPrototypeIndex: 62
+    lodMeshes:
+    - {fileID: -6735751159274096651, guid: 45edb4a26b02462448025483b4050d95, type: 3}
+    - {fileID: 2778823027260523456, guid: 45edb4a26b02462448025483b4050d95, type: 3}
+    - {fileID: 2739709536644847733, guid: 45edb4a26b02462448025483b4050d95, type: 3}
+    - {fileID: 2974545457942951837, guid: 45edb4a26b02462448025483b4050d95, type: 3}
+    - {fileID: -730585406201966935, guid: 45edb4a26b02462448025483b4050d95, type: 3}
+    - {fileID: -1405514638291736950, guid: 45edb4a26b02462448025483b4050d95, type: 3}
+    billboardStartLOD: -1
+    submeshMaterialsPerLOD:
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    heightOffset: 0
+    lod1PlusHeightOffset: 0
+    shouldInstance: 1
+    instanceAlways: 1
+    hasConnectors: 0
+    connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
+    connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
+    conflictCategory: 3
+    sizeVariability:
+      enabled: 1
+      mode: 1
+      minUniformScale: 0.7
+      maxUniformScale: 1.3
+      minHeightScale: 1.4
+      maxHeightScale: 0.8
+      minWidthScale: 0.9
+      maxWidthScale: 1.1
+      distributionSteepness: 2
+    impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
+    sourcePrefab: {fileID: 3565308880631061344, guid: 2673440990789ba4ba9a50b82a941662, type: 3}
+    canopyOverlayEnabled: 0
+    canopyPaletteIndex: 0
+    canopyMaskByLOD: []
+    useDistanceLOD: 1
+    chunkRingsPerLOD: 
+    lodDistancesVariable:
+    - 4.5
+    - 7.5
+    - 15
+    - 30
+    - 75
+    - 600
+    lodKeepFractions:
+    - 1
+    - 0.9
+    - 0.8
+    - 0.7
+    - 0.55
+    - 0.2
+    lodWidthMultipliers:
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    lodBandSettings: []
+    lodInstanceCapacityOverride: 000000000000000000000000000000000000000000000000
+    autoThinning: 1
+    autoStartDistance: 0
+    autoFalloff: 0.5
+    autoMaxWidth: 1.1
+    fadePastMaxWidth: 1
+    slopeAlign: 0.5
+  - name: Flower_Red_01
+    unityTerrainPrototypeIndex: 63
+    lodMeshes:
+    - {fileID: -5340395400893150336, guid: e6b875f2bd19d76439698be4b9844abf, type: 3}
+    - {fileID: 8083330707055571581, guid: e6b875f2bd19d76439698be4b9844abf, type: 3}
+    - {fileID: 2786164066129590670, guid: e6b875f2bd19d76439698be4b9844abf, type: 3}
+    billboardStartLOD: -1
+    submeshMaterialsPerLOD:
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    heightOffset: 0
+    lod1PlusHeightOffset: 0
+    shouldInstance: 1
+    instanceAlways: 1
+    hasConnectors: 0
+    connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
+    connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
+    conflictCategory: 3
+    sizeVariability:
+      enabled: 1
+      mode: 1
+      minUniformScale: 0.7
+      maxUniformScale: 1.3
+      minHeightScale: 1.4
+      maxHeightScale: 0.8
+      minWidthScale: 0.9
+      maxWidthScale: 1.1
+      distributionSteepness: 2
+    impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
+    sourcePrefab: {fileID: 2695582263811664367, guid: c28e121acc9a81c43b5966c0f8a5210c, type: 3}
+    canopyOverlayEnabled: 0
+    canopyPaletteIndex: 0
+    canopyMaskByLOD: []
+    useDistanceLOD: 1
+    chunkRingsPerLOD: 
+    lodDistancesVariable:
+    - 4
+    - 40
+    - 900
+    lodKeepFractions:
+    - 1
+    - 0.85
+    - 0.15
+    lodWidthMultipliers:
+    - 1
+    - 1
+    - 1
+    lodBandSettings: []
+    lodInstanceCapacityOverride: 000000000000000000000000
+    autoThinning: 1
+    autoStartDistance: 0
+    autoFalloff: 0.5
+    autoMaxWidth: 1.1
+    fadePastMaxWidth: 1
+    slopeAlign: 0
+  - name: Flower_White_01
+    unityTerrainPrototypeIndex: 64
+    lodMeshes:
+    - {fileID: 8629254748087160494, guid: f18c0d8bd25ccaa409a2684409afe0e0, type: 3}
+    - {fileID: -7122728269620828168, guid: f18c0d8bd25ccaa409a2684409afe0e0, type: 3}
+    - {fileID: 359995076091864711, guid: f18c0d8bd25ccaa409a2684409afe0e0, type: 3}
+    billboardStartLOD: -1
+    submeshMaterialsPerLOD:
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    heightOffset: 0
+    lod1PlusHeightOffset: 0
+    shouldInstance: 1
+    instanceAlways: 1
+    hasConnectors: 0
+    connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
+    connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
+    conflictCategory: 3
+    sizeVariability:
+      enabled: 1
+      mode: 1
+      minUniformScale: 0.7
+      maxUniformScale: 1.3
+      minHeightScale: 1.4
+      maxHeightScale: 0.8
+      minWidthScale: 0.9
+      maxWidthScale: 1.1
+      distributionSteepness: 2
+    impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
+    sourcePrefab: {fileID: 4375476962549579166, guid: 8024b7f9ee5c6404e97dc895e36e3349, type: 3}
+    canopyOverlayEnabled: 0
+    canopyPaletteIndex: 0
+    canopyMaskByLOD: []
+    useDistanceLOD: 1
+    chunkRingsPerLOD: 
+    lodDistancesVariable:
+    - 4
+    - 40
+    - 900
+    lodKeepFractions:
+    - 1
+    - 0.85
+    - 0.15
+    lodWidthMultipliers:
+    - 1
+    - 1
+    - 1
+    lodBandSettings: []
+    lodInstanceCapacityOverride: 000000000000000000000000
+    autoThinning: 1
+    autoStartDistance: 0
+    autoFalloff: 0.5
+    autoMaxWidth: 1.1
+    fadePastMaxWidth: 1
+    slopeAlign: 0
+  - name: Flower_Yellow_01
+    unityTerrainPrototypeIndex: 65
+    lodMeshes:
+    - {fileID: 7817825406640355706, guid: d71b2e3abbb720548bb1d44bb0175956, type: 3}
+    - {fileID: 5357612085412286840, guid: d71b2e3abbb720548bb1d44bb0175956, type: 3}
+    - {fileID: -4365087128396598353, guid: d71b2e3abbb720548bb1d44bb0175956, type: 3}
+    billboardStartLOD: -1
+    submeshMaterialsPerLOD:
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    heightOffset: 0
+    lod1PlusHeightOffset: 0
+    shouldInstance: 1
+    instanceAlways: 1
+    hasConnectors: 0
+    connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
+    connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
+    conflictCategory: 3
+    sizeVariability:
+      enabled: 1
+      mode: 1
+      minUniformScale: 0.7
+      maxUniformScale: 1.3
+      minHeightScale: 1.4
+      maxHeightScale: 0.8
+      minWidthScale: 0.9
+      maxWidthScale: 1.1
+      distributionSteepness: 2
+    impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
+    sourcePrefab: {fileID: 1704188661742203118, guid: 4a733f962f8d834448065383c37081f4, type: 3}
+    canopyOverlayEnabled: 0
+    canopyPaletteIndex: 0
+    canopyMaskByLOD: []
+    useDistanceLOD: 1
+    chunkRingsPerLOD: 
+    lodDistancesVariable:
+    - 4
+    - 40
+    - 900
+    lodKeepFractions:
+    - 1
+    - 0.85
+    - 0.15
+    lodWidthMultipliers:
+    - 1
+    - 1
+    - 1
+    lodBandSettings: []
+    lodInstanceCapacityOverride: 000000000000000000000000
+    autoThinning: 1
+    autoStartDistance: 0
+    autoFalloff: 0.5
+    autoMaxWidth: 1.1
+    fadePastMaxWidth: 1
+    slopeAlign: 0
+  - name: Flower_Blue_01
+    unityTerrainPrototypeIndex: 66
+    lodMeshes:
+    - {fileID: 4523534836534581862, guid: 39e4be10d7dc9544281a3726260cee85, type: 3}
+    - {fileID: 3805501770434906237, guid: 39e4be10d7dc9544281a3726260cee85, type: 3}
+    - {fileID: -4696281159419581362, guid: 39e4be10d7dc9544281a3726260cee85, type: 3}
+    billboardStartLOD: -1
+    submeshMaterialsPerLOD:
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    heightOffset: 0
+    lod1PlusHeightOffset: 0
+    shouldInstance: 1
+    instanceAlways: 1
+    hasConnectors: 0
+    connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
+    connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
+    conflictCategory: 3
+    sizeVariability:
+      enabled: 1
+      mode: 1
+      minUniformScale: 0.7
+      maxUniformScale: 1.3
+      minHeightScale: 1.4
+      maxHeightScale: 0.8
+      minWidthScale: 0.9
+      maxWidthScale: 1.1
+      distributionSteepness: 2
+    impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
+    sourcePrefab: {fileID: 1076325151617324322, guid: 3807b8dd037ce12468a23a53a62a2685, type: 3}
+    canopyOverlayEnabled: 0
+    canopyPaletteIndex: 0
+    canopyMaskByLOD: []
+    useDistanceLOD: 1
+    chunkRingsPerLOD: 
+    lodDistancesVariable:
+    - 4
+    - 40
+    - 900
+    lodKeepFractions:
+    - 1
+    - 0.85
+    - 0.15
+    lodWidthMultipliers:
+    - 1
+    - 1
+    - 1
+    lodBandSettings: []
+    lodInstanceCapacityOverride: 000000000000000000000000
+    autoThinning: 1
+    autoStartDistance: 0
+    autoFalloff: 0.5
+    autoMaxWidth: 1.1
+    fadePastMaxWidth: 1
+    slopeAlign: 0
+  - name: Flower_Purple_01
+    unityTerrainPrototypeIndex: 67
+    lodMeshes:
+    - {fileID: -1159548929678211617, guid: 005b6b48cd10d044cb10a0c7e9be9e25, type: 3}
+    - {fileID: 4989478138096048108, guid: 005b6b48cd10d044cb10a0c7e9be9e25, type: 3}
+    - {fileID: -8369799595938581938, guid: 005b6b48cd10d044cb10a0c7e9be9e25, type: 3}
+    billboardStartLOD: -1
+    submeshMaterialsPerLOD:
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    heightOffset: 0
+    lod1PlusHeightOffset: 0
+    shouldInstance: 1
+    instanceAlways: 1
+    hasConnectors: 0
+    connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
+    connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
+    conflictCategory: 3
+    sizeVariability:
+      enabled: 1
+      mode: 1
+      minUniformScale: 0.7
+      maxUniformScale: 1.3
+      minHeightScale: 1.4
+      maxHeightScale: 0.8
+      minWidthScale: 0.9
+      maxWidthScale: 1.1
+      distributionSteepness: 2
+    impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
+    sourcePrefab: {fileID: 8632314744487140846, guid: 146956c6509097b4e8198d295186b68b, type: 3}
+    canopyOverlayEnabled: 0
+    canopyPaletteIndex: 0
+    canopyMaskByLOD: []
+    useDistanceLOD: 1
+    chunkRingsPerLOD: 
+    lodDistancesVariable:
+    - 4
+    - 40
+    - 900
+    lodKeepFractions:
+    - 1
+    - 0.85
+    - 0.15
+    lodWidthMultipliers:
+    - 1
+    - 1
+    - 1
+    lodBandSettings: []
+    lodInstanceCapacityOverride: 000000000000000000000000
+    autoThinning: 1
+    autoStartDistance: 0
+    autoFalloff: 0.5
+    autoMaxWidth: 1.1
+    fadePastMaxWidth: 1
+    slopeAlign: 0
+  - name: Rock_Medium_01
+    unityTerrainPrototypeIndex: 68
+    lodMeshes:
+    - {fileID: -6633375113119494896, guid: 205f4297779539f45926067734095de8, type: 3}
+    - {fileID: -2990592725797257367, guid: 205f4297779539f45926067734095de8, type: 3}
+    - {fileID: 1008598313011010483, guid: 205f4297779539f45926067734095de8, type: 3}
+    - {fileID: 4962735818848723125, guid: 205f4297779539f45926067734095de8, type: 3}
+    billboardStartLOD: -1
+    submeshMaterialsPerLOD:
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    heightOffset: 0
+    lod1PlusHeightOffset: 0
+    shouldInstance: 1
+    instanceAlways: 0
+    hasConnectors: 0
+    connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
+    connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
+    conflictCategory: 3
+    sizeVariability:
+      enabled: 0
+      mode: 1
+      minUniformScale: 0.7
+      maxUniformScale: 1.3
+      minHeightScale: 1.4
+      maxHeightScale: 0.8
+      minWidthScale: 0.9
+      maxWidthScale: 1.1
+      distributionSteepness: 2
+    impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
+    sourcePrefab: {fileID: 3246809046532915850, guid: 9728bc61f6e91f74db49ed5f4a9a6b40, type: 3}
+    canopyOverlayEnabled: 0
+    canopyPaletteIndex: 0
+    canopyMaskByLOD: []
+    useDistanceLOD: 0
+    chunkRingsPerLOD: 00000000030000000400000005000000
+    lodDistancesVariable:
+    - 7.5
+    lodKeepFractions:
+    - 1
+    - 1
+    - 1
+    - 1
+    lodWidthMultipliers:
+    - 1
+    - 1
+    - 1
+    - 1
+    lodBandSettings: []
+    lodInstanceCapacityOverride: 01000000350000006d0000004a000000
+    autoThinning: 1
+    autoStartDistance: 0
+    autoFalloff: 1
+    autoMaxWidth: 1.25
+    fadePastMaxWidth: 0
+    slopeAlign: 0
+  - name: Rock_Medium_03
+    unityTerrainPrototypeIndex: 69
+    lodMeshes:
+    - {fileID: -6081233112215813991, guid: 90f68fe0e3866a24ab9a4f1f328fc205, type: 3}
+    - {fileID: 2685028052992066073, guid: 90f68fe0e3866a24ab9a4f1f328fc205, type: 3}
+    - {fileID: 8378084235406741180, guid: 90f68fe0e3866a24ab9a4f1f328fc205, type: 3}
+    - {fileID: 725685324179675968, guid: 90f68fe0e3866a24ab9a4f1f328fc205, type: 3}
+    billboardStartLOD: -1
+    submeshMaterialsPerLOD:
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    heightOffset: 0
+    lod1PlusHeightOffset: 0
+    shouldInstance: 1
+    instanceAlways: 0
+    hasConnectors: 0
+    connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
+    connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
+    conflictCategory: 3
+    sizeVariability:
+      enabled: 0
+      mode: 1
+      minUniformScale: 0.7
+      maxUniformScale: 1.3
+      minHeightScale: 1.4
+      maxHeightScale: 0.8
+      minWidthScale: 0.9
+      maxWidthScale: 1.1
+      distributionSteepness: 2
+    impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
+    sourcePrefab: {fileID: 1217611246828136531, guid: aaa126bc01bdfaa42926a446ee51a596, type: 3}
+    canopyOverlayEnabled: 0
+    canopyPaletteIndex: 0
+    canopyMaskByLOD: []
+    useDistanceLOD: 0
+    chunkRingsPerLOD: 00000000030000000400000005000000
+    lodDistancesVariable:
+    - 7.5
+    lodKeepFractions:
+    - 1
+    - 1
+    - 1
+    - 1
+    lodWidthMultipliers:
+    - 1
+    - 1
+    - 1
+    - 1
+    lodBandSettings: []
+    lodInstanceCapacityOverride: 01000000350000006d0000004a000000
+    autoThinning: 1
+    autoStartDistance: 0
+    autoFalloff: 1
+    autoMaxWidth: 1.25
+    fadePastMaxWidth: 0
+    slopeAlign: 0
+  - name: Rock_Small_01
+    unityTerrainPrototypeIndex: 70
+    lodMeshes:
+    - {fileID: -482127374128861220, guid: fb2965c40ca129f4db6dcde41762416f, type: 3}
+    - {fileID: -4193678135513800373, guid: fb2965c40ca129f4db6dcde41762416f, type: 3}
+    - {fileID: 6897175138640717524, guid: fb2965c40ca129f4db6dcde41762416f, type: 3}
+    - {fileID: -7506931364834164233, guid: fb2965c40ca129f4db6dcde41762416f, type: 3}
+    billboardStartLOD: -1
+    submeshMaterialsPerLOD:
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    heightOffset: 0
+    lod1PlusHeightOffset: 0
+    shouldInstance: 1
+    instanceAlways: 0
+    hasConnectors: 0
+    connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
+    connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
+    conflictCategory: 3
+    sizeVariability:
+      enabled: 0
+      mode: 1
+      minUniformScale: 0.7
+      maxUniformScale: 1.3
+      minHeightScale: 1.4
+      maxHeightScale: 0.8
+      minWidthScale: 0.9
+      maxWidthScale: 1.1
+      distributionSteepness: 2
+    impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
+    sourcePrefab: {fileID: 8622077890943963062, guid: b8c2e0df2bfe46942996a98a407883f0, type: 3}
+    canopyOverlayEnabled: 0
+    canopyPaletteIndex: 0
+    canopyMaskByLOD: []
+    useDistanceLOD: 0
+    chunkRingsPerLOD: 00000000030000000400000005000000
+    lodDistancesVariable:
+    - 7.5
+    lodKeepFractions:
+    - 1
+    - 1
+    - 1
+    - 1
+    lodWidthMultipliers:
+    - 1
+    - 1
+    - 1
+    - 1
+    lodBandSettings: []
+    lodInstanceCapacityOverride: 01000000350000006d0000004a000000
+    autoThinning: 1
+    autoStartDistance: 0
+    autoFalloff: 1
+    autoMaxWidth: 1.25
+    fadePastMaxWidth: 0
+    slopeAlign: 0
+  - name: Rock_Small_03
+    unityTerrainPrototypeIndex: 71
+    lodMeshes:
+    - {fileID: -714838373295429512, guid: edf8686dec4348f4e82dbe888dcbef6d, type: 3}
+    - {fileID: 7845200811815625603, guid: edf8686dec4348f4e82dbe888dcbef6d, type: 3}
+    - {fileID: -6375558989779750178, guid: edf8686dec4348f4e82dbe888dcbef6d, type: 3}
+    - {fileID: 2216957081415899205, guid: edf8686dec4348f4e82dbe888dcbef6d, type: 3}
+    billboardStartLOD: -1
+    submeshMaterialsPerLOD:
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    heightOffset: 0
+    lod1PlusHeightOffset: 0
+    shouldInstance: 1
+    instanceAlways: 0
+    hasConnectors: 0
+    connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
+    connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
+    conflictCategory: 3
+    sizeVariability:
+      enabled: 0
+      mode: 1
+      minUniformScale: 0.7
+      maxUniformScale: 1.3
+      minHeightScale: 1.4
+      maxHeightScale: 0.8
+      minWidthScale: 0.9
+      maxWidthScale: 1.1
+      distributionSteepness: 2
+    impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
+    sourcePrefab: {fileID: 506143575566626045, guid: 291c2127c254e624897ce3ba29318c56, type: 3}
+    canopyOverlayEnabled: 0
+    canopyPaletteIndex: 0
+    canopyMaskByLOD: []
+    useDistanceLOD: 0
+    chunkRingsPerLOD: 00000000030000000400000005000000
+    lodDistancesVariable:
+    - 7.5
+    lodKeepFractions:
+    - 1
+    - 1
+    - 1
+    - 1
+    lodWidthMultipliers:
+    - 1
+    - 1
+    - 1
+    - 1
+    lodBandSettings: []
+    lodInstanceCapacityOverride: 01000000350000006d0000004a000000
+    autoThinning: 1
+    autoStartDistance: 0
+    autoFalloff: 1
+    autoMaxWidth: 1.25
+    fadePastMaxWidth: 0
+    slopeAlign: 0
+  - name: Rock_Cliff_01
+    unityTerrainPrototypeIndex: 72
+    lodMeshes:
+    - {fileID: 734913085119269190, guid: 44f3a6f3a0ba13f43a1b72f988b06efc, type: 3}
+    - {fileID: -2246771289077433143, guid: 44f3a6f3a0ba13f43a1b72f988b06efc, type: 3}
+    - {fileID: 7723379807165309717, guid: 44f3a6f3a0ba13f43a1b72f988b06efc, type: 3}
+    - {fileID: -2865531329666954017, guid: 44f3a6f3a0ba13f43a1b72f988b06efc, type: 3}
+    billboardStartLOD: -1
+    submeshMaterialsPerLOD:
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    heightOffset: 0
+    lod1PlusHeightOffset: 0
+    shouldInstance: 1
+    instanceAlways: 0
+    hasConnectors: 0
+    connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
+    connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
+    conflictCategory: 3
+    sizeVariability:
+      enabled: 0
+      mode: 1
+      minUniformScale: 0.7
+      maxUniformScale: 1.3
+      minHeightScale: 1.4
+      maxHeightScale: 0.8
+      minWidthScale: 0.9
+      maxWidthScale: 1.1
+      distributionSteepness: 2
+    impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
+    sourcePrefab: {fileID: 6581778241651662202, guid: e6e810231842f2a45a8e0f7aa20624ac, type: 3}
+    canopyOverlayEnabled: 0
+    canopyPaletteIndex: 0
+    canopyMaskByLOD: []
+    useDistanceLOD: 0
+    chunkRingsPerLOD: 00000000030000000400000005000000
+    lodDistancesVariable:
+    - 7.5
+    lodKeepFractions:
+    - 1
+    - 1
+    - 1
+    - 1
+    lodWidthMultipliers:
+    - 1
+    - 1
+    - 1
+    - 1
+    lodBandSettings: []
+    lodInstanceCapacityOverride: 01000000350000006d0000004a000000
+    autoThinning: 1
+    autoStartDistance: 0
+    autoFalloff: 1
+    autoMaxWidth: 1.25
+    fadePastMaxWidth: 0
+    slopeAlign: 0
+  - name: Rock_Cliff_02
+    unityTerrainPrototypeIndex: 73
+    lodMeshes:
+    - {fileID: -1100130010667983337, guid: 71c6910308a330346b853d58b06dfb2e, type: 3}
+    - {fileID: -3405349893242316166, guid: 71c6910308a330346b853d58b06dfb2e, type: 3}
+    - {fileID: -8769176158827939561, guid: 71c6910308a330346b853d58b06dfb2e, type: 3}
+    - {fileID: -4086123706924906903, guid: 71c6910308a330346b853d58b06dfb2e, type: 3}
+    billboardStartLOD: -1
+    submeshMaterialsPerLOD:
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    heightOffset: 0
+    lod1PlusHeightOffset: 0
+    shouldInstance: 1
+    instanceAlways: 0
+    hasConnectors: 0
+    connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
+    connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
+    conflictCategory: 3
+    sizeVariability:
+      enabled: 0
+      mode: 1
+      minUniformScale: 0.7
+      maxUniformScale: 1.3
+      minHeightScale: 1.4
+      maxHeightScale: 0.8
+      minWidthScale: 0.9
+      maxWidthScale: 1.1
+      distributionSteepness: 2
+    impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
+    sourcePrefab: {fileID: 2068564397896647549, guid: 94f05f2c1003f124cb3056f9d38ab34e, type: 3}
+    canopyOverlayEnabled: 0
+    canopyPaletteIndex: 0
+    canopyMaskByLOD: []
+    useDistanceLOD: 0
+    chunkRingsPerLOD: 00000000030000000400000005000000
+    lodDistancesVariable:
+    - 7.5
+    lodKeepFractions:
+    - 1
+    - 1
+    - 1
+    - 1
+    lodWidthMultipliers:
+    - 1
+    - 1
+    - 1
+    - 1
+    lodBandSettings: []
+    lodInstanceCapacityOverride: 01000000350000006d0000004a000000
+    autoThinning: 1
+    autoStartDistance: 0
+    autoFalloff: 1
+    autoMaxWidth: 1.25
+    fadePastMaxWidth: 0
+    slopeAlign: 0
+  - name: Rock_Flat_01
+    unityTerrainPrototypeIndex: 74
+    lodMeshes:
+    - {fileID: -688778472635900473, guid: e5ea7074142d2324d8b8cbfab6e5ff79, type: 3}
+    - {fileID: -5662653494696688284, guid: e5ea7074142d2324d8b8cbfab6e5ff79, type: 3}
+    - {fileID: 950856923497580538, guid: e5ea7074142d2324d8b8cbfab6e5ff79, type: 3}
+    - {fileID: -3060707112342478050, guid: e5ea7074142d2324d8b8cbfab6e5ff79, type: 3}
+    billboardStartLOD: -1
+    submeshMaterialsPerLOD:
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    heightOffset: 0
+    lod1PlusHeightOffset: 0
+    shouldInstance: 1
+    instanceAlways: 0
+    hasConnectors: 0
+    connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
+    connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
+    conflictCategory: 3
+    sizeVariability:
+      enabled: 0
+      mode: 1
+      minUniformScale: 0.7
+      maxUniformScale: 1.3
+      minHeightScale: 1.4
+      maxHeightScale: 0.8
+      minWidthScale: 0.9
+      maxWidthScale: 1.1
+      distributionSteepness: 2
+    impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
+    sourcePrefab: {fileID: 6224030575148601756, guid: ce8ae8e0b1b1aaf4d98fc3100244f24a, type: 3}
+    canopyOverlayEnabled: 0
+    canopyPaletteIndex: 0
+    canopyMaskByLOD: []
+    useDistanceLOD: 0
+    chunkRingsPerLOD: 00000000030000000400000005000000
+    lodDistancesVariable:
+    - 7.5
+    lodKeepFractions:
+    - 1
+    - 1
+    - 1
+    - 1
+    lodWidthMultipliers:
+    - 1
+    - 1
+    - 1
+    - 1
+    lodBandSettings: []
+    lodInstanceCapacityOverride: 01000000350000006d0000004a000000
+    autoThinning: 1
+    autoStartDistance: 0
+    autoFalloff: 1
+    autoMaxWidth: 1.25
+    fadePastMaxWidth: 0
+    slopeAlign: 0
+  - name: Rock_Large_01
+    unityTerrainPrototypeIndex: 75
+    lodMeshes:
+    - {fileID: -1813093079833577664, guid: cee14d611eae3644fb9ba9f8dd5c9dd8, type: 3}
+    - {fileID: -5215231401816384979, guid: cee14d611eae3644fb9ba9f8dd5c9dd8, type: 3}
+    - {fileID: -4767823104392330369, guid: cee14d611eae3644fb9ba9f8dd5c9dd8, type: 3}
+    - {fileID: 8316657487648104825, guid: cee14d611eae3644fb9ba9f8dd5c9dd8, type: 3}
+    - {fileID: -4079960463710337239, guid: cee14d611eae3644fb9ba9f8dd5c9dd8, type: 3}
+    billboardStartLOD: -1
+    submeshMaterialsPerLOD:
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    heightOffset: 0
+    lod1PlusHeightOffset: 0
+    shouldInstance: 1
+    instanceAlways: 0
+    hasConnectors: 0
+    connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
+    connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
+    conflictCategory: 3
+    sizeVariability:
+      enabled: 0
+      mode: 1
+      minUniformScale: 0.7
+      maxUniformScale: 1.3
+      minHeightScale: 1.4
+      maxHeightScale: 0.8
+      minWidthScale: 0.9
+      maxWidthScale: 1.1
+      distributionSteepness: 2
+    impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
+    sourcePrefab: {fileID: 3897096197092404960, guid: 4cb945b05882e544ca30591a89ae481a, type: 3}
+    canopyOverlayEnabled: 0
+    canopyPaletteIndex: 0
+    canopyMaskByLOD: []
+    useDistanceLOD: 0
+    chunkRingsPerLOD: 0000000003000000040000000500000006000000
+    lodDistancesVariable:
+    - 7.5
+    lodKeepFractions:
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    lodWidthMultipliers:
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    lodBandSettings: []
+    lodInstanceCapacityOverride: 01000000350000006d0000004a00000076000000
+    autoThinning: 1
+    autoStartDistance: 0
+    autoFalloff: 1
+    autoMaxWidth: 1.25
+    fadePastMaxWidth: 0
+    slopeAlign: 0
+  - name: Rock_Large_02
+    unityTerrainPrototypeIndex: 76
+    lodMeshes:
+    - {fileID: -6789796942796789602, guid: 5606fac9aa96a0042b22f2a1eedc33c6, type: 3}
+    - {fileID: -6030260888255111973, guid: 5606fac9aa96a0042b22f2a1eedc33c6, type: 3}
+    - {fileID: -3230299126157899350, guid: 5606fac9aa96a0042b22f2a1eedc33c6, type: 3}
+    - {fileID: 8305853447903141656, guid: 5606fac9aa96a0042b22f2a1eedc33c6, type: 3}
+    - {fileID: 4922634178826625799, guid: 5606fac9aa96a0042b22f2a1eedc33c6, type: 3}
+    billboardStartLOD: -1
+    submeshMaterialsPerLOD:
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    heightOffset: 0
+    lod1PlusHeightOffset: 0
+    shouldInstance: 1
+    instanceAlways: 0
+    hasConnectors: 0
+    connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
+    connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
+    conflictCategory: 3
+    sizeVariability:
+      enabled: 0
+      mode: 1
+      minUniformScale: 0.7
+      maxUniformScale: 1.3
+      minHeightScale: 1.4
+      maxHeightScale: 0.8
+      minWidthScale: 0.9
+      maxWidthScale: 1.1
+      distributionSteepness: 2
+    impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
+    sourcePrefab: {fileID: 908945633893002890, guid: e80f2f78a3d8c324d89f05dcf66ba963, type: 3}
+    canopyOverlayEnabled: 0
+    canopyPaletteIndex: 0
+    canopyMaskByLOD: []
+    useDistanceLOD: 0
+    chunkRingsPerLOD: 0000000003000000040000000500000006000000
+    lodDistancesVariable:
+    - 7.5
+    lodKeepFractions:
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    lodWidthMultipliers:
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    lodBandSettings: []
+    lodInstanceCapacityOverride: 01000000350000006d0000004a00000076000000
+    autoThinning: 1
+    autoStartDistance: 0
+    autoFalloff: 1
+    autoMaxWidth: 1.25
+    fadePastMaxWidth: 0
+    slopeAlign: 0
+  - name: Rock_Arch_01
+    unityTerrainPrototypeIndex: 77
+    lodMeshes:
+    - {fileID: -974026112086091504, guid: 9b4b31bf24c4f164e8fe4589ece0e47d, type: 3}
+    - {fileID: -3329483782292710666, guid: 9b4b31bf24c4f164e8fe4589ece0e47d, type: 3}
+    - {fileID: -5473330779512152728, guid: 9b4b31bf24c4f164e8fe4589ece0e47d, type: 3}
+    - {fileID: -7489057949027375131, guid: 9b4b31bf24c4f164e8fe4589ece0e47d, type: 3}
+    - {fileID: 4371646663817725780, guid: 9b4b31bf24c4f164e8fe4589ece0e47d, type: 3}
+    - {fileID: -8677371439936925392, guid: 9b4b31bf24c4f164e8fe4589ece0e47d, type: 3}
+    billboardStartLOD: -1
+    submeshMaterialsPerLOD:
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    heightOffset: 0
+    lod1PlusHeightOffset: 0
+    shouldInstance: 1
+    instanceAlways: 0
+    hasConnectors: 0
+    connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
+    connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
+    conflictCategory: 3
+    sizeVariability:
+      enabled: 0
+      mode: 1
+      minUniformScale: 0.7
+      maxUniformScale: 1.3
+      minHeightScale: 1.4
+      maxHeightScale: 0.8
+      minWidthScale: 0.9
+      maxWidthScale: 1.1
+      distributionSteepness: 2
+    impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
+    sourcePrefab: {fileID: 7724943586477441852, guid: a6efd4e0044bd014080b82cdde30f4bc, type: 3}
+    canopyOverlayEnabled: 0
+    canopyPaletteIndex: 0
+    canopyMaskByLOD: []
+    useDistanceLOD: 0
+    chunkRingsPerLOD: 000000000300000004000000050000000600000007000000
+    lodDistancesVariable:
+    - 7.5
+    lodKeepFractions:
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    lodWidthMultipliers:
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    lodBandSettings: []
+    lodInstanceCapacityOverride: 01000000350000006d0000004a0000007600000076000000
+    autoThinning: 1
+    autoStartDistance: 0
+    autoFalloff: 1
+    autoMaxWidth: 1.25
+    fadePastMaxWidth: 0
+    slopeAlign: 0
+  - name: Cairn_01
+    unityTerrainPrototypeIndex: 78
+    lodMeshes:
+    - {fileID: 3126217126837242480, guid: ea8fb3e947e273f4f870976c28be6826, type: 3}
+    - {fileID: 5217162443996581973, guid: ea8fb3e947e273f4f870976c28be6826, type: 3}
+    - {fileID: 1067029790605694631, guid: ea8fb3e947e273f4f870976c28be6826, type: 3}
+    - {fileID: -4719932120152360538, guid: ea8fb3e947e273f4f870976c28be6826, type: 3}
+    - {fileID: 6589556650069066999, guid: ea8fb3e947e273f4f870976c28be6826, type: 3}
+    billboardStartLOD: -1
+    submeshMaterialsPerLOD:
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    heightOffset: 0
+    lod1PlusHeightOffset: 0
+    shouldInstance: 1
+    instanceAlways: 0
+    hasConnectors: 0
+    connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
+    connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
+    conflictCategory: 3
+    sizeVariability:
+      enabled: 0
+      mode: 1
+      minUniformScale: 0.7
+      maxUniformScale: 1.3
+      minHeightScale: 1.4
+      maxHeightScale: 0.8
+      minWidthScale: 0.9
+      maxWidthScale: 1.1
+      distributionSteepness: 2
+    impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
+    sourcePrefab: {fileID: 8187254650229712798, guid: a6da151d50b91be4f9e8f76d7162d498, type: 3}
+    canopyOverlayEnabled: 0
+    canopyPaletteIndex: 0
+    canopyMaskByLOD: []
+    useDistanceLOD: 0
+    chunkRingsPerLOD: 0000000003000000040000000500000006000000
+    lodDistancesVariable:
+    - 7.5
+    lodKeepFractions:
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    lodWidthMultipliers:
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    lodBandSettings: []
+    lodInstanceCapacityOverride: 01000000350000006d0000004a00000076000000
+    autoThinning: 1
+    autoStartDistance: 0
+    autoFalloff: 1
+    autoMaxWidth: 1.25
+    fadePastMaxWidth: 0
+    slopeAlign: 0
+  - name: Water_LilyPads_01
+    unityTerrainPrototypeIndex: 79
+    lodMeshes:
+    - {fileID: 421724023717967739, guid: 9d7c0bb7b3083b34488964db3a6f6c72, type: 3}
+    - {fileID: 3927534964217283171, guid: 9d7c0bb7b3083b34488964db3a6f6c72, type: 3}
+    - {fileID: -8424444972894322438, guid: 9d7c0bb7b3083b34488964db3a6f6c72, type: 3}
+    - {fileID: -8020592732737642475, guid: 9d7c0bb7b3083b34488964db3a6f6c72, type: 3}
+    - {fileID: -220806646340436307, guid: 9d7c0bb7b3083b34488964db3a6f6c72, type: 3}
+    - {fileID: -7405306875277391423, guid: 9d7c0bb7b3083b34488964db3a6f6c72, type: 3}
+    billboardStartLOD: 99
+    submeshMaterialsPerLOD:
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    heightOffset: 0
+    lod1PlusHeightOffset: 0
+    shouldInstance: 1
+    instanceAlways: 1
+    hasConnectors: 0
+    connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
+    connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
+    conflictCategory: 3
+    sizeVariability:
+      enabled: 1
+      mode: 1
+      minUniformScale: 0.7
+      maxUniformScale: 1.3
+      minHeightScale: 1.4
+      maxHeightScale: 0.8
+      minWidthScale: 0.9
+      maxWidthScale: 1.1
+      distributionSteepness: 2
+    impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
+    sourcePrefab: {fileID: 6313643783876333010, guid: e1fcca8e9d25ab7438f52d9e6f7830e8, type: 3}
+    canopyOverlayEnabled: 0
+    canopyPaletteIndex: 0
+    canopyMaskByLOD: []
+    useDistanceLOD: 1
+    chunkRingsPerLOD: 
+    lodDistancesVariable:
+    - 6
+    - 12
+    - 25
+    - 50
+    - 100
+    - 600
+    lodKeepFractions:
+    - 1
+    - 1
+    - 0.9
+    - 0.8
+    - 0.7
+    - 0.4
+    lodWidthMultipliers:
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    lodBandSettings: []
+    lodInstanceCapacityOverride: 000000000000000000000000000000000000000000000000
+    autoThinning: 1
+    autoStartDistance: 0
+    autoFalloff: 0.5
+    autoMaxWidth: 1.1
+    fadePastMaxWidth: 1
+    slopeAlign: 0
+  - name: Water_Plants_01
+    unityTerrainPrototypeIndex: 80
+    lodMeshes:
+    - {fileID: 6282396619728206926, guid: ccaad2f81b40f454baa2829476fb8754, type: 3}
+    - {fileID: 6329702423779942804, guid: ccaad2f81b40f454baa2829476fb8754, type: 3}
+    - {fileID: 7584244527258437089, guid: ccaad2f81b40f454baa2829476fb8754, type: 3}
+    billboardStartLOD: -1
+    submeshMaterialsPerLOD:
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    heightOffset: 0
+    lod1PlusHeightOffset: 0
+    shouldInstance: 1
+    instanceAlways: 1
+    hasConnectors: 0
+    connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
+    connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
+    conflictCategory: 3
+    sizeVariability:
+      enabled: 1
+      mode: 1
+      minUniformScale: 0.7
+      maxUniformScale: 1.3
+      minHeightScale: 1.4
+      maxHeightScale: 0.8
+      minWidthScale: 0.9
+      maxWidthScale: 1.1
+      distributionSteepness: 2
+    impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
+    sourcePrefab: {fileID: 485989857604464270, guid: 650121e06b3aebf4889ecf9f5c199069, type: 3}
+    canopyOverlayEnabled: 0
+    canopyPaletteIndex: 0
+    canopyMaskByLOD: []
+    useDistanceLOD: 1
+    chunkRingsPerLOD: 
+    lodDistancesVariable:
+    - 6
+    - 50
+    - 800
+    lodKeepFractions:
+    - 1
+    - 0.9
+    - 0.3
+    lodWidthMultipliers:
+    - 1
+    - 1
+    - 1
+    lodBandSettings: []
+    lodInstanceCapacityOverride: 000000000000000000000000
+    autoThinning: 1
+    autoStartDistance: 0
+    autoFalloff: 0.5
+    autoMaxWidth: 1.1
+    fadePastMaxWidth: 1
+    slopeAlign: 0
+  - name: Water_Reeds_01
+    unityTerrainPrototypeIndex: 81
+    lodMeshes:
+    - {fileID: 6866252094995532467, guid: f356974e22b70ae41ae1578124850e7b, type: 3}
+    - {fileID: 3396242500602228337, guid: f356974e22b70ae41ae1578124850e7b, type: 3}
+    - {fileID: 5493901374423447798, guid: f356974e22b70ae41ae1578124850e7b, type: 3}
+    - {fileID: 5221413640939190410, guid: f356974e22b70ae41ae1578124850e7b, type: 3}
+    - {fileID: -5730480052195477103, guid: f356974e22b70ae41ae1578124850e7b, type: 3}
+    - {fileID: 1985939256624372858, guid: f356974e22b70ae41ae1578124850e7b, type: 3}
+    billboardStartLOD: -1
+    submeshMaterialsPerLOD:
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    heightOffset: 0
+    lod1PlusHeightOffset: 0
+    shouldInstance: 1
+    instanceAlways: 1
+    hasConnectors: 0
+    connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
+    connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
+    conflictCategory: 3
+    sizeVariability:
+      enabled: 1
+      mode: 1
+      minUniformScale: 0.7
+      maxUniformScale: 1.3
+      minHeightScale: 1.4
+      maxHeightScale: 0.8
+      minWidthScale: 0.9
+      maxWidthScale: 1.1
+      distributionSteepness: 2
+    impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
+    sourcePrefab: {fileID: 1506764485747081223, guid: ffa7f54f6ed717e4f834333306f25404, type: 3}
+    canopyOverlayEnabled: 0
+    canopyPaletteIndex: 0
+    canopyMaskByLOD: []
+    useDistanceLOD: 1
+    chunkRingsPerLOD: 
+    lodDistancesVariable:
+    - 6
+    - 12
+    - 25
+    - 50
+    - 100
+    - 800
+    lodKeepFractions:
+    - 1
+    - 0.95
+    - 0.9
+    - 0.8
+    - 0.7
+    - 0.3
+    lodWidthMultipliers:
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    lodBandSettings: []
+    lodInstanceCapacityOverride: 000000000000000000000000000000000000000000000000
+    autoThinning: 1
+    autoStartDistance: 0
+    autoFalloff: 0.5
+    autoMaxWidth: 1.1
+    fadePastMaxWidth: 1
+    slopeAlign: 0
+  - name: Mushroom_Brown_01
+    unityTerrainPrototypeIndex: 82
+    lodMeshes:
+    - {fileID: -6739122019785912600, guid: 6db99be2bc2dbe04d9a6921f328181cb, type: 3}
+    - {fileID: -9050329792579381467, guid: 6db99be2bc2dbe04d9a6921f328181cb, type: 3}
+    - {fileID: -5953574415916232836, guid: 6db99be2bc2dbe04d9a6921f328181cb, type: 3}
+    billboardStartLOD: -1
+    submeshMaterialsPerLOD:
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    heightOffset: 0
+    lod1PlusHeightOffset: 0
+    shouldInstance: 1
+    instanceAlways: 1
+    hasConnectors: 0
+    connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
+    connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
+    conflictCategory: 3
+    sizeVariability:
+      enabled: 1
+      mode: 1
+      minUniformScale: 0.7
+      maxUniformScale: 1.3
+      minHeightScale: 1.4
+      maxHeightScale: 0.8
+      minWidthScale: 0.9
+      maxWidthScale: 1.1
+      distributionSteepness: 2
+    impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
+    sourcePrefab: {fileID: 7224046663088366026, guid: f9f8f78ac526423499bb7be9f24ef1da, type: 3}
+    canopyOverlayEnabled: 0
+    canopyPaletteIndex: 0
+    canopyMaskByLOD: []
+    useDistanceLOD: 1
+    chunkRingsPerLOD: 
+    lodDistancesVariable:
+    - 4
+    - 40
+    - 900
+    lodKeepFractions:
+    - 1
+    - 0.85
+    - 0.15
+    lodWidthMultipliers:
+    - 1
+    - 1
+    - 1
+    lodBandSettings: []
+    lodInstanceCapacityOverride: 000000000000000000000000
+    autoThinning: 1
+    autoStartDistance: 0
+    autoFalloff: 0.5
+    autoMaxWidth: 1.1
+    fadePastMaxWidth: 1
+    slopeAlign: 0
+  - name: Mushroom_Red_01
+    unityTerrainPrototypeIndex: 83
+    lodMeshes:
+    - {fileID: -5099688239525335425, guid: 4e0400873e1d12b47b980b585522f5dc, type: 3}
+    - {fileID: -589077925989666401, guid: 4e0400873e1d12b47b980b585522f5dc, type: 3}
+    - {fileID: 1223289874496356567, guid: 4e0400873e1d12b47b980b585522f5dc, type: 3}
+    billboardStartLOD: -1
+    submeshMaterialsPerLOD:
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    heightOffset: 0
+    lod1PlusHeightOffset: 0
+    shouldInstance: 1
+    instanceAlways: 1
+    hasConnectors: 0
+    connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
+    connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
+    conflictCategory: 3
+    sizeVariability:
+      enabled: 1
+      mode: 1
+      minUniformScale: 0.7
+      maxUniformScale: 1.3
+      minHeightScale: 1.4
+      maxHeightScale: 0.8
+      minWidthScale: 0.9
+      maxWidthScale: 1.1
+      distributionSteepness: 2
+    impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
+    sourcePrefab: {fileID: 1766512059760542026, guid: 0dce2c40b2388b9488632684ded8df4a, type: 3}
+    canopyOverlayEnabled: 0
+    canopyPaletteIndex: 0
+    canopyMaskByLOD: []
+    useDistanceLOD: 1
+    chunkRingsPerLOD: 
+    lodDistancesVariable:
+    - 4
+    - 40
+    - 900
+    lodKeepFractions:
+    - 1
+    - 0.85
+    - 0.15
+    lodWidthMultipliers:
+    - 1
+    - 1
+    - 1
+    lodBandSettings: []
+    lodInstanceCapacityOverride: 000000000000000000000000
+    autoThinning: 1
+    autoStartDistance: 0
+    autoFalloff: 0.5
+    autoMaxWidth: 1.1
+    fadePastMaxWidth: 1
+    slopeAlign: 0
+  - name: Mushroom_Red_02
+    unityTerrainPrototypeIndex: 84
+    lodMeshes:
+    - {fileID: 1212443094519210235, guid: c916b823bdf0a2345adbd873f65737de, type: 3}
+    - {fileID: -7527172769674754898, guid: c916b823bdf0a2345adbd873f65737de, type: 3}
+    - {fileID: -4515287875105392625, guid: c916b823bdf0a2345adbd873f65737de, type: 3}
+    billboardStartLOD: -1
+    submeshMaterialsPerLOD:
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    heightOffset: 0
+    lod1PlusHeightOffset: 0
+    shouldInstance: 1
+    instanceAlways: 1
+    hasConnectors: 0
+    connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
+    connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
+    conflictCategory: 3
+    sizeVariability:
+      enabled: 1
+      mode: 1
+      minUniformScale: 0.7
+      maxUniformScale: 1.3
+      minHeightScale: 1.4
+      maxHeightScale: 0.8
+      minWidthScale: 0.9
+      maxWidthScale: 1.1
+      distributionSteepness: 2
+    impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
+    sourcePrefab: {fileID: 556882922080248741, guid: af06fa0a9b7c08045958a02049fde8b1, type: 3}
+    canopyOverlayEnabled: 0
+    canopyPaletteIndex: 0
+    canopyMaskByLOD: []
+    useDistanceLOD: 1
+    chunkRingsPerLOD: 
+    lodDistancesVariable:
+    - 4
+    - 40
+    - 900
+    lodKeepFractions:
+    - 1
+    - 0.85
+    - 0.15
+    lodWidthMultipliers:
+    - 1
+    - 1
+    - 1
+    lodBandSettings: []
+    lodInstanceCapacityOverride: 000000000000000000000000
+    autoThinning: 1
+    autoStartDistance: 0
+    autoFalloff: 0.5
+    autoMaxWidth: 1.1
+    fadePastMaxWidth: 1
+    slopeAlign: 0
+  - name: Ground_Mound_02
+    unityTerrainPrototypeIndex: 85
+    lodMeshes:
+    - {fileID: -963117946801541236, guid: b7bb1248acebe0f45bdd2b3116d213e2, type: 3}
+    - {fileID: 1815065970450244501, guid: b7bb1248acebe0f45bdd2b3116d213e2, type: 3}
+    billboardStartLOD: -1
+    submeshMaterialsPerLOD:
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    heightOffset: 0
+    lod1PlusHeightOffset: 0
+    shouldInstance: 1
+    instanceAlways: 0
+    hasConnectors: 0
+    connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
+    connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
+    conflictCategory: 3
+    sizeVariability:
+      enabled: 0
+      mode: 1
+      minUniformScale: 0.7
+      maxUniformScale: 1.3
+      minHeightScale: 1.4
+      maxHeightScale: 0.8
+      minWidthScale: 0.9
+      maxWidthScale: 1.1
+      distributionSteepness: 2
+    impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
+    sourcePrefab: {fileID: 6246853055190224016, guid: 0426e0b901c368946a70fdf0226379b5, type: 3}
+    canopyOverlayEnabled: 0
+    canopyPaletteIndex: 0
+    canopyMaskByLOD: []
+    useDistanceLOD: 0
+    chunkRingsPerLOD: 0000000003000000
+    lodDistancesVariable:
+    - 7.5
+    lodKeepFractions:
+    - 1
+    - 1
+    lodWidthMultipliers:
+    - 1
+    - 1
+    lodBandSettings: []
+    lodInstanceCapacityOverride: 0100000035000000
+    autoThinning: 1
+    autoStartDistance: 0
+    autoFalloff: 1
+    autoMaxWidth: 1.25
+    fadePastMaxWidth: 0
+    slopeAlign: 0
+  - name: Ground_Pebbles_01
+    unityTerrainPrototypeIndex: 86
+    lodMeshes:
+    - {fileID: -8154129769225502535, guid: 4a7b6be9d7c0fc948bebc4ffec2392c2, type: 3}
+    - {fileID: 4186262093450605128, guid: 4a7b6be9d7c0fc948bebc4ffec2392c2, type: 3}
+    - {fileID: -7545094834678270725, guid: 4a7b6be9d7c0fc948bebc4ffec2392c2, type: 3}
+    - {fileID: 725382528595288105, guid: 4a7b6be9d7c0fc948bebc4ffec2392c2, type: 3}
+    - {fileID: -2027073381610152765, guid: 4a7b6be9d7c0fc948bebc4ffec2392c2, type: 3}
+    - {fileID: 8305336445387807298, guid: 4a7b6be9d7c0fc948bebc4ffec2392c2, type: 3}
+    billboardStartLOD: -1
+    submeshMaterialsPerLOD:
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    heightOffset: 0
+    lod1PlusHeightOffset: 0
+    shouldInstance: 1
+    instanceAlways: 1
+    hasConnectors: 0
+    connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
+    connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
+    conflictCategory: 3
+    sizeVariability:
+      enabled: 1
+      mode: 1
+      minUniformScale: 0.7
+      maxUniformScale: 1.3
+      minHeightScale: 1.4
+      maxHeightScale: 0.8
+      minWidthScale: 0.9
+      maxWidthScale: 1.1
+      distributionSteepness: 2
+    impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
+    sourcePrefab: {fileID: 3255526120854900504, guid: 51248ef1daabe104ab681d3e8ae1c7cf, type: 3}
+    canopyOverlayEnabled: 0
+    canopyPaletteIndex: 0
+    canopyMaskByLOD: []
+    useDistanceLOD: 1
+    chunkRingsPerLOD: 
+    lodDistancesVariable:
+    - 4
+    - 10
+    - 20
+    - 40
+    - 80
+    - 400
+    lodKeepFractions:
+    - 1
+    - 0.95
+    - 0.9
+    - 0.85
+    - 0.6
+    - 0.15
+    lodWidthMultipliers:
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    lodBandSettings: []
+    lodInstanceCapacityOverride: 000000000000000000000000000000000000000000000000
+    autoThinning: 1
+    autoStartDistance: 0
+    autoFalloff: 0.5
+    autoMaxWidth: 1.1
+    fadePastMaxWidth: 1
+    slopeAlign: 1
+  - name: Ground_Pebbles_02
+    unityTerrainPrototypeIndex: 87
+    lodMeshes:
+    - {fileID: -6891910302781717195, guid: 2efa235702b46a04d9307511442c7044, type: 3}
+    - {fileID: -9097018805947756584, guid: 2efa235702b46a04d9307511442c7044, type: 3}
+    - {fileID: 8290852832899030906, guid: 2efa235702b46a04d9307511442c7044, type: 3}
+    - {fileID: -1826807878302223256, guid: 2efa235702b46a04d9307511442c7044, type: 3}
+    - {fileID: 3939299462222750819, guid: 2efa235702b46a04d9307511442c7044, type: 3}
+    - {fileID: 3567633296496265927, guid: 2efa235702b46a04d9307511442c7044, type: 3}
+    billboardStartLOD: -1
+    submeshMaterialsPerLOD:
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    heightOffset: 0
+    lod1PlusHeightOffset: 0
+    shouldInstance: 1
+    instanceAlways: 1
+    hasConnectors: 0
+    connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
+    connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
+    conflictCategory: 3
+    sizeVariability:
+      enabled: 1
+      mode: 1
+      minUniformScale: 0.7
+      maxUniformScale: 1.3
+      minHeightScale: 1.4
+      maxHeightScale: 0.8
+      minWidthScale: 0.9
+      maxWidthScale: 1.1
+      distributionSteepness: 2
+    impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
+    sourcePrefab: {fileID: 8504616665091002128, guid: 49ed451cd3314fd4981e5634eae33b9c, type: 3}
+    canopyOverlayEnabled: 0
+    canopyPaletteIndex: 0
+    canopyMaskByLOD: []
+    useDistanceLOD: 1
+    chunkRingsPerLOD: 
+    lodDistancesVariable:
+    - 4
+    - 10
+    - 20
+    - 40
+    - 80
+    - 400
+    lodKeepFractions:
+    - 1
+    - 0.95
+    - 0.9
+    - 0.85
+    - 0.6
+    - 0.15
+    lodWidthMultipliers:
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    lodBandSettings: []
+    lodInstanceCapacityOverride: 000000000000000000000000000000000000000000000000
+    autoThinning: 1
+    autoStartDistance: 0
+    autoFalloff: 0.5
+    autoMaxWidth: 1.1
+    fadePastMaxWidth: 1
+    slopeAlign: 1
+  - name: Ground_Pinecone_01
+    unityTerrainPrototypeIndex: 88
+    lodMeshes:
+    - {fileID: 6986134255446959920, guid: 07a3e95e90cb72e4896d9970c1838e62, type: 3}
+    - {fileID: 4643320266944594119, guid: 07a3e95e90cb72e4896d9970c1838e62, type: 3}
+    - {fileID: 3266418388309697292, guid: 07a3e95e90cb72e4896d9970c1838e62, type: 3}
+    - {fileID: 8410647138104985709, guid: 07a3e95e90cb72e4896d9970c1838e62, type: 3}
+    billboardStartLOD: -1
+    submeshMaterialsPerLOD:
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    heightOffset: 0
+    lod1PlusHeightOffset: 0
+    shouldInstance: 1
+    instanceAlways: 1
+    hasConnectors: 0
+    connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
+    connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
+    conflictCategory: 3
+    sizeVariability:
+      enabled: 1
+      mode: 1
+      minUniformScale: 0.7
+      maxUniformScale: 1.3
+      minHeightScale: 1.4
+      maxHeightScale: 0.8
+      minWidthScale: 0.9
+      maxWidthScale: 1.1
+      distributionSteepness: 2
+    impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
+    sourcePrefab: {fileID: 6720353346682771739, guid: 1df44c007e2e19f4a902fccc04c7fe0f, type: 3}
+    canopyOverlayEnabled: 0
+    canopyPaletteIndex: 0
+    canopyMaskByLOD: []
+    useDistanceLOD: 1
+    chunkRingsPerLOD: 
+    lodDistancesVariable:
+    - 5
+    - 15
+    - 40
+    - 300
+    lodKeepFractions:
+    - 1
+    - 1
+    - 0.9
+    - 0.5
+    lodWidthMultipliers:
+    - 1
+    - 1
+    - 1
+    - 1
+    lodBandSettings: []
+    lodInstanceCapacityOverride: 00000000000000000000000000000000
+    autoThinning: 1
+    autoStartDistance: 0
+    autoFalloff: 0.5
+    autoMaxWidth: 1.1
+    fadePastMaxWidth: 1
+    slopeAlign: 0
+  - name: Ground_Pinecone_02
+    unityTerrainPrototypeIndex: 89
+    lodMeshes:
+    - {fileID: 5374994417841188850, guid: 2635a618daa5b5e41bd7fa300137e870, type: 3}
+    - {fileID: -1642347314355199349, guid: 2635a618daa5b5e41bd7fa300137e870, type: 3}
+    - {fileID: 8279536547189487251, guid: 2635a618daa5b5e41bd7fa300137e870, type: 3}
+    - {fileID: 3494396426296955512, guid: 2635a618daa5b5e41bd7fa300137e870, type: 3}
+    billboardStartLOD: -1
+    submeshMaterialsPerLOD:
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    heightOffset: 0
+    lod1PlusHeightOffset: 0
+    shouldInstance: 1
+    instanceAlways: 1
+    hasConnectors: 0
+    connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
+    connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
+    conflictCategory: 3
+    sizeVariability:
+      enabled: 1
+      mode: 1
+      minUniformScale: 0.7
+      maxUniformScale: 1.3
+      minHeightScale: 1.4
+      maxHeightScale: 0.8
+      minWidthScale: 0.9
+      maxWidthScale: 1.1
+      distributionSteepness: 2
+    impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
+    sourcePrefab: {fileID: 1231156952538173701, guid: 214b9039fee54d947b44f5b9fed847e8, type: 3}
+    canopyOverlayEnabled: 0
+    canopyPaletteIndex: 0
+    canopyMaskByLOD: []
+    useDistanceLOD: 1
+    chunkRingsPerLOD: 
+    lodDistancesVariable:
+    - 5
+    - 15
+    - 40
+    - 300
+    lodKeepFractions:
+    - 1
+    - 1
+    - 0.9
+    - 0.5
+    lodWidthMultipliers:
+    - 1
+    - 1
+    - 1
+    - 1
+    lodBandSettings: []
+    lodInstanceCapacityOverride: 00000000000000000000000000000000
+    autoThinning: 1
+    autoStartDistance: 0
+    autoFalloff: 0.5
+    autoMaxWidth: 1.1
+    fadePastMaxWidth: 1
+    slopeAlign: 0
+  - name: Ground_Twigs_01
+    unityTerrainPrototypeIndex: 90
+    lodMeshes:
+    - {fileID: 3191626559103716627, guid: bbc47b62da07eaa4d845f881d380ef3f, type: 3}
+    - {fileID: -3926958633628974849, guid: bbc47b62da07eaa4d845f881d380ef3f, type: 3}
+    - {fileID: -589753040622097118, guid: bbc47b62da07eaa4d845f881d380ef3f, type: 3}
+    - {fileID: 6995976786057628330, guid: bbc47b62da07eaa4d845f881d380ef3f, type: 3}
+    - {fileID: 5637023307911166109, guid: bbc47b62da07eaa4d845f881d380ef3f, type: 3}
+    - {fileID: 5844863171428546337, guid: bbc47b62da07eaa4d845f881d380ef3f, type: 3}
+    billboardStartLOD: -1
+    submeshMaterialsPerLOD:
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    heightOffset: 0
+    lod1PlusHeightOffset: 0
+    shouldInstance: 1
+    instanceAlways: 1
+    hasConnectors: 0
+    connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
+    connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
+    conflictCategory: 3
+    sizeVariability:
+      enabled: 1
+      mode: 1
+      minUniformScale: 0.7
+      maxUniformScale: 1.3
+      minHeightScale: 1.4
+      maxHeightScale: 0.8
+      minWidthScale: 0.9
+      maxWidthScale: 1.1
+      distributionSteepness: 2
+    impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
+    sourcePrefab: {fileID: 7232210201429114783, guid: 9f0b67f2b92e8144182d74eb05467808, type: 3}
+    canopyOverlayEnabled: 0
+    canopyPaletteIndex: 0
+    canopyMaskByLOD: []
+    useDistanceLOD: 1
+    chunkRingsPerLOD: 
+    lodDistancesVariable:
+    - 4
+    - 10
+    - 20
+    - 40
+    - 80
+    - 400
+    lodKeepFractions:
+    - 1
+    - 0.95
+    - 0.9
+    - 0.85
+    - 0.6
+    - 0.15
+    lodWidthMultipliers:
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    lodBandSettings: []
+    lodInstanceCapacityOverride: 000000000000000000000000000000000000000000000000
+    autoThinning: 1
+    autoStartDistance: 0
+    autoFalloff: 0.5
+    autoMaxWidth: 1.1
+    fadePastMaxWidth: 1
+    slopeAlign: 1
+  - name: Antlers_01
+    unityTerrainPrototypeIndex: 91
+    lodMeshes:
+    - {fileID: -7515491354005883349, guid: b3655f4673991904e8f7caedf23627c1, type: 3}
+    - {fileID: 5384756367847161886, guid: b3655f4673991904e8f7caedf23627c1, type: 3}
+    - {fileID: 2032612361266632276, guid: b3655f4673991904e8f7caedf23627c1, type: 3}
+    - {fileID: -1829017389684338674, guid: b3655f4673991904e8f7caedf23627c1, type: 3}
+    - {fileID: 3151480468299911153, guid: b3655f4673991904e8f7caedf23627c1, type: 3}
+    - {fileID: -5065551237107169420, guid: b3655f4673991904e8f7caedf23627c1, type: 3}
+    billboardStartLOD: -1
+    submeshMaterialsPerLOD:
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    heightOffset: 0
+    lod1PlusHeightOffset: 0
+    shouldInstance: 1
+    instanceAlways: 0
+    hasConnectors: 0
+    connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
+    connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
+    conflictCategory: 3
+    sizeVariability:
+      enabled: 0
+      mode: 1
+      minUniformScale: 0.7
+      maxUniformScale: 1.3
+      minHeightScale: 1.4
+      maxHeightScale: 0.8
+      minWidthScale: 0.9
+      maxWidthScale: 1.1
+      distributionSteepness: 2
+    impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
+    sourcePrefab: {fileID: 7639220101141421071, guid: 84e6e0ec2c7ebed4b8b52601de15e683, type: 3}
+    canopyOverlayEnabled: 0
+    canopyPaletteIndex: 0
+    canopyMaskByLOD: []
+    useDistanceLOD: 0
+    chunkRingsPerLOD: 000000000300000004000000050000000600000007000000
+    lodDistancesVariable:
+    - 7.5
+    lodKeepFractions:
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    lodWidthMultipliers:
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    lodBandSettings: []
+    lodInstanceCapacityOverride: 01000000350000006d0000004a0000007600000076000000
+    autoThinning: 1
+    autoStartDistance: 0
+    autoFalloff: 1
+    autoMaxWidth: 1.25
+    fadePastMaxWidth: 0
+    slopeAlign: 0
+  - name: Beehive_Wild_01
+    unityTerrainPrototypeIndex: 92
+    lodMeshes:
+    - {fileID: 5981223319353975596, guid: d0751662d0abc1d45a38d73faa376aed, type: 3}
+    - {fileID: 1918215933547790928, guid: d0751662d0abc1d45a38d73faa376aed, type: 3}
+    - {fileID: -687314532026071282, guid: d0751662d0abc1d45a38d73faa376aed, type: 3}
+    - {fileID: 5519754522526840074, guid: d0751662d0abc1d45a38d73faa376aed, type: 3}
+    - {fileID: -1255963856664672318, guid: d0751662d0abc1d45a38d73faa376aed, type: 3}
+    - {fileID: -3093878689102209210, guid: d0751662d0abc1d45a38d73faa376aed, type: 3}
+    billboardStartLOD: -1
+    submeshMaterialsPerLOD:
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    heightOffset: 0
+    lod1PlusHeightOffset: 0
+    shouldInstance: 1
+    instanceAlways: 0
+    hasConnectors: 0
+    connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
+    connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
+    conflictCategory: 3
+    sizeVariability:
+      enabled: 0
+      mode: 1
+      minUniformScale: 0.7
+      maxUniformScale: 1.3
+      minHeightScale: 1.4
+      maxHeightScale: 0.8
+      minWidthScale: 0.9
+      maxWidthScale: 1.1
+      distributionSteepness: 2
+    impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
+    sourcePrefab: {fileID: 569185076924731314, guid: bc5786ad357d6b94fa74a12049f92da4, type: 3}
+    canopyOverlayEnabled: 0
+    canopyPaletteIndex: 0
+    canopyMaskByLOD: []
+    useDistanceLOD: 0
+    chunkRingsPerLOD: 000000000300000004000000050000000600000007000000
+    lodDistancesVariable:
+    - 7.5
+    lodKeepFractions:
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    lodWidthMultipliers:
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    lodBandSettings: []
+    lodInstanceCapacityOverride: 01000000350000006d0000004a0000007600000076000000
+    autoThinning: 1
+    autoStartDistance: 0
+    autoFalloff: 1
+    autoMaxWidth: 1.25
+    fadePastMaxWidth: 0
+    slopeAlign: 0
+  - name: Ground_Feathers_01
+    unityTerrainPrototypeIndex: 93
+    lodMeshes:
+    - {fileID: 3992847274579658255, guid: f755519769272fa4bb7acc1ac8e84a89, type: 3}
+    - {fileID: -1320852667361111694, guid: f755519769272fa4bb7acc1ac8e84a89, type: 3}
+    - {fileID: 39448553119900890, guid: f755519769272fa4bb7acc1ac8e84a89, type: 3}
+    billboardStartLOD: 99
+    submeshMaterialsPerLOD:
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    heightOffset: 0
+    lod1PlusHeightOffset: 0
+    shouldInstance: 1
+    instanceAlways: 1
+    hasConnectors: 0
+    connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
+    connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
+    conflictCategory: 3
+    sizeVariability:
+      enabled: 1
+      mode: 1
+      minUniformScale: 0.7
+      maxUniformScale: 1.3
+      minHeightScale: 1.4
+      maxHeightScale: 0.8
+      minWidthScale: 0.9
+      maxWidthScale: 1.1
+      distributionSteepness: 2
+    impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
+    sourcePrefab: {fileID: 8075656443387501640, guid: 24d8c626b1f34c646b7c1282a6091e5d, type: 3}
+    canopyOverlayEnabled: 0
+    canopyPaletteIndex: 0
+    canopyMaskByLOD: []
+    useDistanceLOD: 1
+    chunkRingsPerLOD: 
+    lodDistancesVariable:
+    - 4
+    - 30
+    - 300
+    lodKeepFractions:
+    - 1
+    - 0.85
+    - 0.3
+    lodWidthMultipliers:
+    - 1
+    - 1
+    - 1
+    lodBandSettings: []
+    lodInstanceCapacityOverride: 000000000000000000000000
+    autoThinning: 1
+    autoStartDistance: 0
+    autoFalloff: 0.5
+    autoMaxWidth: 1.1
+    fadePastMaxWidth: 1
+    slopeAlign: 1
+  - name: Nest_Bird_01
+    unityTerrainPrototypeIndex: 94
+    lodMeshes:
+    - {fileID: -6773865348469334962, guid: 9c1e4eb2d04a825499c2a5dc8e0126ae, type: 3}
+    - {fileID: -1478969833245620763, guid: 9c1e4eb2d04a825499c2a5dc8e0126ae, type: 3}
+    - {fileID: -2613101121996993957, guid: 9c1e4eb2d04a825499c2a5dc8e0126ae, type: 3}
+    - {fileID: 6870237416069142899, guid: 9c1e4eb2d04a825499c2a5dc8e0126ae, type: 3}
+    billboardStartLOD: -1
+    submeshMaterialsPerLOD:
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    heightOffset: 0
+    lod1PlusHeightOffset: 0
+    shouldInstance: 1
+    instanceAlways: 0
+    hasConnectors: 0
+    connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
+    connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
+    conflictCategory: 3
+    sizeVariability:
+      enabled: 0
+      mode: 1
+      minUniformScale: 0.7
+      maxUniformScale: 1.3
+      minHeightScale: 1.4
+      maxHeightScale: 0.8
+      minWidthScale: 0.9
+      maxWidthScale: 1.1
+      distributionSteepness: 2
+    impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
+    sourcePrefab: {fileID: 2186131972419802940, guid: f9140f5ca700ef940a093a1c9849209c, type: 3}
+    canopyOverlayEnabled: 0
+    canopyPaletteIndex: 0
+    canopyMaskByLOD: []
+    useDistanceLOD: 0
+    chunkRingsPerLOD: 00000000030000000400000005000000
+    lodDistancesVariable:
+    - 7.5
+    lodKeepFractions:
+    - 1
+    - 1
+    - 1
+    - 1
+    lodWidthMultipliers:
+    - 1
+    - 1
+    - 1
+    - 1
+    lodBandSettings: []
+    lodInstanceCapacityOverride: 01000000350000006d0000004a000000
+    autoThinning: 1
+    autoStartDistance: 0
+    autoFalloff: 1
+    autoMaxWidth: 1.25
+    fadePastMaxWidth: 0
+    slopeAlign: 0
+  - name: SpiderWeb_01
+    unityTerrainPrototypeIndex: 95
+    lodMeshes:
+    - {fileID: -398355864064632284, guid: 75c62c74d9f75624ebfb555996d1f3ca, type: 3}
+    - {fileID: 8076621931650210004, guid: 75c62c74d9f75624ebfb555996d1f3ca, type: 3}
+    billboardStartLOD: 99
+    submeshMaterialsPerLOD:
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: ba0e0fcf416a4b64785a188e15094c70, type: 2}
+    heightOffset: 0
+    lod1PlusHeightOffset: 0
+    shouldInstance: 1
+    instanceAlways: 0
+    hasConnectors: 0
+    connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
+    connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
+    conflictCategory: 3
+    sizeVariability:
+      enabled: 0
+      mode: 1
+      minUniformScale: 0.7
+      maxUniformScale: 1.3
+      minHeightScale: 1.4
+      maxHeightScale: 0.8
+      minWidthScale: 0.9
+      maxWidthScale: 1.1
+      distributionSteepness: 2
+    impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
+    sourcePrefab: {fileID: 2229394053634962754, guid: 5a204369fdd43ff499e981a5266cf41d, type: 3}
+    canopyOverlayEnabled: 0
+    canopyPaletteIndex: 0
+    canopyMaskByLOD: []
+    useDistanceLOD: 0
+    chunkRingsPerLOD: 0000000003000000
+    lodDistancesVariable:
+    - 7.5
+    lodKeepFractions:
+    - 1
+    - 1
+    lodWidthMultipliers:
+    - 1
+    - 1
+    lodBandSettings: []
+    lodInstanceCapacityOverride: 0100000035000000
+    autoThinning: 1
+    autoStartDistance: 0
+    autoFalloff: 1
+    autoMaxWidth: 1.25
+    fadePastMaxWidth: 0
+    slopeAlign: 0
+  - name: Misc_SugarCane
+    unityTerrainPrototypeIndex: 96
+    lodMeshes:
+    - {fileID: 2207147687788811411, guid: 14aa941e7c95d024e8cc871a132644a8, type: 3}
+    - {fileID: 8716902101636870271, guid: 14aa941e7c95d024e8cc871a132644a8, type: 3}
+    - {fileID: 2535807578404081530, guid: 14aa941e7c95d024e8cc871a132644a8, type: 3}
+    - {fileID: 2642489858789228638, guid: 14aa941e7c95d024e8cc871a132644a8, type: 3}
+    - {fileID: -8663673148146426179, guid: 14aa941e7c95d024e8cc871a132644a8, type: 3}
+    - {fileID: 833385686520232056, guid: 14aa941e7c95d024e8cc871a132644a8, type: 3}
+    billboardStartLOD: -1
+    submeshMaterialsPerLOD:
+    - submeshMaterials:
+      - {fileID: 2100000, guid: c67c52bceba4b87448857f389202c93c, type: 2}
+      - {fileID: 2100000, guid: b57c00554b41a684992fecf8b085fc96, type: 2}
+      - {fileID: 2100000, guid: 539183828b2eac34d9de2b93873469eb, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: c67c52bceba4b87448857f389202c93c, type: 2}
+      - {fileID: 2100000, guid: 539183828b2eac34d9de2b93873469eb, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: c67c52bceba4b87448857f389202c93c, type: 2}
+      - {fileID: 2100000, guid: 539183828b2eac34d9de2b93873469eb, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: c67c52bceba4b87448857f389202c93c, type: 2}
+      - {fileID: 2100000, guid: 539183828b2eac34d9de2b93873469eb, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: c67c52bceba4b87448857f389202c93c, type: 2}
+      - {fileID: 2100000, guid: 539183828b2eac34d9de2b93873469eb, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: c67c52bceba4b87448857f389202c93c, type: 2}
+    heightOffset: 0
+    lod1PlusHeightOffset: 0
+    shouldInstance: 1
+    instanceAlways: 1
+    hasConnectors: 0
+    connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
+    connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
+    conflictCategory: 3
+    sizeVariability:
+      enabled: 1
+      mode: 1
+      minUniformScale: 0.7
+      maxUniformScale: 1.3
+      minHeightScale: 1.4
+      maxHeightScale: 0.8
+      minWidthScale: 0.9
+      maxWidthScale: 1.1
+      distributionSteepness: 2
+    impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
+    sourcePrefab: {fileID: 7273603962265068592, guid: 25846f237152db545b1d8607cf30fe5a, type: 3}
+    canopyOverlayEnabled: 0
+    canopyPaletteIndex: 0
+    canopyMaskByLOD: []
+    useDistanceLOD: 1
+    chunkRingsPerLOD: 
+    lodDistancesVariable:
+    - 6
+    - 12
+    - 25
+    - 45
+    - 90
+    - 600
+    lodKeepFractions:
+    - 1
+    - 1
+    - 1
+    - 1
+    - 0.9
+    - 0.7
+    lodWidthMultipliers:
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    lodBandSettings: []
+    lodInstanceCapacityOverride: 000000000000000000000000000000000000000000000000
+    autoThinning: 1
+    autoStartDistance: 0
+    autoFalloff: 1.3
+    autoMaxWidth: 28
+    fadePastMaxWidth: 1
+    slopeAlign: 0
+  - name: Grass4
+    unityTerrainPrototypeIndex: 97
+    lodMeshes:
+    - {fileID: -5642945706926575060, guid: 393175ea23cf936448874685122b0f5a, type: 3}
+    - {fileID: 7850730906339037450, guid: 393175ea23cf936448874685122b0f5a, type: 3}
+    - {fileID: -905329668548660299, guid: 393175ea23cf936448874685122b0f5a, type: 3}
+    - {fileID: -1159209453232877233, guid: 393175ea23cf936448874685122b0f5a, type: 3}
+    - {fileID: -6261103254140399767, guid: 393175ea23cf936448874685122b0f5a, type: 3}
+    - {fileID: 669684925939759991, guid: 393175ea23cf936448874685122b0f5a, type: 3}
+    billboardStartLOD: -1
+    submeshMaterialsPerLOD:
+    - submeshMaterials:
+      - {fileID: 2100000, guid: 47473bee510dcb846a953e6af5ec8b4a, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: 47473bee510dcb846a953e6af5ec8b4a, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: 47473bee510dcb846a953e6af5ec8b4a, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: 47473bee510dcb846a953e6af5ec8b4a, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: 47473bee510dcb846a953e6af5ec8b4a, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: 47473bee510dcb846a953e6af5ec8b4a, type: 2}
+    heightOffset: 0
+    lod1PlusHeightOffset: 0
+    shouldInstance: 1
+    instanceAlways: 1
+    hasConnectors: 0
+    connectorStartLocal: {x: -0.5, y: 0, z: 0}
+    connectorEndLocal: {x: 0.5, y: 0, z: 0}
+    conflictCategory: 3
+    sizeVariability:
+      enabled: 0
+      mode: 0
+      minUniformScale: 0.7
+      maxUniformScale: 1.3
+      minHeightScale: 0.8
+      maxHeightScale: 1.2
+      minWidthScale: 0.8
+      maxWidthScale: 1.2
+      distributionSteepness: 2
+    impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
+    sourcePrefab: {fileID: 6367206734629277779, guid: ff54699621c359d4c83775df020fa692, type: 3}
+    canopyOverlayEnabled: 0
+    canopyPaletteIndex: 0
+    canopyMaskByLOD: []
+    useDistanceLOD: 1
+    chunkRingsPerLOD: 
+    lodDistancesVariable:
+    - 6
+    - 10
+    - 18
+    - 30
+    - 60
+    - 300
+    lodKeepFractions:
+    - 1
+    - 1
+    - 0.95
+    - 0.9
+    - 0.8
+    - 0.5
+    lodWidthMultipliers:
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    lodBandSettings: []
+    lodInstanceCapacityOverride: 000000000000000000000000000000000000000000000000
+    autoThinning: 1
+    autoStartDistance: 0
+    autoFalloff: 1
+    autoMaxWidth: 12
+    fadePastMaxWidth: 1
+    slopeAlign: 0
+  - name: Grass5
+    unityTerrainPrototypeIndex: 98
+    lodMeshes:
+    - {fileID: -1029562705929914123, guid: 9b6a4d2cd5c44974bbde926d0bf6c4c1, type: 3}
+    - {fileID: 3502816566674769035, guid: 9b6a4d2cd5c44974bbde926d0bf6c4c1, type: 3}
+    - {fileID: 2586157463609966273, guid: 9b6a4d2cd5c44974bbde926d0bf6c4c1, type: 3}
+    - {fileID: -9205553310307406146, guid: 9b6a4d2cd5c44974bbde926d0bf6c4c1, type: 3}
+    - {fileID: 3771768188019525275, guid: 9b6a4d2cd5c44974bbde926d0bf6c4c1, type: 3}
+    - {fileID: -6621821149214505630, guid: 9b6a4d2cd5c44974bbde926d0bf6c4c1, type: 3}
+    billboardStartLOD: -1
+    submeshMaterialsPerLOD:
+    - submeshMaterials:
+      - {fileID: 2100000, guid: 537528cb2c64b72428fb8edd68a77545, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: 537528cb2c64b72428fb8edd68a77545, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: 537528cb2c64b72428fb8edd68a77545, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: 537528cb2c64b72428fb8edd68a77545, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: 537528cb2c64b72428fb8edd68a77545, type: 2}
+    - submeshMaterials:
+      - {fileID: 2100000, guid: 537528cb2c64b72428fb8edd68a77545, type: 2}
+    heightOffset: 0
+    lod1PlusHeightOffset: 0
+    shouldInstance: 1
+    instanceAlways: 1
+    hasConnectors: 0
+    connectorStartLocal: {x: -0.5, y: 0, z: 0}
+    connectorEndLocal: {x: 0.5, y: 0, z: 0}
+    conflictCategory: 3
+    sizeVariability:
+      enabled: 0
+      mode: 0
+      minUniformScale: 0.7
+      maxUniformScale: 1.3
+      minHeightScale: 0.8
+      maxHeightScale: 1.2
+      minWidthScale: 0.8
+      maxWidthScale: 1.2
+      distributionSteepness: 2
+    impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
+    sourcePrefab: {fileID: 231394459991433474, guid: 59be1c0368f11884cabc34db18a4771b, type: 3}
+    canopyOverlayEnabled: 0
+    canopyPaletteIndex: 0
+    canopyMaskByLOD: []
+    useDistanceLOD: 1
+    chunkRingsPerLOD: 
+    lodDistancesVariable:
+    - 8
+    - 14
+    - 25
+    - 45
+    - 90
+    - 400
+    lodKeepFractions:
+    - 1
+    - 1
+    - 0.95
+    - 0.9
+    - 0.8
+    - 0.5
+    lodWidthMultipliers:
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    - 1
+    lodBandSettings: []
+    lodInstanceCapacityOverride: 000000000000000000000000000000000000000000000000
+    autoThinning: 1
+    autoStartDistance: 0
+    autoFalloff: 1
+    autoMaxWidth: 12
+    fadePastMaxWidth: 1
+    slopeAlign: 0
   canopyPalette:
   - {r: 0.18, g: 0.32, b: 0.12, a: 1}
   - {r: 0.3, g: 0.42, b: 0.18, a: 1}

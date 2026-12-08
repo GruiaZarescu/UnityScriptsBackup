@@ -1,0 +1,793 @@
+{
+  "Fern_01": {
+    "_template": "Poppy",
+    "instanceAlways": true,
+    "useDistanceLOD": true,
+    "lodDistancesVariable": [
+      4.5,
+      7.5,
+      15,
+      30,
+      75,
+      600
+    ],
+    "lodKeepFractions": [
+      1,
+      0.9,
+      0.8,
+      0.7,
+      0.55,
+      0.2
+    ],
+    "lodWidthMultipliers": [
+      1,
+      1,
+      1,
+      1,
+      1,
+      1
+    ],
+    "lodInstanceCapacityOverride": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "slopeAlign": 0.5
+  },
+  "Fern_02": {
+    "_template": "Poppy",
+    "instanceAlways": true,
+    "useDistanceLOD": true,
+    "lodDistancesVariable": [
+      4.5,
+      7.5,
+      15,
+      30,
+      75,
+      600
+    ],
+    "lodKeepFractions": [
+      1,
+      0.9,
+      0.8,
+      0.7,
+      0.55,
+      0.2
+    ],
+    "lodWidthMultipliers": [
+      1,
+      1,
+      1,
+      1,
+      1,
+      1
+    ],
+    "lodInstanceCapacityOverride": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "slopeAlign": 0.5
+  },
+  "Flower_White_01": {
+    "_template": "Poppy",
+    "instanceAlways": true,
+    "useDistanceLOD": true,
+    "lodDistancesVariable": [
+      4,
+      40,
+      900
+    ],
+    "lodKeepFractions": [
+      1,
+      0.85,
+      0.15
+    ],
+    "lodWidthMultipliers": [
+      1,
+      1,
+      1
+    ],
+    "lodInstanceCapacityOverride": [
+      0,
+      0,
+      0
+    ],
+    "slopeAlign": 0
+  },
+  "Flower_Yellow_01": {
+    "_template": "Poppy",
+    "instanceAlways": true,
+    "useDistanceLOD": true,
+    "lodDistancesVariable": [
+      4,
+      40,
+      900
+    ],
+    "lodKeepFractions": [
+      1,
+      0.85,
+      0.15
+    ],
+    "lodWidthMultipliers": [
+      1,
+      1,
+      1
+    ],
+    "lodInstanceCapacityOverride": [
+      0,
+      0,
+      0
+    ],
+    "slopeAlign": 0
+  },
+  "Flower_Red_01": {
+    "_template": "Poppy",
+    "instanceAlways": true,
+    "useDistanceLOD": true,
+    "lodDistancesVariable": [
+      4,
+      40,
+      900
+    ],
+    "lodKeepFractions": [
+      1,
+      0.85,
+      0.15
+    ],
+    "lodWidthMultipliers": [
+      1,
+      1,
+      1
+    ],
+    "lodInstanceCapacityOverride": [
+      0,
+      0,
+      0
+    ],
+    "slopeAlign": 0
+  },
+  "Flower_Blue_01": {
+    "_template": "Poppy",
+    "instanceAlways": true,
+    "useDistanceLOD": true,
+    "lodDistancesVariable": [
+      4,
+      40,
+      900
+    ],
+    "lodKeepFractions": [
+      1,
+      0.85,
+      0.15
+    ],
+    "lodWidthMultipliers": [
+      1,
+      1,
+      1
+    ],
+    "lodInstanceCapacityOverride": [
+      0,
+      0,
+      0
+    ],
+    "slopeAlign": 0
+  },
+  "Flower_Purple_01": {
+    "_template": "Poppy",
+    "instanceAlways": true,
+    "useDistanceLOD": true,
+    "lodDistancesVariable": [
+      4,
+      40,
+      900
+    ],
+    "lodKeepFractions": [
+      1,
+      0.85,
+      0.15
+    ],
+    "lodWidthMultipliers": [
+      1,
+      1,
+      1
+    ],
+    "lodInstanceCapacityOverride": [
+      0,
+      0,
+      0
+    ],
+    "slopeAlign": 0
+  },
+  "Water_LilyPads_01": {
+    "_template": "Poppy",
+    "instanceAlways": true,
+    "useDistanceLOD": true,
+    "slopeAlign": 0,
+    "lodDistancesVariable": [
+      6,
+      12,
+      25,
+      50,
+      100,
+      600
+    ],
+    "lodKeepFractions": [
+      1,
+      1,
+      0.9,
+      0.8,
+      0.7,
+      0.4
+    ],
+    "lodWidthMultipliers": [
+      1,
+      1,
+      1,
+      1,
+      1,
+      1
+    ],
+    "lodInstanceCapacityOverride": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "billboardStartLOD": 99
+  },
+  "Water_Reeds_01": {
+    "_template": "Poppy",
+    "instanceAlways": true,
+    "useDistanceLOD": true,
+    "slopeAlign": 0,
+    "lodDistancesVariable": [
+      6,
+      12,
+      25,
+      50,
+      100,
+      800
+    ],
+    "lodKeepFractions": [
+      1,
+      0.95,
+      0.9,
+      0.8,
+      0.7,
+      0.3
+    ],
+    "lodWidthMultipliers": [
+      1,
+      1,
+      1,
+      1,
+      1,
+      1
+    ],
+    "lodInstanceCapacityOverride": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  "Water_Plants_01": {
+    "_template": "Poppy",
+    "instanceAlways": true,
+    "useDistanceLOD": true,
+    "slopeAlign": 0,
+    "lodDistancesVariable": [
+      6,
+      50,
+      800
+    ],
+    "lodKeepFractions": [
+      1,
+      0.9,
+      0.3
+    ],
+    "lodWidthMultipliers": [
+      1,
+      1,
+      1
+    ],
+    "lodInstanceCapacityOverride": [
+      0,
+      0,
+      0
+    ]
+  },
+  "Mushroom_Red_01": {
+    "_template": "Poppy",
+    "instanceAlways": true,
+    "useDistanceLOD": true,
+    "lodDistancesVariable": [
+      4,
+      40,
+      900
+    ],
+    "lodKeepFractions": [
+      1,
+      0.85,
+      0.15
+    ],
+    "lodWidthMultipliers": [
+      1,
+      1,
+      1
+    ],
+    "lodInstanceCapacityOverride": [
+      0,
+      0,
+      0
+    ],
+    "slopeAlign": 0
+  },
+  "Mushroom_Red_02": {
+    "_template": "Poppy",
+    "instanceAlways": true,
+    "useDistanceLOD": true,
+    "lodDistancesVariable": [
+      4,
+      40,
+      900
+    ],
+    "lodKeepFractions": [
+      1,
+      0.85,
+      0.15
+    ],
+    "lodWidthMultipliers": [
+      1,
+      1,
+      1
+    ],
+    "lodInstanceCapacityOverride": [
+      0,
+      0,
+      0
+    ],
+    "slopeAlign": 0
+  },
+  "Mushroom_Brown_01": {
+    "_template": "Poppy",
+    "instanceAlways": true,
+    "useDistanceLOD": true,
+    "lodDistancesVariable": [
+      4,
+      40,
+      900
+    ],
+    "lodKeepFractions": [
+      1,
+      0.85,
+      0.15
+    ],
+    "lodWidthMultipliers": [
+      1,
+      1,
+      1
+    ],
+    "lodInstanceCapacityOverride": [
+      0,
+      0,
+      0
+    ],
+    "slopeAlign": 0
+  },
+  "Ground_Pebbles_01": {
+    "_template": "Poppy",
+    "instanceAlways": true,
+    "useDistanceLOD": true,
+    "slopeAlign": 1,
+    "lodDistancesVariable": [
+      4,
+      10,
+      20,
+      40,
+      80,
+      400
+    ],
+    "lodKeepFractions": [
+      1,
+      0.95,
+      0.9,
+      0.85,
+      0.6,
+      0.15
+    ],
+    "lodWidthMultipliers": [
+      1,
+      1,
+      1,
+      1,
+      1,
+      1
+    ],
+    "lodInstanceCapacityOverride": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  "Ground_Pebbles_02": {
+    "_template": "Poppy",
+    "instanceAlways": true,
+    "useDistanceLOD": true,
+    "slopeAlign": 1,
+    "lodDistancesVariable": [
+      4,
+      10,
+      20,
+      40,
+      80,
+      400
+    ],
+    "lodKeepFractions": [
+      1,
+      0.95,
+      0.9,
+      0.85,
+      0.6,
+      0.15
+    ],
+    "lodWidthMultipliers": [
+      1,
+      1,
+      1,
+      1,
+      1,
+      1
+    ],
+    "lodInstanceCapacityOverride": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  "Ground_Twigs_01": {
+    "_template": "Poppy",
+    "instanceAlways": true,
+    "useDistanceLOD": true,
+    "slopeAlign": 1,
+    "lodDistancesVariable": [
+      4,
+      10,
+      20,
+      40,
+      80,
+      400
+    ],
+    "lodKeepFractions": [
+      1,
+      0.95,
+      0.9,
+      0.85,
+      0.6,
+      0.15
+    ],
+    "lodWidthMultipliers": [
+      1,
+      1,
+      1,
+      1,
+      1,
+      1
+    ],
+    "lodInstanceCapacityOverride": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  "Ground_Pinecone_01": {
+    "_template": "Poppy",
+    "instanceAlways": true,
+    "useDistanceLOD": true,
+    "slopeAlign": 0,
+    "lodDistancesVariable": [
+      5,
+      15,
+      40,
+      300
+    ],
+    "lodKeepFractions": [
+      1,
+      1,
+      0.9,
+      0.5
+    ],
+    "lodWidthMultipliers": [
+      1,
+      1,
+      1,
+      1
+    ],
+    "lodInstanceCapacityOverride": [
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  "Ground_Pinecone_02": {
+    "_template": "Poppy",
+    "instanceAlways": true,
+    "useDistanceLOD": true,
+    "slopeAlign": 0,
+    "lodDistancesVariable": [
+      5,
+      15,
+      40,
+      300
+    ],
+    "lodKeepFractions": [
+      1,
+      1,
+      0.9,
+      0.5
+    ],
+    "lodWidthMultipliers": [
+      1,
+      1,
+      1,
+      1
+    ],
+    "lodInstanceCapacityOverride": [
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  "SpiderWeb_01": {
+    "billboardStartLOD": 99
+  },
+  "Ground_Feathers_01": {
+    "_template": "Poppy",
+    "instanceAlways": true,
+    "useDistanceLOD": true,
+    "slopeAlign": 1,
+    "lodDistancesVariable": [
+      4,
+      30,
+      300
+    ],
+    "lodKeepFractions": [
+      1,
+      0.85,
+      0.3
+    ],
+    "lodWidthMultipliers": [
+      1,
+      1,
+      1
+    ],
+    "lodInstanceCapacityOverride": [
+      0,
+      0,
+      0
+    ],
+    "billboardStartLOD": 99
+  },
+  "Grass4": {
+    "_fbx": "Assets/Nature/GrassAndFlowers/Grass/Models/Rework/Grass4_rework.fbx",
+    "_prefabDir": "Assets/Nature/GrassAndFlowers/Grass/Prefabs/Rework",
+    "_materials": {
+      "Grass4": "Assets/Nature/GrassAndFlowers/Grass/Materials/Grass4.mat"
+    },
+    "_lodSlots": [
+      [
+        "Grass4"
+      ],
+      [
+        "Grass4"
+      ],
+      [
+        "Grass4"
+      ],
+      [
+        "Grass4"
+      ],
+      [
+        "Grass4"
+      ],
+      [
+        "Grass4"
+      ]
+    ],
+    "_impostorDir": "Assets/Nature/GrassAndFlowers/Grass/Materials",
+    "_template": "Grass02",
+    "instanceAlways": true,
+    "useDistanceLOD": true,
+    "lodDistancesVariable": [
+      6,
+      10,
+      18,
+      30,
+      60,
+      300
+    ],
+    "lodKeepFractions": [
+      1,
+      1,
+      0.95,
+      0.9,
+      0.8,
+      0.5
+    ],
+    "lodWidthMultipliers": [
+      1,
+      1,
+      1,
+      1,
+      1,
+      1
+    ],
+    "lodInstanceCapacityOverride": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "lodBandSettings": []
+  },
+  "Grass5": {
+    "_fbx": "Assets/Nature/GrassAndFlowers/Grass/Models/Rework/Grass5_rework.fbx",
+    "_prefabDir": "Assets/Nature/GrassAndFlowers/Grass/Prefabs/Rework",
+    "_materials": {
+      "Grass5": "Assets/Nature/GrassAndFlowers/Grass/Materials/Grass5.mat"
+    },
+    "_lodSlots": [
+      [
+        "Grass5"
+      ],
+      [
+        "Grass5"
+      ],
+      [
+        "Grass5"
+      ],
+      [
+        "Grass5"
+      ],
+      [
+        "Grass5"
+      ],
+      [
+        "Grass5"
+      ]
+    ],
+    "_impostorDir": "Assets/Nature/GrassAndFlowers/Grass/Materials",
+    "_template": "Grass02",
+    "instanceAlways": true,
+    "useDistanceLOD": true,
+    "lodDistancesVariable": [
+      8,
+      14,
+      25,
+      45,
+      90,
+      400
+    ],
+    "lodKeepFractions": [
+      1,
+      1,
+      0.95,
+      0.9,
+      0.8,
+      0.5
+    ],
+    "lodWidthMultipliers": [
+      1,
+      1,
+      1,
+      1,
+      1,
+      1
+    ],
+    "lodInstanceCapacityOverride": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "lodBandSettings": []
+  },
+  "Misc_SugarCane": {
+    "_fbx": "Assets/AGWYN's Low Poly Destructible Vegetation/Models/Rework/Misc_SugarCane_rework.fbx",
+    "_prefabDir": "Assets/AGWYN's Low Poly Destructible Vegetation/Prefabs/Rework",
+    "_materials": {
+      "SugarCane": "Assets/AGWYN's Low Poly Destructible Vegetation/Models/Misc_SugarCane.fbx#SugarCane",
+      "Sugar_Cane_Bark": "Assets/AGWYN's Low Poly Destructible Vegetation/Models/Misc_SugarCane.fbx#Sugar_Cane_Bark",
+      "BambooLeaves": "Assets/AGWYN's Low Poly Destructible Vegetation/Models/Misc_SugarCane.fbx#BambooLeaves"
+    },
+    "_lodSlots": [
+      [
+        "SugarCane",
+        "Sugar_Cane_Bark",
+        "BambooLeaves"
+      ],
+      [
+        "SugarCane",
+        "BambooLeaves"
+      ],
+      [
+        "SugarCane",
+        "BambooLeaves"
+      ],
+      [
+        "SugarCane",
+        "BambooLeaves"
+      ],
+      [
+        "SugarCane",
+        "BambooLeaves"
+      ],
+      [
+        "SugarCane"
+      ]
+    ],
+    "_impostorDir": "Assets/AGWYN's Low Poly Destructible Vegetation/Models",
+    "_template": "Wheat",
+    "instanceAlways": true,
+    "useDistanceLOD": true,
+    "lodDistancesVariable": [
+      6,
+      12,
+      25,
+      45,
+      90,
+      600
+    ],
+    "lodKeepFractions": [
+      1,
+      1,
+      1,
+      1,
+      0.9,
+      0.7
+    ],
+    "lodWidthMultipliers": [
+      1,
+      1,
+      1,
+      1,
+      1,
+      1
+    ],
+    "lodInstanceCapacityOverride": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "lodBandSettings": []
+  }
+}
