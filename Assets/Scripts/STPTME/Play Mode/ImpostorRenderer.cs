@@ -141,7 +141,18 @@ public class ImpostorRenderer : MonoBehaviour
     private Vector2Int[] cpuActiveLOD0ResolutionMap;
     private Dictionary<int, int> slotToSliceMap = new Dictionary<int, int>();
     private Queue<int> freeSlices = new Queue<int>();
-    private const int MAX_LOD0_SLICES = 255; // 25 * 128 * 128 * 2 bytes = 800KB VRAM
+    private const int MAX_LOD0_SLICES = 255; // 255 * 128 * 128 * 2 bytes ≈ 8.4 MB VRAM
+
+    // One slice's worth of heights, uploaded through a 32 KB staging texture and copied on the GPU
+    // into the array slice: Texture2DArray.Apply would re-upload all 255 slices every time.
+    private Texture2D lod0StagingTexture;
+    private ushort[] lod0SliceScratch;
+    private bool lod0UseCopyTexture;
+    private int lod0Evictions;          // since the last log line
+    private int lod0EvictionsTotal;     // whole session
+    private int lod0FullEpisodes;       // times the pool went from 'room' to 'full'
+    private bool lod0PoolWasFull;
+    private float lod0NextPoolLog;
 
     // ===== CONSTANTS =====
     // Must match GrassSolver.compute and BlotchTypes.cs definitions.
@@ -583,6 +594,12 @@ public class ImpostorRenderer : MonoBehaviour
         activeLOD0HeightmapArray = new Texture2DArray(LOD0_HM_RES, LOD0_HM_RES, MAX_LOD0_SLICES, TextureFormat.R16, false, true);
         activeLOD0HeightmapArray.filterMode = FilterMode.Bilinear;
         activeLOD0HeightmapArray.wrapMode = TextureWrapMode.Clamp;
+        activeLOD0HeightmapArray.Apply(false, false);   // once, so the GPU resource exists before slice copies
+        lod0SliceScratch = new ushort[LOD0_HM_RES * LOD0_HM_RES];
+        lod0UseCopyTexture = SystemInfo.copyTextureSupport != UnityEngine.Rendering.CopyTextureSupport.None;
+        if (lod0UseCopyTexture)
+            lod0StagingTexture = new Texture2D(LOD0_HM_RES, LOD0_HM_RES, TextureFormat.R16, false, true)
+                { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
 
         for (int i = 0; i < MAX_LOD0_SLICES; i++) freeSlices.Enqueue(i);
 
@@ -1057,7 +1074,7 @@ public class ImpostorRenderer : MonoBehaviour
         var r = new Vector2(ratioX, ratioZ);
         if (cpuChunkWidthRatio[storageSlot] == r) return; // avoid redundant uploads
         cpuChunkWidthRatio[storageSlot] = r;
-        chunkWidthRatioBuffer.SetData(cpuChunkWidthRatio);
+        chunkWidthRatioBuffer.SetData(cpuChunkWidthRatio, storageSlot, storageSlot, 1);   // one entry, not 221k
     }
 
     public void SetActiveLOD0Heightmap(int storageSlot, ushort[,] heights, float maxHeight, int xOffset, int yOffset, int width, int height)
@@ -1065,9 +1082,48 @@ public class ImpostorRenderer : MonoBehaviour
         if (slotToSliceMap.TryGetValue(storageSlot, out int existingSlice))
             return;
 
-        if (freeSlices.Count == 0) return;
-
-        int slice = freeSlices.Dequeue();
+        int slice;
+        if (freeSlices.Count > 0)
+        {
+            slice = freeSlices.Dequeue();
+            // Back to having room: just note it. The counters are NOT reset here — they were, so
+            // every short full-then-free episode logged '1 eviction(s) so far' forever.
+            if (lod0PoolWasFull && freeSlices.Count > MAX_LOD0_SLICES / 10)
+                lod0PoolWasFull = false;
+        }
+        else
+        {
+            // Full: take the slice of the LOD0 chunk farthest from the player (by BFS ring). That
+            // chunk is stale and about to be demoted; its instances fall back to LOD1 heights.
+            // Before, the NEW chunk (the one next to the player) got no slice at all.
+            int victim = -1, victimRing = -1;
+            foreach (var kv in slotToSliceMap)
+            {
+                int ring = cpuChunkRings != null && kv.Key < cpuChunkRings.Length ? (int)cpuChunkRings[kv.Key] : 255;
+                if (ring > victimRing) { victimRing = ring; victim = kv.Key; }
+            }
+            if (victim < 0) return;
+            slice = slotToSliceMap[victim];
+            slotToSliceMap.Remove(victim);
+            cpuActiveLOD0SliceMap[victim] = 0xFFFFFFFF;
+            cpuActiveLOD0ResolutionMap[victim] = new Vector2Int(0, 0);
+            activeLOD0SliceMap.SetData(cpuActiveLOD0SliceMap, victim, victim, 1);
+            activeLOD0ResolutionMap.SetData(cpuActiveLOD0ResolutionMap, victim, victim, 1);
+            lod0Evictions++;
+            lod0EvictionsTotal++;
+            if (!lod0PoolWasFull) lod0FullEpisodes++;
+            lod0PoolWasFull = true;
+            // At most one line per 10 s, however many times the pool fills and frees in between.
+            if (Time.unscaledTime >= lod0NextPoolLog)
+            {
+                Debug.LogWarning($"[ImpostorRenderer] LOD0 heightmap slice pool full (cap={MAX_LOD0_SLICES}): " +
+                    $"evicted the farthest LOD0 chunk (ring {victimRing}). {lod0Evictions} eviction(s) since the last " +
+                    $"message, {lod0EvictionsTotal} in total over {lod0FullEpisodes} full episode(s). " +
+                    "Stale LOD0 chunks are piling up faster than they're demoted.");
+                lod0Evictions = 0;
+                lod0NextPoolLog = Time.unscaledTime + 10f;
+            }
+        }
         slotToSliceMap[storageSlot] = slice;
 
         int srcResX = heights.GetLength(1);
@@ -1080,7 +1136,7 @@ public class ImpostorRenderer : MonoBehaviour
         // within [0, width/LOD0_HM_RES] which we scale the UV to below.
         int dstResX = width;
         int dstResY = height;
-        ushort[] sliceData = new ushort[LOD0_HM_RES * LOD0_HM_RES];   // R16: raw heights (maxHeight is applied on the GPU per face)
+        ushort[] sliceData = lod0SliceScratch;   // R16: raw heights (maxHeight is applied on the GPU per face); reused
 
         for (int y = 0; y < dstResY; y++)
         {
@@ -1095,13 +1151,22 @@ public class ImpostorRenderer : MonoBehaviour
             }
         }
 
-        activeLOD0HeightmapArray.SetPixelData(sliceData, 0, slice);
-        activeLOD0HeightmapArray.Apply(false, false);
+        if (lod0UseCopyTexture)
+        {
+            lod0StagingTexture.SetPixelData(sliceData, 0);
+            lod0StagingTexture.Apply(false, false);                                   // 32 KB
+            Graphics.CopyTexture(lod0StagingTexture, 0, 0, activeLOD0HeightmapArray, slice, 0);
+        }
+        else
+        {
+            activeLOD0HeightmapArray.SetPixelData(sliceData, 0, slice);
+            activeLOD0HeightmapArray.Apply(false, false);                             // fallback: whole array
+        }
 
         cpuActiveLOD0SliceMap[storageSlot] = (uint)slice;
         cpuActiveLOD0ResolutionMap[storageSlot] = new Vector2Int(dstResX, dstResY);
-        activeLOD0SliceMap.SetData(cpuActiveLOD0SliceMap);
-        activeLOD0ResolutionMap.SetData(cpuActiveLOD0ResolutionMap);
+        activeLOD0SliceMap.SetData(cpuActiveLOD0SliceMap, storageSlot, storageSlot, 1);
+        activeLOD0ResolutionMap.SetData(cpuActiveLOD0ResolutionMap, storageSlot, storageSlot, 1);
     }
 
     public void ClearActiveLOD0Heightmap(int storageSlot)
@@ -1112,8 +1177,8 @@ public class ImpostorRenderer : MonoBehaviour
             freeSlices.Enqueue(slice);
             cpuActiveLOD0SliceMap[storageSlot] = 0xFFFFFFFF;
             cpuActiveLOD0ResolutionMap[storageSlot] = new Vector2Int(0, 0);
-            activeLOD0SliceMap.SetData(cpuActiveLOD0SliceMap);
-            activeLOD0ResolutionMap.SetData(cpuActiveLOD0ResolutionMap);
+            activeLOD0SliceMap.SetData(cpuActiveLOD0SliceMap, storageSlot, storageSlot, 1);
+            activeLOD0ResolutionMap.SetData(cpuActiveLOD0ResolutionMap, storageSlot, storageSlot, 1);
         }
     }
 
@@ -1909,6 +1974,7 @@ public class ImpostorRenderer : MonoBehaviour
         protoColorParamsBuffer?.Release();  protoColorParamsBuffer = null;
         activeLOD0SliceMap?.Release();      activeLOD0SliceMap = null;
         activeLOD0ResolutionMap?.Release();  activeLOD0ResolutionMap = null;
+        if (lod0StagingTexture != null) { Destroy(lod0StagingTexture); lod0StagingTexture = null; }
         protoLODModeBuffer?.Release();      protoLODModeBuffer = null;
         batchListBuffer?.Release();            batchListBuffer = null;
         batchCounterBuffer?.Release();         batchCounterBuffer = null;
@@ -2552,13 +2618,8 @@ public class ImpostorRenderer : MonoBehaviour
             // 37 is the bucket index for Grass0 LOD0 from your previous debug report
             StartCoroutine(DebugSpecificBucket(37)); 
         }
-
-        if (freeSlices.Count == 0)
-        {
-            Debug.LogWarning($"[ImpostorRenderer] LOD0 heightmap slice pool EXHAUSTED " +
-                $"(cap={MAX_LOD0_SLICES}, active={slotToSliceMap.Count}). ");
-            return;
-        }
+        // (The per-frame 'slice pool EXHAUSTED' warning lived here: a stack-traced log every frame
+        //  while full. Pool state is now logged when it changes, in SetActiveLOD0Heightmap.)
     }
 
     

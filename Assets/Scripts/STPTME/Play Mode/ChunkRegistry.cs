@@ -238,6 +238,10 @@ public class ChunkRegistry : MonoBehaviour
     // Reusable queues for RunGenerationCycle to avoid per-cycle GC
     private readonly Queue<(int packed, FaceId face)> genCycleCollisionGen = new Queue<(int, FaceId)>();
     private readonly Queue<(int packed, FaceId face, byte lod)> genCycleNormalGen = new Queue<(int, FaceId, byte)>();
+    // LOD0 chunks that are no longer LOD0 (left behind by the player): regenerated right after the
+    // collision ring, before everything else, so they can't pile up while fast movement keeps
+    // aborting cycles (each one holds a collider, a LOD0 heightmap slice and 16k-vert geometry).
+    private readonly Queue<(int packed, FaceId face, byte lod)> genCycleDemoteGen = new Queue<(int, FaceId, byte)>();
     private readonly Queue<(int packed, FaceId face, ChunkRecord chunk)> genCycleEarlyRemovals = new Queue<(int, FaceId, ChunkRecord)>();
     private readonly Queue<(int packed, FaceId face, ChunkRecord chunk)> genCycleLateRemovals = new Queue<(int, FaceId, ChunkRecord)>();
     [SerializeField]private Material tempMat;
@@ -2260,6 +2264,8 @@ if (TreeRenderer.HasActiveSystem &&
 
         Queue<(int packed, FaceId face)> collisionGen = genCycleCollisionGen;
         Queue<(int packed, FaceId face, byte lod)> normalGen = genCycleNormalGen;
+        Queue<(int packed, FaceId face, byte lod)> demoteGen = genCycleDemoteGen;
+        demoteGen.Clear();
         Queue<(int packed, FaceId face, ChunkRecord chunk)> earlyRemovals = genCycleEarlyRemovals;
         Queue<(int packed, FaceId face, ChunkRecord chunk)> lateRemovals = genCycleLateRemovals;
         collisionGen.Clear(); normalGen.Clear(); earlyRemovals.Clear(); lateRemovals.Clear();
@@ -2333,6 +2339,11 @@ if (TreeRenderer.HasActiveSystem &&
                     if(isCollision)
                     {
                         collisionGen.Enqueue((pairPacked, pairFace));
+                    }
+                    else if (existing.HasLod(0, out _))
+                    {
+                        // Stale LOD0 left behind: demoted first (Phase 3b), not in BFS order.
+                        demoteGen.Enqueue((pairPacked, pairFace, correctLOD));
                     }
                     else
                     {
@@ -2465,6 +2476,52 @@ if (TreeRenderer.HasActiveSystem &&
 
             yield return null;
             if (!ChunkManager.Instance.isGenerationVersionValid(generationVersion)) yield break;
+        }
+
+        // Phase 3b: demote stale LOD0 chunks before anything else. Inside the non-batched ring they
+        // become standalone chunks (as they would anyway); outside it they go into one small batch
+        // of their own (they're the row(s) just left behind, so it stays spatially compact).
+        // Budgeted like Phase 4. On abort the unflushed part is dropped; the next cycle queues the
+        // remaining stale LOD0 chunks first again.
+        if (demoteGen.Count > 0)
+        {
+            if (!ChunkManager.Instance.isGenerationVersionValid(generationVersion)) yield break;
+            using (var demoteBatcher = new ChunkBatcher(this, maxVertsPerOuterChunkMesh))
+            {
+                int work = 0;
+                while (demoteGen.Count > 0)
+                {
+                    var (dPacked, dFace, dLod) = demoteGen.Dequeue();
+                    int expected = STPTMEUtils.chunkVertCount(dLod);
+                    if (work > 0 && work + expected > maxChunkGenWorkPerFrame)
+                    {
+                        work = 0;
+                        yield return null;
+                        if (!ChunkManager.Instance.isGenerationVersionValid(generationVersion)) yield break;
+                    }
+
+                    ChunkManager.MeshData dData = default;
+                    if (!ChunkManager.Instance.TryGenerateChunkOnlyMeshDataSync(dPacked, dFace, dLod, out dData))
+                    {
+                        yield return ChunkManager.Instance.StartGenChunkOnlyMeshData(dPacked, dFace, dLod,
+                            data => { dData = data; });
+                        if (!ChunkManager.Instance.isGenerationVersionValid(generationVersion))
+                        {
+                            dData.Dispose();
+                            yield break;
+                        }
+                        work = 0;
+                    }
+                    if (!dData.isValid) { dData.Dispose(); continue; }
+                    work += dData.vertCount;
+
+                    if (IsInNonBatchedRing(newCenterChunk, newCenterFace, dPacked, dFace))
+                        CreateChunk(dPacked, dFace, dLod, ref dData);
+                    else
+                        demoteBatcher.Add(dPacked, dFace, dLod, ref dData);
+                }
+                demoteBatcher.Flush();
+            }
         }
 
         // normalGen is already in BFS order (ascending distance from center).
