@@ -4,6 +4,7 @@ using System.Collections;
 using UnityEngine;
 using CustomTypes;
 using Unity.Collections;
+using Unity.Jobs;
 using Unity.VisualScripting;
 /// <summary>
 /// Tracks a single chunk instance: LOD, GameObject reference, and splatmap binding.
@@ -199,6 +200,108 @@ struct PoolEntry
 /// </summary>
 public class ChunkRegistry : MonoBehaviour
 {
+    // ===== Collider baking (off the main thread) =====
+    // Assigning MeshCollider.sharedMesh cooks the mesh synchronously on the main thread: a 16k-vert
+    // LOD0 chunk is several ms, and it happened twice per chunk (cook, then stitching changed the
+    // mesh and forced a re-cook), plus re-cooks of stitched neighbours. Now requests are collected
+    // per frame (deduped per object), baked in parallel on worker threads with Physics.BakeMesh
+    // while the frame renders, and assigned at the start of the next frame — assignment of an
+    // already-baked mesh is cheap. Only the chunk the player stands on is cooked synchronously.
+    [Header("Colliders")]
+    [Tooltip("Only the collision ring (centre + ring) gets terrain colliders. LOD0 chunks outside it " +
+             "(LOD0 by distance) don't. Turn off if something physical must collide further out.")]
+    [SerializeField] private bool collidersOnlyInCollisionRing = true;
+
+    private const MeshColliderCookingOptions ColliderCooking =
+        MeshColliderCookingOptions.CookForFasterSimulation | MeshColliderCookingOptions.EnableMeshCleaning |
+        MeshColliderCookingOptions.WeldColocatedVertices | MeshColliderCookingOptions.UseFastMidphase;
+
+    private struct BakeColliderJob : IJobParallelFor
+    {
+        [ReadOnly] public NativeArray<int> meshIds;
+        public MeshColliderCookingOptions options;
+        public void Execute(int i) => Physics.BakeMesh(meshIds[i], false, options);
+    }
+
+    private readonly Dictionary<GameObject, (Mesh mesh, int frame)> colliderRequests = new Dictionary<GameObject, (Mesh, int)>();
+    private readonly Dictionary<GameObject, int> colliderRequestFrame = new Dictionary<GameObject, int>();
+    private readonly List<(GameObject obj, Mesh mesh, int frame)> collidersInFlight = new List<(GameObject, Mesh, int)>();
+    private NativeArray<int> colliderBakeIds;
+    private JobHandle colliderBakeHandle;
+    private bool colliderBakeScheduled;
+
+    /// <summary>Gives obj a collider for mesh. sync = cook now (the player's own chunk); otherwise
+    /// baked on worker threads this frame and assigned next frame. A newer request for the same
+    /// object supersedes an older one. An existing collider keeps its old shape until then.</summary>
+    private void RequestCollider(GameObject obj, Mesh mesh, bool sync)
+    {
+        if (obj == null || mesh == null) return;
+        if (sync)
+        {
+            colliderRequests.Remove(obj);
+            colliderRequestFrame[obj] = -1;    // cancels anything in flight for this object
+            AssignCollider(obj, mesh);
+            return;
+        }
+        colliderRequests[obj] = (mesh, Time.frameCount);
+        colliderRequestFrame[obj] = Time.frameCount;
+    }
+
+    private static void AssignCollider(GameObject obj, Mesh mesh)
+    {
+        var mc = obj.GetComponent<MeshCollider>();
+        if (mc == null) mc = obj.AddComponent<MeshCollider>();
+        mc.cookingOptions = ColliderCooking;
+        mc.sharedMesh = null;                  // force a refresh even if it's the same Mesh object
+        mc.sharedMesh = mesh;                  // pre-baked: no cooking here if options and data match
+    }
+
+    private void CancelCollider(GameObject obj)
+    {
+        colliderRequests.Remove(obj);
+        colliderRequestFrame.Remove(obj);
+    }
+
+    /// <summary>Start of frame, before coroutines can touch meshes: finish last frame's bakes and
+    /// assign them.</summary>
+    private void Update()
+    {
+        if (!colliderBakeScheduled) return;
+        colliderBakeHandle.Complete();
+        colliderBakeScheduled = false;
+        foreach (var (obj, mesh, frame) in collidersInFlight)
+        {
+            // Skip if the object was pooled/reused or re-requested since this bake was scheduled.
+            if (obj == null || !colliderRequestFrame.TryGetValue(obj, out int latest) || latest != frame) continue;
+            var mf = obj.GetComponent<MeshFilter>();
+            if (mf == null || mf.sharedMesh != mesh) continue;
+            AssignCollider(obj, mesh);
+            colliderRequestFrame.Remove(obj);
+        }
+        collidersInFlight.Clear();
+        if (colliderBakeIds.IsCreated) colliderBakeIds.Dispose();
+    }
+
+    /// <summary>End of frame, after this frame's generation work: bake everything requested.</summary>
+    private void LateUpdate()
+    {
+        if (colliderBakeScheduled || colliderRequests.Count == 0) return;
+        colliderBakeIds = new NativeArray<int>(colliderRequests.Count, Allocator.TempJob);
+        int i = 0;
+        foreach (var kv in colliderRequests)
+        {
+            colliderBakeIds[i++] = kv.Value.mesh.GetInstanceID();
+            collidersInFlight.Add((kv.Key, kv.Value.mesh, kv.Value.frame));
+        }
+        colliderRequests.Clear();
+        colliderBakeHandle = new BakeColliderJob { meshIds = colliderBakeIds, options = ColliderCooking }
+            .Schedule(colliderBakeIds.Length, 1);
+        colliderBakeScheduled = true;
+    }
+
+    private bool IsInCollisionRing(int packed, FaceId face) =>
+        (packed == centerChunk && face == centerChunkFace) ||
+        (ringPositions != null && ringPositions.Contains(new ChunkKey(packed, face)));
 
     //Tracking
     private ChunkSlot[] chunks;//Aim to have only one chunk in one spot at once, removing duplicates would simplify logic a lot. When replacing a chunk, say LOD1 to LOD0, prepare the new one and replace atomically, so no duplicates. To consider implementing. ChunkRegistry needs many other simplifiactions, huge redundant boilerplate.
@@ -510,6 +613,8 @@ public class ChunkRegistry : MonoBehaviour
 
     private void OnDestroy()
     {
+        if (colliderBakeScheduled) { colliderBakeHandle.Complete(); colliderBakeScheduled = false; }
+        if (colliderBakeIds.IsCreated) colliderBakeIds.Dispose();
         if (subscribedToVisibility && VisibilitySystem.Instance != null)
         {
             VisibilitySystem.Instance.OnBatchVisibilityChanged -= ApplyBatchVisibility;
@@ -744,6 +849,7 @@ public class ChunkRegistry : MonoBehaviour
         UnregisterRendererBatch(obj);
         MeshCollider mc = obj.GetComponent<MeshCollider>();
         if (mc != null) Destroy(mc);
+        CancelCollider(obj);
         // Wipe the per-renderer property block: a pooled renderer is reused as a single chunk OR a
         // batch, and leftovers (e.g. _UniformDominantLayer = sand from a uniform cell) leak into
         // whatever it becomes next.
@@ -758,9 +864,9 @@ public class ChunkRegistry : MonoBehaviour
     /// </summary>
 
     public void CreateChunk(int packed, FaceId face, byte lod,
-        ref ChunkManager.MeshData meshData)
+        ref ChunkManager.MeshData meshData, bool syncCollider = false)
     {
-        bool withCollider = lod == 0;
+        bool withCollider = lod == 0 && (!collidersOnlyInCollisionRing || IsInCollisionRing(packed, face));
         //Remove old chunk if it exists
         int slotIdx = GetStorageIndex(packed, face);
         ref ChunkSlot existingSlot = ref chunks[slotIdx];
@@ -904,10 +1010,7 @@ public class ChunkRegistry : MonoBehaviour
         ec.normalUvOffsetScale = normalUvOffsetScale;
 
         if(withCollider)
-        {
-            MeshCollider mc = obj.AddComponent<MeshCollider>();
-            mc.sharedMesh = mesh;
-        }
+            RequestCollider(obj, mesh, syncCollider);   // baked after stitching below; sync only for the player's chunk
 
         ChunkRecord record = new ChunkRecord(lod, obj, sliceIndex, tier, normalSlice, normalTierByte);
 
@@ -2322,6 +2425,17 @@ if (TreeRenderer.HasActiveSystem &&
 
                 if(hasCorrectLod)
                 {
+                    // A LOD0 chunk that just entered the collision ring (it was LOD0 by distance,
+                    // without a collider): give it one. Standalone chunks only (LOD0 never batches).
+                    if (isCollision && collidersOnlyInCollisionRing && correctChunk.gameObject != null &&
+                        correctChunk.gameObject.GetComponent<MeshCollider>() == null &&
+                        !colliderRequests.ContainsKey(correctChunk.gameObject) &&
+                        chunksByPool.TryGetValue(correctChunk.gameObject, out var ringEntries) && ringEntries.Count == 1)
+                    {
+                        var ringMf = correctChunk.gameObject.GetComponent<MeshFilter>();
+                        if (ringMf != null) RequestCollider(correctChunk.gameObject, ringMf.sharedMesh, bi == 0);
+                    }
+
                     // Heal missing tree registration: chunk is at correct LOD but trees were
                     // never registered (e.g. prior cycle aborted before CreateBatchedChunk ran).
                     // Distance-only refreshes are handled earlier in the BFS loop via RefreshDistance.
@@ -2430,7 +2544,7 @@ if (TreeRenderer.HasActiveSystem &&
 
             if (centerMeshData.isValid)
             {
-                CreateChunk(centerItem.packed, centerItem.face, 0, ref centerMeshData);
+                CreateChunk(centerItem.packed, centerItem.face, 0, ref centerMeshData, syncCollider: true);
             }
             else
             {
@@ -3177,13 +3291,10 @@ if (TreeRenderer.HasActiveSystem &&
         mesh.SetNormals(stitchNormalList);
         mesh.RecalculateBounds();
 
-        var mc = hiObj.GetComponent<MeshCollider>();
-        if (mc != null)
-        {
-            // Force PhysX to rebake from the modified mesh.
-            mc.sharedMesh = null;
-            mc.sharedMesh = mesh;
-        }
+        // Rebake from the modified mesh: off-thread, merged with any other request for this object
+        // this frame (a new chunk is stitched right after creation, so it's baked once, not twice).
+        if (hiObj.GetComponent<MeshCollider>() != null || colliderRequests.ContainsKey(hiObj))
+            RequestCollider(hiObj, mesh, false);
 
         hi.stitchedFlags |= (byte)(1 << higherDir);
     }
@@ -3229,12 +3340,8 @@ if (TreeRenderer.HasActiveSystem &&
             mesh.SetNormals(stitchNormalList);
             mesh.RecalculateBounds();
 
-            var mc = obj.GetComponent<MeshCollider>();
-            if (mc != null)
-            {
-                mc.sharedMesh = null;
-                mc.sharedMesh = mesh;
-            }
+            if (obj.GetComponent<MeshCollider>() != null || colliderRequests.ContainsKey(obj))
+                RequestCollider(obj, mesh, false);
         }
 
         ed.stitchedFlags &= (byte)~(1 << dir);

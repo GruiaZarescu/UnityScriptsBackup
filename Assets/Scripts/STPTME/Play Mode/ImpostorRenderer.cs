@@ -948,23 +948,7 @@ public class ImpostorRenderer : MonoBehaviour
             impostorSolverCompute.DispatchIndirect(kernelGenerateDistance, batchDispatchArgsBuffer);
         }
 
-        if (Time.frameCount % 60 == 0)
-        {
-            AsyncGPUReadback.Request(instanceOutputBuffer, 32, 0, (req) =>
-            {
-                if (req.hasError) return;
-                var data = req.GetData<uint>();
-                // InstanceData: worldPos(3 floats), heightScale(float), packedMeta(uint), seed(uint), widthScale(float), pad3(uint)
-                float wpx = System.BitConverter.Int32BitsToSingle((int)data[0]);
-                float wpy = System.BitConverter.Int32BitsToSingle((int)data[1]);
-                float wpz = System.BitConverter.Int32BitsToSingle((int)data[2]);
-                float hScale = System.BitConverter.Int32BitsToSingle((int)data[3]);
-                uint packedMeta = data[4];
-                float wScale = System.BitConverter.Int32BitsToSingle((int)data[6]);
-                uint protoIdx = packedMeta & 0xFFu;
-                //Debug.Log($"[InstanceReadback] slot0: proto={protoIdx} pos=({wpx:F1},{wpy:F1},{wpz:F1}) heightScale={hScale:F4} widthScale={wScale:F4}");
-            });
-        }
+        // (A debug readback of instance slot 0 every 60 frames used to live here; its result was unused.)
 
         // Fill draw args
         if (bucketCount > 0)
@@ -2599,6 +2583,8 @@ public class ImpostorRenderer : MonoBehaviour
 
     void Update()
     {
+#if UNITY_EDITOR
+        // Debug dumps (editor only; legacy Input). Not compiled into builds.
         if (Input.GetKeyDown(KeyCode.P))
         {
             StartCoroutine(DebugInstancePositions());
@@ -2618,6 +2604,7 @@ public class ImpostorRenderer : MonoBehaviour
             // 37 is the bucket index for Grass0 LOD0 from your previous debug report
             StartCoroutine(DebugSpecificBucket(37)); 
         }
+#endif
         // (The per-frame 'slice pool EXHAUSTED' warning lived here: a stack-traced log every frame
         //  while full. Pool state is now logged when it changes, in SetActiveLOD0Heightmap.)
     }
