@@ -122,9 +122,81 @@ public class BlotchOverrideGizmoDrawer : MonoBehaviour
         EditorApplication.update -= PollForTreeChanges;
     }
 
+    // Unity tree-prototype index -> bake registry index (defaults are keyed by registry index).
+    private Dictionary<int, int> _unityToRegistry;
+
+    /// <summary>Uses the same face containers and override database the bake uses
+    /// (CubeSphereAuthoring / MeshSaver). A different container order or a different database
+    /// asset makes every lookup miss, so the gizmo would show radius 0 / density 0 for trees
+    /// the bake reads fine.</summary>
+    private void SyncWithBakeSetup()
+    {
+        var authoring = FindFirstObjectByType<CubeSphereAuthoring>();
+        if (authoring != null)
+        {
+            var p = new SerializedObject(authoring).FindProperty("faceContainers");
+            if (p != null && p.isArray && p.arraySize >= 6)
+            {
+                var bake = new Transform[6];
+                bool differs = faceContainers == null || faceContainers.Length < 6;
+                for (int f = 0; f < 6; f++)
+                {
+                    bake[f] = p.GetArrayElementAtIndex(f).objectReferenceValue as Transform;
+                    if (!differs && faceContainers[f] != bake[f]) differs = true;
+                }
+                if (differs && bake[0] != null)
+                {
+                    var sb = new System.Text.StringBuilder("[BlotchOverrideGizmoDrawer] Face containers differed from CubeSphereAuthoring; now using its order:");
+                    for (int f = 0; f < 6; f++)
+                    {
+                        string mine = faceContainers != null && f < faceContainers.Length && faceContainers[f] != null ? faceContainers[f].name : "none";
+                        sb.Append($"\n  {(FaceId)f}: {mine} -> {(bake[f] != null ? bake[f].name : "none")}");
+                    }
+                    Debug.LogWarning(sb.ToString(), this);
+                    Undo.RecordObject(this, "Sync gizmo face containers");
+                    faceContainers = bake;
+                    EditorUtility.SetDirty(this);
+                }
+            }
+        }
+
+        _unityToRegistry = new Dictionary<int, int>();
+        var ms = FindFirstObjectByType<MeshSaver>();
+        if (ms == null) return;
+        var so = new SerializedObject(ms);
+        var dbProp = so.FindProperty("blotchOverrideDatabase");
+        if (dbProp != null && dbProp.objectReferenceValue is BlotchOverrideDatabase bakeDb && bakeDb != database)
+        {
+            Debug.LogWarning($"[BlotchOverrideGizmoDrawer] Database was '{(database != null ? database.name : "none")}', " +
+                $"the bake uses '{bakeDb.name}'; now using the bake's.", this);
+            Undo.RecordObject(this, "Sync gizmo override database");
+            database = bakeDb;
+            EditorUtility.SetDirty(this);
+        }
+        var regProp = so.FindProperty("prototypeRegistryForBake");
+        if (regProp != null && regProp.objectReferenceValue is MapObjectPrototypeRegistry reg && reg.entries != null)
+            for (int i = 0; i < reg.entries.Length; i++)
+            {
+                var e = reg.entries[i];
+                if (e != null && e.unityTerrainPrototypeIndex >= 0 && !_unityToRegistry.ContainsKey(e.unityTerrainPrototypeIndex))
+                    _unityToRegistry[e.unityTerrainPrototypeIndex] = i;
+            }
+    }
+
+    /// <summary>Prototype default for a Unity tree-prototype index, looked up by registry index
+    /// like BlotchBaker does.</summary>
+    private bool TryGetDefault(int unityProtoIdx, out BlotchOverrideDatabase.PrototypeDefault d)
+    {
+        d = default;
+        if (database == null) return false;
+        if (_unityToRegistry == null) SyncWithBakeSetup();
+        return _unityToRegistry.TryGetValue(unityProtoIdx, out int reg) && database.TryGetPrototypeDefault(reg, out d);
+    }
+
     [ContextMenu("Rebuild Tree Cache")]
     public void RebuildCache()
     {
+        SyncWithBakeSetup();
         _cache = new List<TerrainCache>();
         for (int f = 0; f < faceContainers.Length && f < 6; f++)
         {
@@ -253,7 +325,7 @@ public class BlotchOverrideGizmoDrawer : MonoBehaviour
             // Skip writing an override entirely if the pending values match this prototype's
             // default — keeps the override table small (only exceptions get an entry), which
             // is the entire point of separating defaults from per-instance overrides.
-            bool matchesDefault = database.TryGetPrototypeDefault(tr.prototypeIndex, out var def)
+            bool matchesDefault = TryGetDefault(tr.prototypeIndex, out var def)
                 && Mathf.Approximately(def.radius, pendingPlacementRadius)
                 && Mathf.Approximately(def.density, pendingPlacementDensity)
                 && Mathf.Approximately(def.HeightScale, PendingHeight)
@@ -388,11 +460,64 @@ public class BlotchOverrideGizmoDrawer : MonoBehaviour
             Ray ray = HandleUtility.GUIPointToWorldRay(e.mousePosition);
             if (Physics.Raycast(ray, out RaycastHit hit, 5000f))
             {
-                _massOverridePolygon.Add(hit.point);
+                if (e.shift) LoadZoneAsPolygon(hit.point);   // Shift+click inside a Zone Planner zone = use its outline
+                else _massOverridePolygon.Add(hit.point);
                 e.Use();
                 view.Repaint();
             }
         }
+    }
+
+    /// <summary>Replaces the polygon with the outline of the smallest Zone Planner zone (ZoneDatabase,
+    /// hidden zones skipped) containing the clicked point. Zone edges are great circles on the sphere,
+    /// so they are sampled every ~30 m and converted to the flat layout. A zone that crosses between
+    /// faces that aren't neighbours in the flat layout can't be one flat polygon: a warning is logged.</summary>
+    private void LoadZoneAsPolygon(Vector3 worldPoint)
+    {
+        var db = ZoneOverlay.Database;
+        var atlas = ZoneOverlay.Atlas();
+        if (db == null || atlas == null)
+        {
+            Debug.LogWarning("[BlotchOverrideGizmoDrawer] No zone database or terrain layout found (Zone Planner).");
+            return;
+        }
+        if (!atlas.TryFlatToDir(worldPoint, out _, out Vector3 dir)) return;
+
+        ZoneDatabase.Zone best = null; float bestArea = float.MaxValue;
+        foreach (var z in db.zones)
+        {
+            if (z.hidden || db.IsLine(z) || z.points.Count < 3 || !ZoneDatabase.Contains(z, dir)) continue;
+            float a = ZoneDatabase.Area(z, 1f);
+            if (a < bestArea) { bestArea = a; best = z; }
+        }
+        if (best == null)
+        {
+            Debug.Log("[BlotchOverrideGizmoDrawer] Shift+click: no zone contains this point.");
+            return;
+        }
+
+        var outline = new List<Vector3>();
+        float stepAng = 30f / atlas.sphereRadius;
+        int n = best.points.Count;
+        for (int i = 0; i < n; i++)
+        {
+            Vector3 a = best.points[i], b = best.points[(i + 1) % n];
+            int steps = Mathf.Clamp(Mathf.CeilToInt(Vector3.Angle(a, b) * Mathf.Deg2Rad / stepAng), 1, 2000);
+            for (int k = 0; k < steps; k++)                       // end point = next edge's start
+                if (ZoneOverlay.ToFlat(Vector3.Slerp(a, b, k / (float)steps), out Vector3 p)) outline.Add(p);
+        }
+        bool broken = false;
+        for (int i = 0; i < outline.Count; i++)
+        {
+            Vector3 p = outline[i], q = outline[(i + 1) % outline.Count];
+            if (new Vector2(p.x - q.x, p.z - q.z).magnitude > 500f) { broken = true; break; }
+        }
+        if (outline.Count < 3) return;
+        _massOverridePolygon.Clear();
+        _massOverridePolygon.AddRange(outline);
+        Debug.Log($"[BlotchOverrideGizmoDrawer] Polygon set from zone '{best.name}' ({outline.Count} points)." +
+                  (broken ? " WARNING: this zone crosses a face seam that isn't continuous in the flat layout; " +
+                            "the flat polygon is wrong there. Split the zone at that seam for mass overrides." : ""));
     }
 
     /// <summary>Even-odd point-in-polygon test on the X/Z plane. The polygon is treated as
@@ -527,12 +652,12 @@ public class BlotchOverrideGizmoDrawer : MonoBehaviour
     private void DrawMassOverrideBanner(int matchCount)
     {
         Handles.BeginGUI();
-        var rect = new Rect(10, 10, 420, 102);
+        var rect = new Rect(10, 10, 520, 102);
         EditorGUI.DrawRect(rect, new Color(0.5f, 0.2f, 0.55f, 0.85f));
         GUI.Label(new Rect(rect.x + 8, rect.y + 4, rect.width - 16, 18),
             "● MASS OVERRIDE — draw an enclosing polygon", EditorStyles.whiteBoldLabel);
         GUI.Label(new Rect(rect.x + 8, rect.y + 24, rect.width - 16, 18),
-            "Click = point · Backspace = undo · Enter = apply · Esc = cancel", EditorStyles.whiteMiniLabel);
+            "Click = point · Shift+click = use the zone under the cursor · Backspace = undo · Enter = apply · Esc = cancel", EditorStyles.whiteMiniLabel);
         GUI.Label(new Rect(rect.x + 8, rect.y + 44, rect.width - 16, 18),
             $"Matches: {matchCount}  →  R={massOverrideRadius:F2}  D={massOverrideDensity:F2}  H={ScaleLabel(massOverrideHeight)}  W={ScaleLabel(massOverrideWidth)}",
             EditorStyles.whiteMiniLabel);
@@ -733,10 +858,10 @@ public class BlotchOverrideGizmoDrawer : MonoBehaviour
     }
 
     private float GetDefaultRadius(int protoIdx)
-    => database != null && database.TryGetPrototypeDefault(protoIdx, out var d) ? d.radius : 0f;
+        => TryGetDefault(protoIdx, out var d) ? d.radius : 0f;
 
     private float GetDefaultDensity(int protoIdx)
-        => database != null && database.TryGetPrototypeDefault(protoIdx, out var d) ? d.density : 0f;
+        => TryGetDefault(protoIdx, out var d) ? d.density : 0f;
 
     private float PendingHeight => pendingPlacementHeight > 0f ? pendingPlacementHeight : 1f;
     private float PendingWidth => pendingPlacementWidth > 0f ? pendingPlacementWidth : 1f;
@@ -746,7 +871,7 @@ public class BlotchOverrideGizmoDrawer : MonoBehaviour
     private void GetCurrentScale(bool hasOverride, BlotchOverrideDatabase.Entry ov, int protoIdx, out float height, out float width)
     {
         if (hasOverride) { height = ov.HeightScale; width = ov.WidthScale; return; }
-        if (database != null && database.TryGetPrototypeDefault(protoIdx, out var d)) { height = d.HeightScale; width = d.WidthScale; return; }
+        if (TryGetDefault(protoIdx, out var d)) { height = d.HeightScale; width = d.WidthScale; return; }
         height = 1f; width = 1f;
     }
 

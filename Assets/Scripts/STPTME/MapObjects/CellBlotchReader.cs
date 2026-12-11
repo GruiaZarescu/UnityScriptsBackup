@@ -177,7 +177,9 @@ public static class CellBlotchReader
                         prototypeIndex: (byte)((packedMeta >> 8) & 0xFF),
                         conflictCategory: (byte)((packedMeta >> 16) & 0xFF),
                         seed: seedAndDensity & 0xFFFF,
-                        densityPerSqM: ((seedAndDensity >> 16) & 0xFF) * 0.5f,
+                        // Must decode WITH the fine-density shift (packedMeta bits 24-26): dropping it multiplied
+                        // forest densities by up to 128x at runtime (12k prefabs in one chunk).
+                        densityPerSqM: BlotchData.DecodeDensity(seedAndDensity, packedMeta),
                         radiusMeters: ((seedAndDensity >> 24) & 0xFF) * 0.25f,
                         localXMeters: (packedPos & 0xFFFF) / 65535f * 75f,
                         localZMeters: ((packedPos >> 16) & 0xFFFF) / 65535f * 75f,

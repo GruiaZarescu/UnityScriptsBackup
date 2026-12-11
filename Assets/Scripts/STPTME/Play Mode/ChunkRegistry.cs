@@ -740,6 +740,11 @@ public class ChunkRegistry : MonoBehaviour
         UnregisterRendererBatch(obj);
         MeshCollider mc = obj.GetComponent<MeshCollider>();
         if (mc != null) Destroy(mc);
+        // Wipe the per-renderer property block: a pooled renderer is reused as a single chunk OR a
+        // batch, and leftovers (e.g. _UniformDominantLayer = sand from a uniform cell) leak into
+        // whatever it becomes next.
+        var pooledRenderer = obj.GetComponent<MeshRenderer>();
+        if (pooledRenderer != null) pooledRenderer.SetPropertyBlock(null);
         obj.SetActive(false);
         chunkPool.Push(obj);
     }
@@ -836,7 +841,9 @@ public class ChunkRegistry : MonoBehaviour
                     renderer, (sbyte)uniformLayer,
                     uvOffsetScale, normalUvOffsetScale,
                     normalSlice, normalTierByte);
-                sliceIndex = -2; // marker: uniform path active (no splatmap slice)
+                // Uniform marker, same encoding as the batched path: -(layer + 2). Keeps the layer
+                // so skirts built from this chunk's edge cache can render it (was a bare -2).
+                sliceIndex = -(uniformLayer + 2);
             }
             else
             {
@@ -1160,6 +1167,23 @@ public class ChunkRegistry : MonoBehaviour
         yield break;
     }
 
+    /// <summary>Bookkeeping RemoveChunkImmediate always did but RemoveChunksFromMeshes (self-healing
+    /// sweep / late removals) skipped: drop the chunk's skirts and edge cache, tell subscribers
+    /// (ChunkObjectLoader, PrefabBubble), free its LOD0 heightmap slice, clear the GPU chunk LOD.
+    /// Skipping the skirt drop is what left skirts floating where chunks no longer exist.</summary>
+    private void FinishRemovedRecord(int packed, FaceId face, ChunkRecord record)
+    {
+        int slot = GetStorageIndex(packed, face);
+        bool slotEmpty = chunks[slot].Count == 0;
+        if (slotEmpty) DropChunkEdgesAndSkirts(packed, face);   // a newer LOD in the slot keeps its edges
+        OnChunkRemoved?.Invoke(packed, face, record.lod);
+        if (ImpostorRenderer.Instance != null)
+        {
+            if (slotEmpty) ImpostorRenderer.Instance.SetChunkLOD(slot, 255);
+            if (record.lod == 0) ImpostorRenderer.Instance.ClearActiveLOD0Heightmap(slot);
+        }
+    }
+
     private IEnumerator RemoveChunksFromMeshes(Queue<(int packed, FaceId face, ChunkRecord chunk)>toRemove,
     int genVersion)
     {
@@ -1213,6 +1237,7 @@ if (TreeRenderer.HasActiveSystem &&
 
                     var cs = GetStorageIndex(packed, face);
                     chunks[cs].Remove(record);
+                    FinishRemovedRecord(packed, face, record);
                 }
                 continue;
             }
@@ -1277,15 +1302,7 @@ if (TreeRenderer.HasActiveSystem &&
                 // Update chunk records
                 int removeSlotIdx = GetStorageIndex(packed, face);
                 chunks[removeSlotIdx].Remove(record);
-                if (chunks[removeSlotIdx].Count == 0) // If this is the last record for this slot
-                {
-                    if (ImpostorRenderer.Instance != null)
-                        ImpostorRenderer.Instance.SetChunkLOD(removeSlotIdx, 255);
-                }
-                if (record.lod == 0 && ImpostorRenderer.Instance != null)
-                {
-                    ImpostorRenderer.Instance.ClearActiveLOD0Heightmap(GetStorageIndex(packed, face));
-                }
+                FinishRemovedRecord(packed, face, record);
             }
 
             // Apply patched triangles to mesh once per batch
@@ -1390,8 +1407,11 @@ if (TreeRenderer.HasActiveSystem &&
         if(chunkMaterialManager != null && chunkMaterialManager.SharedBatchedMaterial != null && loadTextures)
         {
             renderer.sharedMaterial = chunkMaterialManager.SharedBatchedMaterial;
+            // Fresh block, NOT GetPropertyBlock: the pooled renderer may have been a uniform single
+            // chunk whose block still says _UniformDominantLayer = sand. The batched shader trusts
+            // that value for every vertex not encoded as uniform, so the whole batch rendered as
+            // sand ("grass mountain turns to sand after visiting the ocean").
             MaterialPropertyBlock mpb = new MaterialPropertyBlock();
-            renderer.GetPropertyBlock(mpb);
             if (canopyMaskAtlas != null)
             {
                 // Each batch gets its own atlas in a per-renderer MPB so flushes
@@ -1404,6 +1424,7 @@ if (TreeRenderer.HasActiveSystem &&
         else
         {
             renderer.sharedMaterial = tempMat;
+            renderer.SetPropertyBlock(null);
         }
 
         var poolList = new List<PoolEntry>(entries);
@@ -2993,6 +3014,7 @@ if (TreeRenderer.HasActiveSystem &&
         // Skirts no longer carry colliders, but defensively drop any leftover from earlier code.
         MeshCollider mc = obj.GetComponent<MeshCollider>();
         if (mc != null) Destroy(mc);
+        UnregisterRendererBatch(obj);
         obj.SetActive(false);
         skirtPool.Push(obj);
     }
@@ -3341,13 +3363,21 @@ if (TreeRenderer.HasActiveSystem &&
         // Material + MPB: always use the non-batched material so the shader reads splat
         // metadata from the MaterialPropertyBlock (via _UVOffsetScale, _SplatSliceIndex, etc.)
         // rather than from per-vertex UV1/UV2/UV3 which skirt meshes don't carry.
-        if (chunkMaterialManager != null && srcEdge.splatSliceIndex >= 0)
+        // Uniform chunks have no splat slice: splatSliceIndex = -(layer + 2). They used to fall to
+        // tempMat below — the white skirts between sand chunks.
+        bool uniformSrc = srcEdge.splatSliceIndex <= -2;
+        if (chunkMaterialManager != null && (srcEdge.splatSliceIndex >= 0 || uniformSrc))
         {
             mr.sharedMaterial = chunkMaterialManager.SharedMaterial;
             if (skirtMpb == null) skirtMpb = new MaterialPropertyBlock();
             else skirtMpb.Clear();
-            skirtMpb.SetFloat("_SplatSliceIndex", srcEdge.splatSliceIndex);
-            skirtMpb.SetFloat("_SplatTier", srcEdge.splatTier);
+            if (uniformSrc)
+                skirtMpb.SetFloat("_UniformDominantLayer", -srcEdge.splatSliceIndex - 2);
+            else
+            {
+                skirtMpb.SetFloat("_SplatSliceIndex", srcEdge.splatSliceIndex);
+                skirtMpb.SetFloat("_SplatTier", srcEdge.splatTier);
+            }
             skirtMpb.SetVector("_UVOffsetScale", srcEdge.uvOffsetScale);
             if (srcEdge.normalSliceIndex >= 0)
             {
@@ -3362,6 +3392,14 @@ if (TreeRenderer.HasActiveSystem &&
             mr.sharedMaterial = tempMat;
             mr.SetPropertyBlock(null);
         }
+
+        // Cull with the two chunks it joins (horizon + frustum, like any terrain renderer).
+        // Skirts were never registered, so they stayed drawn behind the camera and past the
+        // horizon even when both chunks were culled.
+        var skirtMembers = EnsureBatchScratch(2);
+        skirtMembers[0] = GetStorageIndex(key.packedA, (FaceId)key.faceA);
+        skirtMembers[1] = GetStorageIndex(key.packedB, (FaceId)key.faceB);
+        RegisterRendererBatch(obj, mr, skirtMembers, 2);
     }
 
 }

@@ -52,12 +52,21 @@ namespace CustomTypes
         //   bits  0-7:  face            (FaceId: 0=Up, 1=Down, 2=Left, 3=Right, 4=Forward, 5=Back)
         //   bits  8-15: prototypeIndex  (index into TreePrototypeRegistry.prototypes)
         //   bits 16-23: conflictCategory (see ConflictCategory constants below)
-        //   bits 24-31: reserved        (never written; instanceAlways comes from _ProtoFlags, per-prototype cullLOD was removed)
+        //   bits 24-26: densityShift    fine density scale: density = densityQuantized * 0.5 / 2^shift.
+        //                               0 in every file written before it existed, so old data decodes unchanged.
+        //   bit  31:    mapObject       converted from a MapObjectDatabase object (runtime only, never baked):
+        //                               spawned per chunk at LOD0 by ChunkObjectLoader, so the GPU skips it
+        //                               on LOD0 chunks and the PrefabBubble ignores it.
+        //   bits 27-30: reserved        (instanceAlways comes from _ProtoFlags, per-prototype cullLOD was removed)
         public uint packedMeta;
+
+        public const uint MapObjectFlag = 1u << 31;
+        public bool IsMapObject => (packedMeta & MapObjectFlag) != 0;
 
         // Bit layout:
         //   bits  0-15: seed            (deterministic seed for instance placement hash)
-        //   bits 16-23: densityQuantized(0-255 → 0..127.5 instances/m² via *0.5)
+        //   bits 16-23: densityQuantized(0-255 → 0..127.5 instances/m² via *0.5, divided by 2^densityShift
+        //                                (packedMeta bits 24-26) — steps down to 0.0039/m² for forest clusters)
         //   bits 24-31: radiusQuantized (0-255 → 0..63.75 meters via *0.25)
         public uint seedAndDensity;
 
@@ -96,7 +105,8 @@ namespace CustomTypes
             this.packedMeta = f | (p << 8) | (c << 16);
 
             uint s = seed & 0xFFFF;
-            uint d = QuantizeDensity(densityPerSqM);
+            EncodeDensity(densityPerSqM, out uint d, out uint dShift);
+            this.packedMeta |= dShift << 24;
             uint r = QuantizeRadius(radiusMeters);
             this.seedAndDensity = s | (d << 16) | (r << 24);
 
@@ -124,7 +134,7 @@ namespace CustomTypes
         public byte ConflictCategory => (byte)((packedMeta >> 16) & 0xFF);
 
         public uint Seed => seedAndDensity & 0xFFFF;
-        public float DensityPerSqM => ((seedAndDensity >> 16) & 0xFF) * 0.5f;
+        public float DensityPerSqM => DecodeDensity(seedAndDensity, packedMeta);
         public float RadiusMeters => ((seedAndDensity >> 24) & 0xFF) * 0.25f;
 
         public bool HasExplicitRotation => (packedRotation & 1u) != 0;
@@ -144,6 +154,24 @@ namespace CustomTypes
         }
 
         // ===== Static quantization helpers =====
+
+        /// <summary>Density → (8-bit value, shift). Picks the largest shift (finest step) that still
+        /// fits, so 0.09/m² is stored to ~4% and 127.5/m² still fits. Mirrors DecodeDensity and
+        /// ImpostorSolver.compute UnpackBlotchDensity.</summary>
+        public static void EncodeDensity(float densityPerSqM, out uint quantized, out uint shift)
+        {
+            float d = Mathf.Clamp(densityPerSqM, 0f, 127.5f);
+            for (int sh = 7; sh >= 0; sh--)
+            {
+                int q = Mathf.RoundToInt(d * 2f * (1 << sh));
+                if (q <= 255) { quantized = (uint)q; shift = (uint)sh; return; }
+            }
+            quantized = 255; shift = 0;
+        }
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static float DecodeDensity(uint seedAndDensity, uint packedMeta) =>
+            ((seedAndDensity >> 16) & 0xFF) * 0.5f / (1 << (int)((packedMeta >> 24) & 7u));
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static uint QuantizeDensity(float densityPerSqM)

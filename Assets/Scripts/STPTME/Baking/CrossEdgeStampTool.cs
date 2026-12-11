@@ -1,4 +1,5 @@
 #if UNITY_EDITOR
+using System.IO;
 using UnityEditor;
 using UnityEditor.TerrainTools;
 using UnityEngine;
@@ -12,6 +13,9 @@ using UnityEngine;
 ///
 /// Needs a CubeSphereAuthoring in the scene (it owns the face containers / sphere mapping).
 /// Click = stamp once (dragging doesn't repeat, same as Unity's Stamp). , / . rotate 15°.
+/// Every height stamp is logged to StampLog.txt (project folder). A Texture Override named
+/// "<prefix>_<piece>_height" whose piece exists in RealWorldGeoref also records its exact
+/// placement there (Tools/STPTME/Georeference), so real coordinates map onto it.
 /// </summary>
 public class CrossEdgeStampTool : TerrainPaintTool<CrossEdgeStampTool>
 {
@@ -104,6 +108,47 @@ public class CrossEdgeStampTool : TerrainPaintTool<CrossEdgeStampTool>
             circular = _circular,
         };
 
+    /// <summary>Logs the stamp, and if its texture is a georeferenced piece's brush, stores the exact
+    /// placement (frame: X = east, Y = north, −Z = up) in RealWorldGeoref.</summary>
+    private void RecordPlacement(CubeSphereAuthoring authoring, Vector3 flat, CubeSphereAuthoring.StampSettings s)
+    {
+        if (!authoring.TryStampFrameAtFlat(flat, s.rotation, out Vector3 n, out Vector3 t1, out Vector3 t2)) return;
+        string tex = s.texture != null ? s.texture.name : "(none)";
+        try
+        {
+            File.AppendAllText("StampLog.txt",
+                $"{System.DateTime.Now:yyyy-MM-dd HH:mm:ss}\t{tex}\tflat ({flat.x:F2}, {flat.y:F2}, {flat.z:F2})\t" +
+                $"dir ({n.x:R}, {n.y:R}, {n.z:R})\trot {s.rotation:R}\tsize {s.size:R}\tcustom {_customSize:R}\tsea {_seaLevel:R}\t" +
+                $"mode {s.mode}\theight {s.height:R}\tbase {s.baseHeight:R}\n");
+        }
+        catch (System.Exception ex) { Debug.LogWarning("[CrossEdgeStamp] Couldn't write StampLog.txt: " + ex.Message); }
+
+        const string suffix = "_height";
+        int us = tex.IndexOf('_');
+        if (!tex.EndsWith(suffix) || us < 0 || _customSize <= 0f) return;
+        string piece = tex.Substring(us + 1, tex.Length - us - 1 - suffix.Length);
+        var db = AssetDatabase.LoadAssetAtPath<RealWorldGeoref>("Assets/Resources/RealWorldGeoref.asset");
+        var p = db != null ? db.Find(piece) : null;
+        if (p == null)
+        {
+            Debug.LogWarning($"[CrossEdgeStamp] '{tex}' looks like a georeferenced brush, but piece '{piece}' isn't in " +
+                             "RealWorldGeoref — open Tools/STPTME/Georeference, Import the JSON, then stamp again.");
+            return;
+        }
+        Undo.RecordObject(db, "Record stamp placement");
+        var atlas = authoring.GetAtlas();
+        if (atlas != null) db.sphereRadius = atlas.sphereRadius;
+        p.customSize = _customSize;
+        p.seaLevel = _seaLevel;
+        p.frame = Quaternion.LookRotation(-n, t2);      // Z → −n, Y → t2, X → Cross(t2, −n) = t1
+        p.exact = true;
+        p.solved = true;
+        db.Solve(p);                                    // exact: only refreshes control-point residuals
+        EditorUtility.SetDirty(db);
+        AssetDatabase.SaveAssetIfDirty(db);
+        Debug.Log($"[CrossEdgeStamp] Georeference: placement of '{piece}' recorded exactly (rotation {s.rotation:F1}°).");
+    }
+
     public override void OnInspectorGUI(Terrain terrain, IOnInspectorGUI editContext)
     {
         Load();
@@ -193,7 +238,9 @@ public class CrossEdgeStampTool : TerrainPaintTool<CrossEdgeStampTool>
             Debug.LogWarning("[CrossEdgeStamp] Target is Texture but no Paint Layer is set.");
             return true;
         }
-        authoring.ApplyStampAtFlat(flat, BuildSettings(authoring, editContext.brushTexture, editContext.brushSize, editContext.brushStrength));
+        var settings = BuildSettings(authoring, editContext.brushTexture, editContext.brushSize, editContext.brushStrength);
+        if (authoring.ApplyStampAtFlat(flat, settings) && _target == Target.Heights)
+            RecordPlacement(authoring, flat, settings);
         return true; // handled entirely here — no other terrain modification happens
     }
 }

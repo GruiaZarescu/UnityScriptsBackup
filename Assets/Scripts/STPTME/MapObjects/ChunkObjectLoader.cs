@@ -358,7 +358,17 @@ public class ChunkObjectLoader : MonoBehaviour
             var entry = prototypeRegistry.GetEntry(blob.PrototypeIndex);
             if (entry == null) continue;
 
-            if (entry.ShouldSpawnAsPrefabAtLOD(lod))
+            // Anything the GPU can draw is no longer a per-chunk prefab: bubble prototypes are
+            // spawned by PrefabBubble near the player only, and instanced prototypes without a
+            // prefab are simply drawn by the GPU on LOD0 chunks too. This loop now only handles
+            // prefab-only prototypes (shouldInstance off) and ones with no valid GPU meshes.
+            if (entry.shouldInstance && entry.IsValid) continue;
+
+            if (entry.ShouldSpawnAsPrefabAtLOD(lod) && BlobConverter.IsCluster(blob))
+            {
+                spawnedCount += SpawnClusterPrefabs(blob, entry, parentTransform, packed, face, lod);
+            }
+            else if (entry.ShouldSpawnAsPrefabAtLOD(lod))
             {
                 var settings = TerrainManagementSettings.Instance;
                 // CPU calculates exact world position for prefab
@@ -394,6 +404,47 @@ public class ChunkObjectLoader : MonoBehaviour
                 spawnedCount++;
             }
         }
+    }
+
+    /// <summary>
+    /// CPU cluster expansion: one prefab per instance a cluster blotch expands into, at exactly the
+    /// positions, yaw and sizes the GPU gives them (same hash, same count formula with the chunk-LOD-0
+    /// density multiplier, same offset convention). Instance i's identity = SizeSeed(seed, i), the
+    /// GPU's hi. Matches what ImpostorSolver draws for this blotch at LOD1+, so there's no jump when a
+    /// chunk switches between prefabs and instancing (distance thinning starts well beyond the prefab
+    /// ring, so every instance is present at the LOD0/LOD1 boundary).
+    /// </summary>
+    private int SpawnClusterPrefabs(in BlotchData blob, MapObjectPrototypeRegistry.MapObjectPrototypeEntry entry,
+        Transform parentTransform, int packed, FaceId face, byte lod)
+    {
+        const int MaxBlotchInstances = 4096;                       // ImpostorSolver MAX_BLOTCH_INST
+        var settings = TerrainManagementSettings.Instance;
+        var cm = ChunkManager.Instance;
+        float dm = ImpostorRenderer.Instance != null ? ImpostorRenderer.Instance.DensityMultiplierForLOD(0) : 1f;
+        float radius = blob.RadiusMeters;
+        int count = radius < 0.001f ? 1                          // GPU rule: radius 0 = one instance, whatever the density
+                  : Mathf.Min((int)Mathf.Ceil(blob.DensityPerSqM * dm * Mathf.PI * radius * radius), MaxBlotchInstances);
+        Vector2 authored = blob.AuthoredScale;
+        int spawned = 0;
+
+        for (uint inst = 0; inst < (uint)count; inst++)
+        {
+            BlotchHash.GenerateInstanceOffset(blob.Seed, inst, radius, out float ang, out float dst);
+            Vector3 worldPos = cm.GetBlotchInstanceWorldPosition(blob, Mathf.Cos(ang) * dst, Mathf.Sin(ang) * dst);
+            Vector3 normal = (worldPos - settings.sphereCenter).normalized;
+            worldPos += normal * entry.heightOffset;
+
+            uint sizeSeed = BlotchHash.SizeSeed(blob.Seed, inst);
+            Vector2 scales = Vector2.Scale(entry.sizeVariability.ComputeSizeScalesCPU(sizeSeed), authored);
+
+            prefabStreamer.SpawnObject(
+                blob.PrototypeIndex, parentTransform, packed, face, lod,
+                worldPos, 0f, scales.x, sizeSeed, settings.sphereCenter, scales.y,
+                explicitRotation: MapObjectToBlotchConversion.InstanceWorldRotation(
+                    worldPos, settings.sphereCenter, BlotchHash.InstanceRotQ(blob, inst)));
+            spawned++;
+        }
+        return spawned;
     }
 
     // ===== GPU BUFFER SUBMISSION =====
@@ -436,4 +487,4 @@ public class ChunkObjectLoader : MonoBehaviour
     {
         return ((long)(uint)packed << 16) | ((uint)face << 8) | lod;
     }
-}
+}

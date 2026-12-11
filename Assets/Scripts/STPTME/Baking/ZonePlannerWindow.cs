@@ -8,10 +8,12 @@ using UnityEngine;
 /// Zones are stored on the sphere, so they cross seams and corners correctly; in the flat
 /// layout an edge simply breaks where it jumps between faces that aren't neighbours there.
 ///
-///   Draw mode    : click = add corner · Backspace = undo corner · Enter = finish · Esc = cancel
+///   Draw mode    : pick the type first (Area types close, Line types like Road/River stay open)
+///                  click = add point · Backspace = undo point · Enter = finish · Esc = cancel
 ///   Edit (zone selected, not drawing):
 ///                  drag a corner = move · Shift+click near an edge = insert corner
-///                  Ctrl+click a corner = delete it · click inside a zone = select it
+///                  Ctrl+click a corner = delete it · click on a line or inside an area = select it
+///                  Lines: Extend end / Extend start continue drawing from that end · Reverse flips direction
 ///   "Edit zones" off = zones stay visible but every click goes to the editor (select terrains, paint...).
 ///   Zone visibility works without this window: Tools/STPTME/Show Zones (Shift+Alt+Z), see ZoneOverlay.
 /// </summary>
@@ -26,6 +28,11 @@ public class ZonePlannerWindow : EditorWindow
     private static bool EditZones { get => EditorPrefs.GetBool("STPTME.Zones.edit", true); set => EditorPrefs.SetBool("STPTME.Zones.edit", value); }
     [SerializeField] private Vector2 scroll;
     [SerializeField] private bool showTypes;
+    [SerializeField] private int drawType;
+
+    private int _extendZone = -1;          // drawing continues this line zone (draft = its points)
+    private bool _extendAtStart;
+    private ZoneDatabase _typesCheckedFor;
 
     private bool _drawing;
     private readonly List<Vector3> _draft = new List<Vector3>();
@@ -79,6 +86,13 @@ public class ZonePlannerWindow : EditorWindow
             return;
         }
 
+        if (_typesCheckedFor != database)
+        {
+            _typesCheckedFor = database;
+            Undo.RecordObject(database, "Add standard zone types");
+            if (database.EnsureStandardTypes()) { EditorUtility.SetDirty(database); AssetDatabase.SaveAssetIfDirty(database); }
+        }
+
         if (GUILayout.Button("Refresh terrain layout", EditorStyles.miniButton)) { ZoneOverlay.ResetAtlas(); Atlas(); SceneView.RepaintAll(); }
         SyncOverlay();
 
@@ -115,10 +129,14 @@ public class ZonePlannerWindow : EditorWindow
             if (edit != EditZones)
             {
                 EditZones = edit;
-                if (!edit) { _drawing = false; _draft.Clear(); _dragCorner = -1; }
+                if (!edit) { _drawing = false; _draft.Clear(); _extendZone = -1; _dragCorner = -1; }
                 SceneView.RepaintAll();
             }
         }
+
+        var typeNames = new string[database.types.Count];
+        for (int i = 0; i < typeNames.Length; i++)
+            typeNames[i] = $"{database.types[i].name}  ({(database.types[i].shape == ZoneDatabase.ZoneShape.Line ? "line" : "area")})";
 
         // Draw
         EditorGUILayout.Space();
@@ -126,14 +144,17 @@ public class ZonePlannerWindow : EditorWindow
         {
             if (!_drawing)
             {
-                if (GUILayout.Button("Draw new zone", GUILayout.Height(24))) { EditZones = true; ZoneOverlay.Visible = true; _drawing = true; _draft.Clear(); SceneView.RepaintAll(); }
+                drawType = Mathf.Clamp(drawType, 0, Mathf.Max(0, database.types.Count - 1));
+                drawType = EditorGUILayout.Popup(drawType, typeNames, GUILayout.Height(24), GUILayout.Width(170));
+                if (GUILayout.Button(database.IsLineType(drawType) ? "Draw new line" : "Draw new zone", GUILayout.Height(24))) StartDraw(-1, false);
             }
             else
             {
                 GUI.color = new Color(1f, 0.8f, 0.4f);
-                if (GUILayout.Button($"Finish ({_draft.Count} corners) — Enter", GUILayout.Height(24))) FinishDraft();
+                string what = _extendZone >= 0 ? "Finish extending" : "Finish";
+                if (GUILayout.Button($"{what} ({_draft.Count} points) — Enter", GUILayout.Height(24))) FinishDraft();
                 GUI.color = Color.white;
-                if (GUILayout.Button("Cancel — Esc", GUILayout.Height(24), GUILayout.Width(100))) { _drawing = false; _draft.Clear(); SceneView.RepaintAll(); }
+                if (GUILayout.Button("Cancel — Esc", GUILayout.Height(24), GUILayout.Width(100))) CancelDraft();
             }
         }
 
@@ -142,8 +163,6 @@ public class ZonePlannerWindow : EditorWindow
         EditorGUILayout.LabelField("Zones", EditorStyles.boldLabel);
         float R = (Atlas()?.sphereRadius ?? 7162f) + seaLevel;
         ZoneOverlay.SeaLevel = seaLevel;
-        var typeNames = new string[database.types.Count];
-        for (int i = 0; i < typeNames.Length; i++) typeNames[i] = database.types[i].name;
 
         for (int i = 0; i < database.zones.Count; i++)
         {
@@ -154,7 +173,7 @@ public class ZonePlannerWindow : EditorWindow
                 var c = GUI.color; GUI.color = t != null ? t.color : Color.gray;
                 GUILayout.Label("■", GUILayout.Width(14));
                 GUI.color = c;
-                if (GUILayout.Button($"{z.name}  ·  {t?.name ?? "?"}{(string.IsNullOrEmpty(z.variant) ? "" : " / " + z.variant)}  ·  {ZoneDatabase.Area(z, R / 1000f):F2} km²",
+                if (GUILayout.Button($"{z.name}  ·  {t?.name ?? "?"}{(string.IsNullOrEmpty(z.variant) ? "" : " / " + z.variant)}  ·  {Measure(z, R)}",
                         EditorStyles.label))
                 { selected = i; SceneView.RepaintAll(); }
                 bool vis = GUILayout.Toggle(!z.hidden, "", GUILayout.Width(16));
@@ -172,18 +191,40 @@ public class ZonePlannerWindow : EditorWindow
             EditorGUI.BeginChangeCheck();
             string name = EditorGUILayout.TextField("Name", z.name);
             int type = EditorGUILayout.Popup("Type", z.type, typeNames);
-            string variant = EditorGUILayout.TextField(new GUIContent("Mix / variant", "e.g. pine, broadleaf, wheat, old town…"), z.variant);
+            string variant = EditorGUILayout.TextField(new GUIContent("Mix / variant", "e.g. pine, broadleaf, wheat, old town, dirt road, paved…"), z.variant);
+            float width = z.width;
+            if (database.IsLine(z))
+                width = EditorGUILayout.FloatField(new GUIContent("Width (m)", $"Real width of the road / river. 0 = type default ({database.TypeOf(z)?.defaultWidth ?? 0f} m)."), z.width);
             EditorGUILayout.LabelField("Notes");
             string notes = EditorGUILayout.TextArea(z.notes, GUILayout.MinHeight(50));
             if (EditorGUI.EndChangeCheck())
             {
                 Undo.RecordObject(database, "Edit zone");
-                z.name = name; z.type = type; z.variant = variant; z.notes = notes;
+                z.name = name; z.type = type; z.variant = variant; z.notes = notes; z.width = Mathf.Max(0f, width);
                 EditorUtility.SetDirty(database);
                 SceneView.RepaintAll();
             }
             var tt = database.TypeOf(z);
-            EditorGUILayout.LabelField($"Usage: {tt?.usage}  ·  {z.points.Count} corners  ·  {ZoneDatabase.Area(z, R / 1000f):F3} km² at sea level", EditorStyles.miniLabel);
+            bool isLine = database.IsLine(z);
+            EditorGUILayout.LabelField(isLine
+                ? $"Usage: {tt?.usage}  ·  line  ·  {z.points.Count} points  ·  {ZoneDatabase.Length(z, R / 1000f):F3} km  ·  {database.WidthOf(z):0.#} m wide"
+                : $"Usage: {tt?.usage}  ·  area  ·  {z.points.Count} corners  ·  {ZoneDatabase.Area(z, R / 1000f):F3} km² at sea level  ·  border {ZoneDatabase.Length(z, R / 1000f, true):F2} km",
+                EditorStyles.miniLabel);
+            if (!isLine && z.points.Count < 3)
+                EditorGUILayout.HelpBox("An area needs at least 3 corners: add some (Shift+click near the edge) or switch back to a line type.", MessageType.Warning);
+            if (isLine)
+                using (new EditorGUILayout.HorizontalScope())
+                {
+                    if (GUILayout.Button(new GUIContent("Extend start", "Keep drawing from the first point."))) StartDraw(selected, true);
+                    if (GUILayout.Button(new GUIContent("Extend end", "Keep drawing from the last point."))) StartDraw(selected, false);
+                    if (GUILayout.Button(new GUIContent("Reverse", "Flip the direction (rivers: first point = source, last = mouth).")))
+                    {
+                        Undo.RecordObject(database, "Reverse line");
+                        z.points.Reverse();
+                        EditorUtility.SetDirty(database);
+                        SceneView.RepaintAll();
+                    }
+                }
             using (new EditorGUILayout.HorizontalScope())
             {
                 if (GUILayout.Button("Deselect")) { selected = -1; SceneView.RepaintAll(); }
@@ -203,14 +244,15 @@ public class ZonePlannerWindow : EditorWindow
         EditorGUILayout.LabelField("Totals at sea level", EditorStyles.boldLabel);
         for (int ti = 0; ti < database.types.Count; ti++)
         {
+            bool line = database.IsLineType(ti);
             float sum = 0f; int count = 0;
-            foreach (var z in database.zones) if (z.type == ti) { sum += ZoneDatabase.Area(z, R / 1000f); count++; }
-            if (count > 0) EditorGUILayout.LabelField($"{database.types[ti].name} ({database.types[ti].usage})", $"{count} zone(s) · {sum:F2} km²");
+            foreach (var z in database.zones) if (z.type == ti) { sum += line ? ZoneDatabase.Length(z, R / 1000f) : ZoneDatabase.Area(z, R / 1000f); count++; }
+            if (count > 0) EditorGUILayout.LabelField($"{database.types[ti].name} ({database.types[ti].usage})", $"{count} {(line ? "line" : "zone")}(s) · {sum:F2} {(line ? "km" : "km²")}");
         }
         seaLevel = EditorGUILayout.FloatField(new GUIContent("Sea level (m above base)", "Radius used for areas."), seaLevel);
 
-        EditorGUILayout.HelpBox("Draw: click corners on the terrain · Backspace undo · Enter finish · Esc cancel.\n" +
-                                "Edit selected: drag corners · Shift+click near an edge inserts · Ctrl+click a corner deletes · click inside a zone selects it.",
+        EditorGUILayout.HelpBox("Draw: pick a type, click points on the terrain · Backspace undo · Enter finish · Esc cancel. Line types (Road, River) stay open.\n" +
+                                "Edit selected: drag points · Shift+click near an edge inserts · Ctrl+click a point deletes · click a line or inside an area selects it.",
             MessageType.None);
         EditorGUILayout.EndScrollView();
     }
@@ -223,22 +265,70 @@ public class ZonePlannerWindow : EditorWindow
         AssetDatabase.SaveAssets();
     }
 
+    private string Measure(ZoneDatabase.Zone z, float R) =>
+        database.IsLine(z) ? $"{ZoneDatabase.Length(z, R / 1000f):F2} km" : $"{ZoneDatabase.Area(z, R / 1000f):F2} km²";
+
+    /// <summary>Start drawing: a new zone of drawType (extend &lt; 0), or continue the line zone 'extend'
+    /// from its start or end (the draft holds its points, oriented so new points go at the end).</summary>
+    private void StartDraw(int extend, bool atStart)
+    {
+        EditZones = true; ZoneOverlay.Visible = true;
+        _drawing = true; _draft.Clear();
+        _extendZone = extend; _extendAtStart = atStart;
+        if (extend >= 0 && extend < database.zones.Count)
+        {
+            _draft.AddRange(database.zones[extend].points);
+            if (atStart) _draft.Reverse();
+        }
+        SceneView.RepaintAll();
+    }
+
+    private void CancelDraft()
+    {
+        _drawing = false; _draft.Clear(); _extendZone = -1;
+        Repaint(); SceneView.RepaintAll();
+    }
+
+    /// <summary>Is the current draft an open line (no closing edge)?</summary>
+    private bool DraftIsLine() =>
+        _extendZone >= 0 && _extendZone < database.zones.Count ? database.IsLine(database.zones[_extendZone]) : database.IsLineType(drawType);
+
     private void FinishDraft()
     {
-        if (_draft.Count >= 3 && database != null)
+        if (database != null)
         {
-            Undo.RecordObject(database, "Add zone");
-            database.zones.Add(new ZoneDatabase.Zone
+            bool line = DraftIsLine();
+            if (_extendZone >= 0 && _extendZone < database.zones.Count)
             {
-                name = $"Zone {database.zones.Count + 1}",
-                type = 0,
-                points = new List<Vector3>(_draft),
-            });
-            selected = database.zones.Count - 1;
-            EditorUtility.SetDirty(database);
+                if (_draft.Count >= 2)
+                {
+                    Undo.RecordObject(database, "Extend line");
+                    var pts = new List<Vector3>(_draft);
+                    if (_extendAtStart) pts.Reverse();
+                    database.zones[_extendZone].points = pts;
+                    selected = _extendZone;
+                    EditorUtility.SetDirty(database);
+                }
+            }
+            else if (_draft.Count >= (line ? 2 : 3))
+            {
+                Undo.RecordObject(database, line ? "Add line" : "Add zone");
+                int type = Mathf.Clamp(drawType, 0, database.types.Count - 1);
+                int sameType = 0;
+                foreach (var z in database.zones) if (z.type == type) sameType++;
+                database.zones.Add(new ZoneDatabase.Zone
+                {
+                    name = $"{database.types[type].name} {sameType + 1}",
+                    type = type,
+                    points = new List<Vector3>(_draft),
+                });
+                selected = database.zones.Count - 1;
+                EditorUtility.SetDirty(database);
+            }
         }
         _drawing = false;
         _draft.Clear();
+        _extendZone = -1;
         Repaint();
         SceneView.RepaintAll();
     }
@@ -248,7 +338,8 @@ public class ZonePlannerWindow : EditorWindow
         var atlas = Atlas();
         var sv = SceneView.lastActiveSceneView;
         if (atlas == null || sv == null || z.points.Count == 0) return;
-        if (!atlas.DirToFlat(ZoneDatabase.Centroid(z.points), out int f, out Vector2 xz)) return;
+        Vector3 focus = database.IsLine(z) ? ZoneDatabase.Midpoint(z.points) : ZoneDatabase.Centroid(z.points);
+        if (!atlas.DirToFlat(focus, out int f, out Vector2 xz)) return;
         sv.LookAt(new Vector3(xz.x, atlas.SurfaceY(f, xz.x, xz.y), xz.y));
         selected = database.zones.IndexOf(z);
     }
@@ -294,7 +385,7 @@ public class ZonePlannerWindow : EditorWindow
                 {
                     Handles.color = new Color(1f, 0.85f, 0.3f, 0.5f);
                     DrawEdge(_draft[_draft.Count - 1], md, 2f);
-                    if (_draft.Count >= 2) DrawEdge(md, _draft[0], 1.5f);
+                    if (_draft.Count >= 2 && !DraftIsLine()) DrawEdge(md, _draft[0], 1.5f);
                 }
             }
         }
@@ -310,7 +401,7 @@ public class ZonePlannerWindow : EditorWindow
             if (e.type == EventType.KeyDown)
             {
                 if (e.keyCode == KeyCode.Return || e.keyCode == KeyCode.KeypadEnter) { FinishDraft(); e.Use(); }
-                else if (e.keyCode == KeyCode.Escape) { _drawing = false; _draft.Clear(); e.Use(); view.Repaint(); Repaint(); }
+                else if (e.keyCode == KeyCode.Escape) { CancelDraft(); e.Use(); }
                 else if (e.keyCode == KeyCode.Backspace && _draft.Count > 0) { _draft.RemoveAt(_draft.Count - 1); e.Use(); view.Repaint(); Repaint(); }
             }
             if (e.type == EventType.MouseDown && e.button == 0 && !e.alt && MouseToDir(e, out Vector3 d, out _))
@@ -334,7 +425,7 @@ public class ZonePlannerWindow : EditorWindow
             int corner = zone != null ? NearestCorner(zone, e.mousePosition, 10f) : -1;
             if (zone != null && corner >= 0 && e.control)
             {
-                if (zone.points.Count > 3)
+                if (zone.points.Count > (database.IsLine(zone) ? 2 : 3))
                 {
                     Undo.RecordObject(database, "Delete zone corner");
                     zone.points.RemoveAt(corner);
@@ -351,7 +442,7 @@ public class ZonePlannerWindow : EditorWindow
             }
             if (zone != null && e.shift)
             {
-                int edge = NearestEdge(zone, e.mousePosition, 12f);
+                int edge = NearestEdge(zone, e.mousePosition, 12f, !database.IsLine(zone));
                 if (edge >= 0 && MouseToDir(e, out Vector3 nd, out _))
                 {
                     Undo.RecordObject(database, "Insert zone corner");
@@ -360,14 +451,30 @@ public class ZonePlannerWindow : EditorWindow
                     e.Use(); view.Repaint(); return;
                 }
             }
-            // Click inside a zone selects it (smallest one under the cursor).
+            // Click on a line selects it (nearest within a few pixels); otherwise click inside an
+            // area selects it (smallest one under the cursor).
+            {
+                int bestLine = -1; float bestPx = 8f;
+                for (int i = 0; i < database.zones.Count; i++)
+                {
+                    var z = database.zones[i];
+                    if (z.hidden || !database.IsLine(z)) continue;
+                    float px = EdgeDistancePx(z, e.mousePosition, false, out _);
+                    if (px < bestPx) { bestPx = px; bestLine = i; }
+                }
+                if (bestLine >= 0)
+                {
+                    if (bestLine != selected) { selected = bestLine; e.Use(); Repaint(); view.Repaint(); }
+                    return;
+                }
+            }
             if (MouseToDir(e, out Vector3 cd, out _))
             {
                 int best = -1; float bestA = float.MaxValue;
                 for (int i = 0; i < database.zones.Count; i++)
                 {
                     var z = database.zones[i];
-                    if (z.hidden || !ZoneDatabase.Contains(z, cd)) continue;
+                    if (z.hidden || database.IsLine(z) || !ZoneDatabase.Contains(z, cd)) continue;
                     float a = ZoneDatabase.Area(z, 1f);
                     if (a < bestA) { bestA = a; best = i; }
                 }
@@ -411,21 +518,31 @@ public class ZonePlannerWindow : EditorWindow
         return best;
     }
 
-    private int NearestEdge(ZoneDatabase.Zone z, Vector2 mouse, float maxPx)
+    private int NearestEdge(ZoneDatabase.Zone z, Vector2 mouse, float maxPx, bool closed)
     {
-        int best = -1; float bestD = maxPx;
+        float d = EdgeDistancePx(z, mouse, closed, out int edge);
+        return d < maxPx ? edge : -1;
+    }
+
+    /// <summary>Screen distance (px) from the mouse to the zone's edges; edge = index of the nearest
+    /// edge's first point. closed = include the last→first edge.</summary>
+    private static float EdgeDistancePx(ZoneDatabase.Zone z, Vector2 mouse, bool closed, out int edge)
+    {
+        edge = -1; float bestD = float.MaxValue;
         int n = z.points.Count;
-        for (int i = 0; i < n; i++)
+        int edges = closed ? n : n - 1;
+        for (int i = 0; i < edges; i++)
         {
             Vector3 a = z.points[i], b = z.points[(i + 1) % n];
             for (int k = 0; k < 16; k++)
             {
-                if (!ToFlat(Vector3.Slerp(a, b, k / 16f), out Vector3 p0) || !ToFlat(Vector3.Slerp(a, b, (k + 1) / 16f), out Vector3 p1)) continue;
+                Vector3 d0 = Vector3.Slerp(a, b, k / 16f), d1 = Vector3.Slerp(a, b, (k + 1) / 16f);
+                if (!ToFlat(d0, out Vector3 p0) || !ToFlat(d1, out Vector3 p1) || ZoneOverlay.IsSeamJump(d0, d1, p0, p1)) continue;
                 float d = HandleUtility.DistancePointLine(mouse, HandleUtility.WorldToGUIPoint(p0), HandleUtility.WorldToGUIPoint(p1));
-                if (d < bestD) { bestD = d; best = i; }
+                if (d < bestD) { bestD = d; edge = i; }
             }
         }
-        return best;
+        return bestD;
     }
 }
 
@@ -469,14 +586,19 @@ public static class ZoneOverlay
         }
         return _atlas;
     }
-    public static void ResetAtlas() => _atlas = null;
+    public static void ResetAtlas() { _atlas = null; InvalidateCache(); }
 
     static ZoneOverlay()
     {
         SceneView.duringSceneGui += OnSceneGUI;
         EditorApplication.delayCall += () => Menu.SetChecked(MenuName, Visible);
         UnityEditor.SceneManagement.EditorSceneManager.sceneOpened += (s, m) => ResetAtlas();
+        // Painting/stamping heights: re-sample only the zones over that terrain.
+        TerrainCallbacks.heightmapChanged += (terrain, rect, synched) => InvalidateOver(terrain);
     }
+
+    [MenuItem("Tools/STPTME/Zones: Refresh Line Heights", false, 201)]
+    private static void RefreshHeightsMenu() { InvalidateCache(); SceneView.RepaintAll(); }
 
     [MenuItem(MenuName + " #&z", false, 200)]
     private static void ToggleMenu() { Visible = !Visible; SceneView.RepaintAll(); }
@@ -484,20 +606,184 @@ public static class ZoneOverlay
     [MenuItem(MenuName + " #&z", true)]
     private static bool ToggleMenuValidate() { Menu.SetChecked(MenuName, Visible); return true; }
 
+    // ═══════════════════════ cached, LOD'd drawing ═══════════════════════
+    // Before: every repaint re-sampled every edge every ~60 m (great-circle slerp, face projection,
+    // Terrain.SampleHeight) and issued one DrawAAPolyLine per 60 m segment, for all zones, visible
+    // or not. Now each zone's flat polyline is built once (rebuilt when its points change, or when
+    // the terrain under it is edited), stored at several decimation levels, frustum-culled, drawn
+    // at the level matching its on-screen size, with one draw call per unbroken run.
+
+    private const float SampleStep = 60f;        // metres between samples at level 0
+    private const float SeamJump = 384f;         // flat gap that means "jumped across a seam"
+    private const int MaxLevel = 7;              // level k keeps every 2^k-th sample
+    private const float TargetSegmentPx = 6f;    // aim for segments about this long on screen
+    private const float MinZonePx = 4f;          // smaller than this on screen: not drawn
+    private const float MinLabelPx = 70f;        // labels only on zones at least this big on screen
+    private const double RebuildBudgetMs = 25.0; // per repaint; the rest continues next repaint
+
+    private sealed class ZoneCache
+    {
+        public int hash = int.MinValue;
+        public bool stale = true;
+        public List<Vector3[]>[] levels;         // [level] → runs
+        public Bounds bounds;
+        public bool hasBounds;
+        public bool hasLabelPos;
+        public Vector3 labelPos;
+        public string labelText, lName, lType, lVariant;
+        public bool lRuntime;
+    }
+
+    private static readonly Dictionary<ZoneDatabase.Zone, ZoneCache> _cache = new Dictionary<ZoneDatabase.Zone, ZoneCache>();
+    private static readonly Dictionary<Color, GUIStyle> _labelStyles = new Dictionary<Color, GUIStyle>();
+    private static readonly Plane[] _planes = new Plane[6];
+    private static readonly System.Diagnostics.Stopwatch _sw = new System.Diagnostics.Stopwatch();
+
+    public static void InvalidateCache() => _cache.Clear();
+
+    private static void InvalidateOver(Terrain terrain)
+    {
+        if (terrain == null || terrain.terrainData == null) return;
+        Vector3 p = terrain.GetPosition(), s = terrain.terrainData.size;
+        var tb = new Bounds(p + s * 0.5f, new Vector3(s.x, 1e6f, s.z));
+        foreach (var c in _cache.Values)
+            if (c.hasBounds && tb.Intersects(c.bounds)) c.stale = true;
+    }
+
+    private static int PointsHash(ZoneDatabase.Zone z, bool line)
+    {
+        unchecked
+        {
+            int h = z.points.Count * 31 + (line ? 7 : 3);
+            for (int i = 0; i < z.points.Count; i++)
+            {
+                var v = z.points[i];
+                h = h * 486187739 + v.x.GetHashCode();
+                h = h * 486187739 + v.y.GetHashCode();
+                h = h * 486187739 + v.z.GetHashCode();
+            }
+            return h;
+        }
+    }
+
+    private static void Rebuild(ZoneDatabase db, ZoneDatabase.Zone z, ZoneCache c, bool line, int hash)
+    {
+        c.hash = hash;
+        c.stale = false;
+        var atlas = Atlas();
+        int n = z.points.Count;
+        var runs = new List<Vector3[]>();
+        var cur = new List<Vector3>();
+        bool havePrev = false;
+        Vector3 prev = default;
+        float stepAng = SampleStep / atlas.sphereRadius;
+        int edges = line ? n - 1 : n;
+        for (int e = 0; e < edges; e++)
+        {
+            Vector3 a = z.points[e], b = z.points[(e + 1) % n];
+            float ang = Vector3.Angle(a, b) * Mathf.Deg2Rad;
+            int steps = Mathf.Clamp(Mathf.CeilToInt(ang / stepAng), 1, 400);
+            for (int i = (e == 0 ? 0 : 1); i <= steps; i++)       // shared corner sampled once
+            {
+                if (!ToFlat(Vector3.Slerp(a, b, i / (float)steps), out Vector3 p))
+                {
+                    if (cur.Count > 1) runs.Add(cur.ToArray());
+                    cur.Clear(); havePrev = false;
+                    continue;
+                }
+                if (havePrev && new Vector2(p.x - prev.x, p.z - prev.z).magnitude >= SeamJump)
+                {
+                    if (cur.Count > 1) runs.Add(cur.ToArray());
+                    cur.Clear();
+                }
+                cur.Add(p); prev = p; havePrev = true;
+            }
+        }
+        if (cur.Count > 1) runs.Add(cur.ToArray());
+
+        c.levels = new List<Vector3[]>[MaxLevel + 1];
+        c.levels[0] = runs;
+        for (int l = 1; l <= MaxLevel; l++)
+        {
+            int stride = 1 << l;
+            var lv = new List<Vector3[]>(runs.Count);
+            foreach (var r in runs)
+            {
+                if (r.Length <= 2) { lv.Add(r); continue; }
+                int m = (r.Length - 1 + stride - 1) / stride + 1;
+                var d = new Vector3[m];
+                for (int k = 0; k < m - 1; k++) d[k] = r[k * stride];
+                d[m - 1] = r[r.Length - 1];                            // always keep the run's end
+                lv.Add(d);
+            }
+            c.levels[l] = lv;
+        }
+
+        c.hasBounds = false;
+        foreach (var r in runs)
+            foreach (var p in r)
+            {
+                if (!c.hasBounds) { c.bounds = new Bounds(p, Vector3.zero); c.hasBounds = true; }
+                else c.bounds.Encapsulate(p);
+            }
+        if (c.hasBounds) c.bounds.Expand(10f);
+
+        Vector3 labelDir = line ? ZoneDatabase.Midpoint(z.points) : ZoneDatabase.Centroid(z.points);
+        c.hasLabelPos = (line || n >= 3) && ToFlat(labelDir, out c.labelPos);
+        if (c.hasLabelPos && !c.hasBounds) { c.bounds = new Bounds(c.labelPos, Vector3.one * 10f); c.hasBounds = true; }
+    }
+
     private static void OnSceneGUI(SceneView view)
     {
         if (Event.current.type != EventType.Repaint || !Visible) return;
         var db = Database;
         if (db == null || Atlas() == null) return;
+        var cam = view.camera;
+        if (cam == null) return;
+        GeometryUtility.CalculateFrustumPlanes(cam, _planes);
+        float pixH = Mathf.Max(1f, cam.pixelHeight);
+        float perDist = cam.orthographic ? 0f : 2f * Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad) / pixH;
+        float orthoPerPx = cam.orthographic ? 2f * cam.orthographicSize / pixH : 0f;
+        Vector3 camPos = cam.transform.position;
+
+        _sw.Restart();
+        bool moreToBuild = false;
         for (int i = 0; i < db.zones.Count; i++)
         {
             var z = db.zones[i];
-            if (z.hidden) continue;
+            if (z.hidden || z.points.Count < 2) continue;
             var t = db.TypeOf(z);
             bool runtime = t != null && t.usage == ZoneDatabase.ZoneUsage.Runtime;
             if (runtime ? !ShowRuntime : !ShowAuthoring) continue;
-            DrawZone(db, z, t != null ? t.color : Color.gray, WindowOpen && i == Selected);
+            bool isSel = WindowOpen && i == Selected;
+            bool line = db.IsLine(z);
+
+            if (!_cache.TryGetValue(z, out var c)) { c = new ZoneCache(); _cache[z] = c; }
+            int hash = PointsHash(z, line);
+            if (c.stale || c.hash != hash)
+            {
+                // The selected zone (being edited) always rebuilds; others within the budget.
+                if (isSel || c.levels == null || _sw.Elapsed.TotalMilliseconds < RebuildBudgetMs) Rebuild(db, z, c, line, hash);
+                else moreToBuild = true;
+            }
+            if (c.levels == null || !c.hasBounds) continue;
+            if (!isSel && !GeometryUtility.TestPlanesAABB(_planes, c.bounds)) continue;
+
+            // World metres per pixel at the zone's nearest point.
+            float dist = Mathf.Sqrt(c.bounds.SqrDistance(camPos));
+            float mPerPx = cam.orthographic ? orthoPerPx : Mathf.Max(dist, 1f) * perDist;
+            float sizePx = c.bounds.size.magnitude / Mathf.Max(mPerPx, 1e-4f);
+            if (!isSel && sizePx < MinZonePx) continue;
+
+            int level = 0;
+            if (!isSel)
+            {
+                float want = TargetSegmentPx * mPerPx / SampleStep;      // samples per desired segment
+                level = want <= 1f ? 0 : Mathf.Min(MaxLevel, Mathf.FloorToInt(Mathf.Log(want, 2f)));
+            }
+            DrawZone(db, z, c, t, t != null ? t.color : Color.gray, isSel, line, level, sizePx);
         }
+        if (moreToBuild) SceneView.RepaintAll();   // finish the remaining rebuilds over the next repaints
     }
 
     public static bool ToFlat(Vector3 dir, out Vector3 world)
@@ -507,6 +793,16 @@ public static class ZoneOverlay
         if (atlas == null || !atlas.DirToFlat(dir, out int f, out Vector2 xz)) return false;
         world = new Vector3(xz.x, atlas.SurfaceY(f, xz.x, xz.y) + 3f, xz.y);
         return true;
+    }
+
+    /// <summary>True when two nearby sphere points land far apart in the flat layout (the path crosses
+    /// a seam between faces that aren't neighbours there).</summary>
+    public static bool IsSeamJump(Vector3 da, Vector3 db, Vector3 pa, Vector3 pb)
+    {
+        var atlas = Atlas();
+        if (atlas == null) return false;
+        float arc = Vector3.Angle(da, db) * Mathf.Deg2Rad * atlas.sphereRadius;
+        return new Vector2(pa.x - pb.x, pa.z - pb.z).magnitude > arc * 3f + 50f;
     }
 
     /// <summary>Great-circle path between two corners, as flat polyline segments (broken where the
@@ -531,13 +827,38 @@ public static class ZoneOverlay
         }
     }
 
-    private static void DrawZone(ZoneDatabase db, ZoneDatabase.Zone z, Color col, bool isSelected)
+    private static void DrawZone(ZoneDatabase db, ZoneDatabase.Zone z, ZoneCache c, ZoneDatabase.ZoneType type,
+        Color col, bool isSelected, bool line, int level, float sizePx)
     {
         int n = z.points.Count;
-        if (n < 2) return;
+        float w = (type != null ? type.DrawWidth : 3f) + (isSelected ? 2f : 0f);
         Handles.color = col;
-        for (int i = 0; i < n; i++)
-            DrawEdge(z.points[i], z.points[(i + 1) % n], isSelected ? 5f : 3f);
+        foreach (var run in c.levels[level])
+            Handles.DrawAAPolyLine(w, run);          // one call per unbroken run
+
+        if (line)
+        {
+            // end caps, and direction arrows (first point → last) when selected
+            for (int e = 0; e < 2; e++)
+                if (ToFlat(z.points[e == 0 ? 0 : n - 1], out Vector3 cap))
+                {
+                    Handles.color = e == 0 ? Color.Lerp(col, Color.white, 0.5f) : col;
+                    Handles.DotHandleCap(0, cap, Quaternion.identity, HandleUtility.GetHandleSize(cap) * (e == 0 ? 0.06f : 0.09f), EventType.Repaint);
+                }
+            if (isSelected)
+            {
+                Handles.color = Color.Lerp(col, Color.white, 0.35f);
+                for (int i = 0; i + 1 < n; i++)
+                {
+                    Vector3 d0 = Vector3.Slerp(z.points[i], z.points[i + 1], 0.45f), d1 = Vector3.Slerp(z.points[i], z.points[i + 1], 0.55f);
+                    if (!ToFlat(d0, out Vector3 p0) || !ToFlat(d1, out Vector3 p1) || IsSeamJump(d0, d1, p0, p1)) continue;
+                    Vector3 dirFlat = p1 - p0;
+                    if (dirFlat.sqrMagnitude < 1e-6f) continue;
+                    Vector3 mid = (p0 + p1) * 0.5f;
+                    Handles.ConeHandleCap(0, mid, Quaternion.LookRotation(dirFlat), HandleUtility.GetHandleSize(mid) * 0.15f, EventType.Repaint);
+                }
+            }
+        }
 
         if (isSelected)
         {
@@ -549,12 +870,22 @@ public static class ZoneOverlay
                     Handles.DotHandleCap(0, p, Quaternion.identity, s, EventType.Repaint);
                 }
         }
-        if (ShowLabels && n >= 3 && ToFlat(ZoneDatabase.Centroid(z.points), out Vector3 c))
+        if (ShowLabels && c.hasLabelPos && (isSelected || sizePx >= MinLabelPx))
         {
-            var t = db.TypeOf(z);
-            var style = new GUIStyle(EditorStyles.whiteBoldLabel) { normal = { textColor = col } };
-            Handles.Label(c, $"{z.name}\n{t?.name}{(string.IsNullOrEmpty(z.variant) ? "" : " / " + z.variant)}" +
-                             (t != null && t.usage == ZoneDatabase.ZoneUsage.Runtime ? "  [runtime]" : ""), style);
+            var t = type;
+            string tName = t?.name;
+            bool rt = t != null && t.usage == ZoneDatabase.ZoneUsage.Runtime;
+            if (c.labelText == null || c.lName != z.name || c.lType != tName || c.lVariant != z.variant || c.lRuntime != rt)
+            {
+                c.lName = z.name; c.lType = tName; c.lVariant = z.variant; c.lRuntime = rt;
+                c.labelText = $"{z.name}\n{tName}{(string.IsNullOrEmpty(z.variant) ? "" : " / " + z.variant)}" + (rt ? "  [runtime]" : "");
+            }
+            if (!_labelStyles.TryGetValue(col, out var style))
+            {
+                style = new GUIStyle(EditorStyles.whiteBoldLabel) { normal = { textColor = col } };
+                _labelStyles[col] = style;
+            }
+            Handles.Label(c.labelPos, c.labelText, style);
         }
     }
 }

@@ -23,7 +23,7 @@ using UnityEngine.Rendering;
 /// (index = FaceId: Up, Down, Left, Right, Forward, Back), or set Terrain Root to auto-fill.
 /// </summary>
 [ExecuteAlways]
-public class CubeSphereAuthoring : MonoBehaviour
+public partial class CubeSphereAuthoring : MonoBehaviour
 {
 #if UNITY_EDITOR
     public enum StampMode { Add, Subtract, Max, Set }
@@ -264,6 +264,16 @@ public class CubeSphereAuthoring : MonoBehaviour
     {
         if (!EnsureAtlas() || !_atlas.TryFlatToDir(flat, out _, out Vector3 n)) return false;
         ApplyStamp(n, s);
+        return true;
+    }
+
+    /// <summary>The stamp's surface frame at a flat-scene point: n = centre direction, t1 = image right,
+    /// t2 = image up (same as the stamp itself). Used to record a stamp's exact placement.</summary>
+    public bool TryStampFrameAtFlat(Vector3 flat, float rotationDeg, out Vector3 n, out Vector3 t1, out Vector3 t2)
+    {
+        n = t1 = t2 = default;
+        if (!EnsureAtlas() || !_atlas.TryFlatToDir(flat, out _, out n)) return false;
+        StampFrame(n, rotationDeg, out t1, out t2);
         return true;
     }
 

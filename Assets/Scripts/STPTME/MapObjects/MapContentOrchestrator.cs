@@ -22,11 +22,10 @@ namespace STPTME.MapObjects
     /// no such thing as "a cluster of one placed fence" — this is by design, not a
     /// misconfiguration, so it is never warned about.
     ///
-    /// The one thing that IS a misconfiguration and IS warned about: a terrain blotch that
-    /// is a cluster (radius>0 or density>1) but whose prototype has instanceAlways=false.
-    /// There is no CPU-side cluster expansion — such a blotch would spawn exactly one prefab
-    /// representing what should be many instances. These are dropped from both paths, with
-    /// a warning identifying exactly which prototype needs instanceAlways=true.
+    /// Cluster blotches (radius>0) of prefab prototypes are expanded on the CPU too
+    /// (ChunkObjectLoader.SpawnClusterPrefabs, same hash/count/offsets as the GPU), so they're
+    /// kept on both paths. The one remaining warning: a prefab cluster that would expand into a
+    /// very large number of prefabs (likely a grass/flower prototype missing instanceAlways).
     /// </summary>
     public static class MapContentOrchestrator
     {
@@ -89,15 +88,14 @@ namespace STPTME.MapObjects
 
                     if (BlobConverter.IsCluster(blotch) && !entry.instanceAlways)
                     {
-                        if (warnedClusterMisconfig.Add(blotch.PrototypeIndex))
+                        float expected = blotch.DensityPerSqM * Mathf.PI * blotch.RadiusMeters * blotch.RadiusMeters;
+                        if (expected > 200f && warnedClusterMisconfig.Add(blotch.PrototypeIndex))
                             Debug.LogWarning(
-                                $"[MapContentOrchestrator] Prototype '{entry.name}' (index {blotch.PrototypeIndex}) " +
-                                $"has a cluster blotch (radius={blotch.RadiusMeters:F2}m, density={blotch.DensityPerSqM:F2}/m²) " +
-                                $"but instanceAlways=false. There is no CPU-side cluster expansion — spawning this as a " +
-                                $"prefab would render exactly ONE instance where many were intended. " +
-                                $"Set instanceAlways=true for this prototype. Dropped (example at chunk=0x{blotch.chunkPacked:X8}, face={blotch.Face}).");
-                        droppedMisconfigured++;
-                        continue; // misconfigured -> excluded from BOTH the GPU buffer and the prefab index
+                                $"[MapContentOrchestrator] Prototype '{entry.name}' (index {blotch.PrototypeIndex}) is a prefab " +
+                                $"prototype (instanceAlways=false) with cluster blotches of ~{expected:F0} instances each " +
+                                $"(radius={blotch.RadiusMeters:F2}m, density={blotch.DensityPerSqM:F3}/m²). Each instance becomes a " +
+                                $"prefab near the player — if this is grass/flowers, set instanceAlways=true. " +
+                                $"(example at chunk=0x{blotch.chunkPacked:X8}, face={blotch.Face})");
                     }
 
                     var key = (blotch.chunkPacked, blotch.Face);
@@ -155,6 +153,9 @@ namespace STPTME.MapObjects
                         addr.packed, addr.face, (byte)instance.prototypeIndex, entry.conflictCategory,
                         instance.position, instance.rotation, sphereCenter,
                         addr.localXMeters, addr.localZMeters, chunkSizeMeters, seed);
+                    // Map objects stay per-chunk GameObjects at LOD0 (ProcessCellObjects): the flag
+                    // keeps the GPU from also drawing them on LOD0 chunks.
+                    converted.packedMeta |= BlotchData.MapObjectFlag;
 
                     gpuList.Add(converted);
                     convertedObjects++;
@@ -170,4 +171,4 @@ namespace STPTME.MapObjects
             return new Result(gpuList.ToArray(), byChunk);
         }
     }
-}
+}

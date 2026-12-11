@@ -30,6 +30,8 @@ public class ChunkManager : MonoBehaviour
 
     private TerrainManagementSettings settings;
     [SerializeField] private GameObject character;
+    /// <summary>The tracked player's position (what chunk streaming follows). Used by PrefabBubble.</summary>
+    public Vector3 PlayerPosition => character != null ? character.transform.position : Vector3.zero;
     [Tooltip("Main game camera. Used by VisibilitySystem for frustum culling. If left empty, falls back to Camera.main (must be tagged MainCamera).")]
     [SerializeField] private Camera mainCamera;
     [SerializeField] private Transform chunkPool;
@@ -328,6 +330,13 @@ public class ChunkManager : MonoBehaviour
             numberOfChunks, minX, maxX);
 
         STPTME.MapObjects.TerrainBlotchIndex.SetIndex(orchestratorResult.TerrainBlotchesByChunk);
+
+        // Size the prefab pools from what the map actually contains (cluster blotches expanded),
+        // so pool overflow (a synchronous Instantiate mid-game) becomes rare.
+        var prefabStreamer = FindFirstObjectByType<STPTME.MapObjects.MapPrefabStreamer>();
+        if (prefabStreamer != null)
+            prefabStreamer.PlanPools(orchestratorResult.TerrainBlotchesByChunk,
+                ImpostorRenderer.Instance != null ? ImpostorRenderer.Instance.DensityMultiplierForLOD(0) : 1f);
 
         BlotchData[] allBlotches = orchestratorResult.GpuBlotches;
 
@@ -2123,6 +2132,28 @@ public class ChunkManager : MonoBehaviour
         Vector3 instanceDir = ComputeExactInstanceDir(blob.chunkPacked, blob.Face, localX, localZ);
         float h = SampleTerrainHeight(blob.chunkPacked, blob.Face, localX, localZ);
 
+        return sphereCenter + instanceDir * (sphereRadius + h);
+    }
+
+    /// <summary>
+    /// World position of one instance of a CLUSTER blotch, displaced (offsetX, offsetZ) metres
+    /// from its centre — BlotchHash.GenerateInstanceOffset's cos(angle)·distance / sin(angle)·distance.
+    /// Mirrors ImpostorSolver.compute exactly: the GPU adds the offset in units of the chunk's
+    /// LINEAR world size (halfChunkLinearSize·2), so it's rescaled into local chunk metres here.
+    /// Instances may spill past the chunk edge; heights come from the whole cell's heightmap,
+    /// like the GPU's.
+    /// </summary>
+    public Vector3 GetBlotchInstanceWorldPosition(BlotchData blob, float offsetX, float offsetZ)
+    {
+        float chunkSize = terrainSize / tilingFactor;
+        float chunkWorldSize = settings.halfChunkLinearSize * 2f;
+        blob.GetLocalPosition(chunkSize, out float localX, out float localZ);
+        float k = chunkWorldSize > 0f ? chunkSize / chunkWorldSize : 1f;
+        localX += offsetX * k;
+        localZ += offsetZ * k;
+
+        Vector3 instanceDir = ComputeExactInstanceDir(blob.chunkPacked, blob.Face, localX, localZ);
+        float h = SampleTerrainHeight(blob.chunkPacked, blob.Face, localX, localZ);
         return sphereCenter + instanceDir * (sphereRadius + h);
     }
 

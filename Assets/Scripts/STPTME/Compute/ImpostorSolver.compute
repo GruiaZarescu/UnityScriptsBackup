@@ -467,10 +467,37 @@ void BuildChunkSphere(ChunkVisibilityData c, out float3 center, out float radius
 uint UnpackProto(uint m)    { return (m >> 8) & 0xFFu; }
 uint UnpackConflict(uint m) { return (m >> 16) & 0xFFu; }
 bool IsInstanceAlways(uint protoIdx) { return (_ProtoFlags[protoIdx] & 2u) != 0; }
+
+// ---- Prefab bubble (PrefabBubble.cs) ----
+// Prototypes with _ProtoFlags bit 2 (value 4) are prefabs only inside a disc around the player;
+// the CPU spawns everything closer than the radius, the GPU draws everything else, LOD0 chunks
+// included. xyz = bubble centre direction (unit), w = radius² in unit-sphere chord units
+// ((metres / sphereRadius)²); w <= 0 = nothing hidden. The CPU shrinks w until every instance
+// inside it really is spawned, so no frame ever shows a hole.
+float4 _PrefabBubble;
+#define BLOTCH_MAP_OBJECT_FLAG 0x80000000u   // BlotchData.MapObjectFlag
+bool UsesPrefabBubble(uint protoIdx) { return (_ProtoFlags[protoIdx] & 4u) != 0; }
+bool InsidePrefabBubble(float3 dir)
+{
+    float3 d = dir - _PrefabBubble.xyz;
+    return dot(d, d) < _PrefabBubble.w;
+}
+// Chunk-LOD0 rule, whole blotch: map objects (non-instanceAlways) are per-chunk GameObjects
+// spawned by ChunkObjectLoader, so they're never drawn here. Every other uploaded blotch is drawn
+// (bubble prototypes minus the bubble, tested per instance; a prototype without a prefab used to
+// show nothing at all at LOD0 and now simply renders).
+bool SkipOnLOD0Chunk(BlotchData bl, uint protoIdx)
+{
+    return !IsInstanceAlways(protoIdx) && (bl.packedMeta & BLOTCH_MAP_OBJECT_FLAG) != 0;
+}
 // Mirrors BlotchData.RadiusMeters / DensityPerSqM in BlotchTypes.cs exactly — same
 // shift/scale, so these MUST stay in lock-step with the C# properties.
 // seedAndDensity bit layout: [0:16)=seed, [16:24)=density*2, [24:32)=radius*4
-float UnpackBlotchDensity(uint seedAndDensity) { return ((seedAndDensity >> 16) & 0xFFu) * 0.5; }
+// Density: 8-bit value * 0.5, divided by 2^shift (packedMeta bits 24-26; 0 in older files).
+float UnpackBlotchDensity(uint seedAndDensity, uint packedMeta)
+{
+    return ((seedAndDensity >> 16) & 0xFFu) * 0.5 / (float)(1u << ((packedMeta >> 24) & 7u));
+}
 float UnpackBlotchRadius(uint seedAndDensity)  { return ((seedAndDensity >> 24) & 0xFFu) * 0.25; }
 
 uint PackMeta(uint p, uint l, uint r, uint s)
@@ -875,8 +902,10 @@ void CSExpandBlotches(uint3 gid : SV_GroupID, uint3 gtid : SV_GroupThreadID)
             // Distance-mode blotches are handled by the two-phase path.
             if (_ProtoLODModeBuffer[protoIdx] == 1u) continue;
 
-            // Chunk-LOD LOD0 spawns prefabs, not instances (except instanceAlways).
-            if (chunkLOD == 0 && !IsInstanceAlways(protoIdx)) continue;
+            // Chunk-LOD0: map objects are GameObjects; bubble prototypes are drawn here outside the
+            // player's prefab bubble (per instance, below). Everything else as before.
+            if (chunkLOD == 0 && SkipOnLOD0Chunk(bl, protoIdx)) continue;
+            bool bubbleTest = chunkLOD == 0 && UsesPrefabBubble(protoIdx) && _PrefabBubble.w > 0.0;
 
             ChunkVisibilityData vis = _ChunkVisibilityBuffer[storageSlot];
             uint face = bl.packedMeta & 0xFFu;
@@ -886,7 +915,7 @@ void CSExpandBlotches(uint3 gid : SV_GroupID, uint3 gtid : SV_GroupThreadID)
             float dm = _DensityMultiplierPerLOD[min(chunkLOD, 7)];
 
             float radius   = UnpackBlotchRadius(bl.seedAndDensity);   // per-blotch, no longer per-prototype
-            float density  = UnpackBlotchDensity(bl.seedAndDensity);  // per-blotch, no longer per-prototype
+            float density  = UnpackBlotchDensity(bl.seedAndDensity, bl.packedMeta);  // per-blotch, no longer per-prototype
             uint conflict = UnpackConflict(bl.packedMeta);
             uint seed = bl.seedAndDensity & 0xFFFFu;
             float area = radius > 0.001 ? 3.14159 * radius * radius : 1.0;
@@ -952,6 +981,7 @@ void CSExpandBlotches(uint3 gid : SV_GroupID, uint3 gtid : SV_GroupThreadID)
                 float dispLX = base_lx + uv_dx / uvToAngular_local;
                 float dispLZ = base_lz + uv_dz / uvToAngular_local;
                 float3 instanceDir = ComputeExactInstanceDir(face, bl.chunkPacked, storageSlot, dispLX, dispLZ);
+                if (bubbleTest && InsidePrefabBubble(instanceDir)) continue;   // a prefab right now
                 float3 wp = BlotchWorldPosDir(instanceDir, face, base_lx, base_lz, uv_dx, uv_dz,
                                             chunkLOD, storageSlot, protoIdx, bl.chunkPacked);
 
@@ -959,7 +989,10 @@ void CSExpandBlotches(uint3 gid : SV_GroupID, uint3 gtid : SV_GroupThreadID)
                 // The conflict-grid slab is only allocated for chunk-LOD0 chunks, so the claim must be
                 // gated on the CHUNK's LOD as well — a ring table can put mesh LOD0 on a chunk-LOD1+
                 // chunk, which has no slab (those instances simply skip deduplication).
-                if (selectedLOD == 0 && chunkLOD == 0 && radius >= 0.001)
+                // instanceAlways only: bubble prototypes never deduplicated before (they were prefabs
+                // at LOD0, and LOD1+ has no grid), and the CPU bubble doesn't either, so they must
+                // not start losing instances here.
+                if (selectedLOD == 0 && chunkLOD == 0 && radius >= 0.001 && IsInstanceAlways(protoIdx))
                 {
                     float chunkWorldSize = _HalfChunkLinearSize * 2.0;
                     float scatterUVx = cos(ang) * dst / chunkWorldSize;
@@ -1074,7 +1107,7 @@ void CSCountDistanceBlotches(uint3 gid : SV_GroupID, uint3 gtid : SV_GroupThread
         float base_lz = ((bl.packedPos >> 16) & 0xFFFFu) / 65535.0;
 
         float radius = UnpackBlotchRadius(bl.seedAndDensity);
-        float density = UnpackBlotchDensity(bl.seedAndDensity);
+        float density = UnpackBlotchDensity(bl.seedAndDensity, bl.packedMeta);
 
         float3 centerDir = ComputeExactInstanceDir(face, bl.chunkPacked, storageSlot, base_lx, base_lz);
         float3 approxCenter = ApproxWorldPosFromDir(centerDir, vis.boundCenterAlt);
@@ -1191,7 +1224,7 @@ void CSGenerateDistanceInstances(uint3 gid : SV_GroupID, uint3 gtid : SV_GroupTh
     float base_lz = ((bl.packedPos >> 16) & 0xFFFFu) / 65535.0;
 
     float radius    = UnpackBlotchRadius(bl.seedAndDensity);
-    float density   = UnpackBlotchDensity(bl.seedAndDensity);
+    float density   = UnpackBlotchDensity(bl.seedAndDensity, bl.packedMeta);
     uint seed = bl.seedAndDensity & 0xFFFFu;
 
     uint hi = (seed << 16) | (inst & 0xFFFFu);
@@ -1208,6 +1241,10 @@ void CSGenerateDistanceInstances(uint3 gid : SV_GroupID, uint3 gtid : SV_GroupTh
     float dispLX = base_lx + uv_dx / uvToAngular_local;
     float dispLZ = base_lz + uv_dz / uvToAngular_local;
     float3 instanceDir = ComputeExactInstanceDir(face, bl.chunkPacked, storageSlot, dispLX, dispLZ);
+
+    // Same LOD0-chunk rules as CSExpandBlotches (map objects / prefab bubble).
+    if (chunkLOD == 0 && SkipOnLOD0Chunk(bl, protoIdx)) return;
+    if (chunkLOD == 0 && UsesPrefabBubble(protoIdx) && _PrefabBubble.w > 0.0 && InsidePrefabBubble(instanceDir)) return;
 
     // Coarse real altitude for the distance test — kills the boundCenterAlt radial error.
     // Uses chunkLOD's own array so the estimate matches what this chunk's own rendered mesh
@@ -1309,4 +1346,4 @@ void CSClearCounters(uint3 id : SV_DispatchThreadID)
         _AtomicCounters[4002] = 0;
         _AtomicCounters[4003] = 0;
     }
-}
+}

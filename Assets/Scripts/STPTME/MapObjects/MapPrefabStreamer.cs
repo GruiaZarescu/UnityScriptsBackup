@@ -21,6 +21,27 @@ namespace STPTME.MapObjects
         [SerializeField] private bool useObjectPooling = true;
         [SerializeField] private int poolSizePerPrototype = 50;
 
+        [Header("Pool planning (sized from the map's actual blotches at load)")]
+        [Tooltip("How many chunks can hold prefabs at once: the 3×3 prefab ring plus the row that loads before " +
+                 "the old one despawns when crossing a chunk border.")]
+        [SerializeField] private int prefabChunkWindow = 12;
+        [Tooltip("Extra headroom on top of the planned size.")]
+        [SerializeField] private float poolHeadroom = 1.1f;
+        [Tooltip("Upper limit per prototype, so one dense prototype can't allocate an absurd pool.")]
+        [SerializeField] private int maxPoolPerPrototype = 8000;
+        [Tooltip("Milliseconds per frame spent pre-instantiating planned pool objects after load.")]
+        [SerializeField] private float prewarmBudgetMs = 3f;
+        [Tooltip("Bubble prototypes: pool = densest chunk's trees/m² × bubble area × this. Covers stands " +
+                 "denser than their chunk's average.")]
+        [SerializeField] private float bubblePoolHeadroom = 1.5f;
+        [Tooltip("Optional; found automatically. Its outer radius sizes the pools of bubble prototypes.")]
+        [SerializeField] private PrefabBubble prefabBubble;
+
+        private Coroutine _prewarm;
+        private bool _awake;
+        private Dictionary<(int packed, FaceId face), List<BlotchData>> _pendingPlan;
+        private float _pendingDm = 1f;
+
         public ulong id;
 
         // Per-prototype object pools
@@ -35,6 +56,7 @@ namespace STPTME.MapObjects
         {
             objectPools = new Dictionary<int, Queue<GameObject>>();
             activeInstancesByChunk = new Dictionary<long, List<GameObject>>();
+            _awake = true;
 
             // Pre-populate pools for all prototype entries
             if (useObjectPooling && prototypeRegistry != null)
@@ -42,12 +64,18 @@ namespace STPTME.MapObjects
                 for (int i = 0; i < prototypeRegistry.entries.Length; i++)
                 {
                     var entry = prototypeRegistry.entries[i];
-                    if (entry?.sourcePrefab != null)
+                    // instanceAlways prototypes never spawn prefabs: no pool for them.
+                    if (entry?.sourcePrefab != null && !(entry.shouldInstance && entry.instanceAlways))
                     {
                         InitializePool(i, entry.sourcePrefab, poolSizePerPrototype);
                     }
                 }
             }
+        }
+
+        private void Start()
+        {
+            if (_pendingPlan != null) { var p = _pendingPlan; _pendingPlan = null; PlanPools(p, _pendingDm); }
         }
 
         // ===== POOL MANAGEMENT =====
@@ -66,6 +94,115 @@ namespace STPTME.MapObjects
             objectPools[prototypeIndex] = pool;
         }
 
+        /// <summary>
+        /// Sizes each prototype's pool from the map's real content: per chunk, how many prefabs that
+        /// prototype will spawn there (cluster blotches counted as their expanded instance count, same
+        /// formula as the GPU / ChunkObjectLoader), then the sum of the busiest prefabChunkWindow
+        /// chunks — the most the player can ever have around them. Pools only grow; the extra objects
+        /// are instantiated a few per frame (prewarmBudgetMs), so loading doesn't hitch.
+        /// </summary>
+        public void PlanPools(Dictionary<(int packed, FaceId face), List<BlotchData>> blotchesByChunk, float densityMultiplierLOD0)
+        {
+            if (!useObjectPooling || prototypeRegistry == null || blotchesByChunk == null) return;
+            if (!_awake || !isActiveAndEnabled) { _pendingPlan = blotchesByChunk; _pendingDm = densityMultiplierLOD0; return; }   // runs in Start
+
+            // per prototype: list of per-chunk counts
+            var perProto = new Dictionary<int, List<int>>();
+            var chunkCounts = new Dictionary<int, int>();
+            foreach (var kv in blotchesByChunk)
+            {
+                chunkCounts.Clear();
+                foreach (var b in kv.Value)
+                {
+                    var entry = prototypeRegistry.GetEntry(b.PrototypeIndex);
+                    if (entry?.sourcePrefab == null || (entry.shouldInstance && entry.instanceAlways)) continue;
+                    // GPU-drawable without a bubble (no prefab is spawned for it at all): no pool.
+                    if (entry.shouldInstance && entry.IsValid && !entry.UsesPrefabBubble) continue;
+                    float r = b.RadiusMeters;
+                    int n = r < 0.001f ? 1 : Mathf.Min(Mathf.CeilToInt(b.DensityPerSqM * densityMultiplierLOD0 * Mathf.PI * r * r), 4096);
+                    chunkCounts.TryGetValue(b.PrototypeIndex, out int c);
+                    chunkCounts[b.PrototypeIndex] = c + n;
+                }
+                foreach (var cc in chunkCounts)
+                {
+                    if (!perProto.TryGetValue(cc.Key, out var list)) perProto[cc.Key] = list = new List<int>();
+                    list.Add(cc.Value);
+                }
+            }
+
+            var plan = new List<(int proto, int target)>();
+            long total = 0;
+            if (prefabBubble == null) prefabBubble = FindFirstObjectByType<PrefabBubble>();
+            var settings = TerrainManagementSettings.Instance;
+            float chunkWorld = settings != null ? settings.halfChunkLinearSize * 2f : 75f;
+            float bubbleArea = prefabBubble != null ? Mathf.PI * prefabBubble.OuterRadius * prefabBubble.OuterRadius : 0f;
+            foreach (var kv in perProto)
+            {
+                var counts = kv.Value;
+                counts.Sort((a, b) => b.CompareTo(a));
+                var protoEntry = prototypeRegistry.GetEntry(kv.Key);
+                int target;
+                if (protoEntry != null && protoEntry.UsesPrefabBubble && bubbleArea > 0f)
+                {
+                    // Only what's inside the bubble is ever a prefab: densest chunk's density × bubble area.
+                    float densest = counts.Count > 0 ? counts[0] / (chunkWorld * chunkWorld) : 0f;
+                    target = (int)Mathf.Min(maxPoolPerPrototype, Mathf.Ceil(densest * bubbleArea * bubblePoolHeadroom));
+                    target = Mathf.Max(target, Mathf.Min(poolSizePerPrototype, counts.Count > 0 ? counts[0] : 0));
+                    plan.Add((kv.Key, target));
+                    total += target;
+                    continue;
+                }
+                long busiest = 0;
+                for (int i = 0; i < Mathf.Min(prefabChunkWindow, counts.Count); i++) busiest += counts[i];
+                target = (int)Mathf.Min(maxPoolPerPrototype, Mathf.Ceil(busiest * poolHeadroom));
+                target = Mathf.Max(target, poolSizePerPrototype);
+                plan.Add((kv.Key, target));
+                total += target;
+            }
+
+            if (_prewarm != null) StopCoroutine(_prewarm);
+            _prewarm = StartCoroutine(PrewarmPools(plan));
+            Debug.Log($"[MapPrefabStreamer] Pool plan: {plan.Count} prefab prototype(s), {total:N0} pooled objects in total " +
+                      $"(busiest {prefabChunkWindow} chunks × {poolHeadroom:F2}). Prewarming at {prewarmBudgetMs} ms/frame.");
+        }
+
+        private System.Collections.IEnumerator PrewarmPools(List<(int proto, int target)> plan)
+        {
+            var sw = new System.Diagnostics.Stopwatch();
+            foreach (var (proto, target) in plan)
+            {
+                var entry = prototypeRegistry.GetEntry(proto);
+                if (entry?.sourcePrefab == null) continue;
+                if (!objectPools.TryGetValue(proto, out var pool)) { pool = new Queue<GameObject>(target); objectPools[proto] = pool; }
+                // Objects already out in the world count towards the target too.
+                int alreadyOut = CountActive(proto);
+                int i = pool.Count + alreadyOut;
+                sw.Restart();
+                while (i < target)
+                {
+                    GameObject obj = Instantiate(entry.sourcePrefab);
+                    obj.name = $"{entry.sourcePrefab.name}_{i}";
+                    obj.SetActive(false);
+                    pool.Enqueue(obj);
+                    i++;
+                    if (sw.Elapsed.TotalMilliseconds >= prewarmBudgetMs) { yield return null; sw.Restart(); }
+                }
+            }
+            _prewarm = null;
+        }
+
+        private int CountActive(int prototypeIndex)
+        {
+            int n = 0;
+            foreach (var list in activeInstancesByChunk.Values)
+                foreach (var go in list)
+                {
+                    var meta = go != null ? go.GetComponent<MapObjectMetadata>() : null;
+                    if (meta != null && meta.prototypeIndex == prototypeIndex) n++;
+                }
+            return n;
+        }
+
         private GameObject GetOrCreatePooledObject(int prototypeIndex, GameObject prefab)
         {
             if (!useObjectPooling || prefab == null)
@@ -77,20 +214,16 @@ namespace STPTME.MapObjects
                 pool = objectPools[prototypeIndex];
             }
 
-            GameObject obj;
+            // Returned INACTIVE: callers place it first and activate once (activating, then moving and
+            // reparenting, paid every transform-change cost twice). No per-spawn naming: that was a
+            // string allocation and a native name write for every object.
             if (pool.Count > 0)
-            {
-                obj = pool.Dequeue();
-                obj.SetActive(true);
-            }
-            else
-            {
-                // Pool exhausted, create new (will return to pool later)
-                obj = Instantiate(prefab);
-                obj.name = $"{prefab.name}_PoolOverflow";
-                obj.SetActive(true);
-            }
+                return pool.Dequeue();
 
+            // Pool exhausted, create new (goes back to the pool later)
+            GameObject obj = Instantiate(prefab);
+            obj.SetActive(false);
+            _overflowCount++;
             return obj;
         }
 
@@ -103,7 +236,52 @@ namespace STPTME.MapObjects
             }
 
             obj.SetActive(false);
-            obj.transform.parent = null;
+            if (obj.transform.parent != null) obj.transform.SetParent(null, true);
+            pool.Enqueue(obj);
+        }
+
+        private int _overflowCount;
+        /// <summary>Objects created because a pool was empty (each one a synchronous Instantiate).</summary>
+        public int OverflowCount => _overflowCount;
+
+        // ===== BUBBLE SPAWN / DESPAWN (PrefabBubble) =====
+
+        /// <summary>Lightweight spawn for PrefabBubble: no chunk bookkeeping, no parent (scene-root
+        /// objects are the cheapest to move and toggle), placed while inactive, activated once.</summary>
+        public GameObject SpawnBubbleObject(int prototypeIndex, Vector3 position, Quaternion rotation,
+            float heightScale, float widthScale, uint seed)
+        {
+            var entry = prototypeRegistry != null ? prototypeRegistry.GetEntry(prototypeIndex) : null;
+            if (entry?.sourcePrefab == null) return null;
+
+            GameObject obj = GetOrCreatePooledObject(prototypeIndex, entry.sourcePrefab);
+            if (obj == null) return null;
+
+            Transform t = obj.transform;
+            if (t.parent != null) t.SetParent(null, false);
+            t.SetPositionAndRotation(position, rotation);
+            Vector3 baseScale = entry.sourcePrefab.transform.localScale;
+            t.localScale = new Vector3(baseScale.x * widthScale, baseScale.y * heightScale, baseScale.z * widthScale);
+
+            if (!obj.TryGetComponent<MapObjectMetadata>(out var meta)) meta = obj.AddComponent<MapObjectMetadata>();
+            meta.prototypeIndex = (byte)prototypeIndex;
+            meta.seed = seed;
+            meta.id = 0;                 // blotch-derived: no pick collider (EnsurePickCollider returns at id 0)
+            meta.sourceDatabase = null;
+
+            obj.SetActive(true);
+            return obj;
+        }
+
+        public void DespawnBubbleObject(int prototypeIndex, GameObject obj)
+        {
+            if (obj == null) return;
+            if (!useObjectPooling || objectPools == null || !objectPools.TryGetValue(prototypeIndex, out var pool))
+            {
+                Destroy(obj);
+                return;
+            }
+            obj.SetActive(false);
             pool.Enqueue(obj);
         }
 
@@ -147,7 +325,7 @@ namespace STPTME.MapObjects
             return null;
         }
 
-        Transform t = obj.transform;
+        Transform t = obj.transform;   // inactive until fully placed (see GetOrCreatePooledObject)
         t.position = worldPosition;
 
         // Blotch-derived content (trees etc.) has no meaningful authored orientation — it
@@ -168,11 +346,9 @@ namespace STPTME.MapObjects
 
         Vector3 baseScale = entry.sourcePrefab.transform.localScale;
         t.localScale = new Vector3(baseScale.x * widthScale, baseScale.y * heightScale, baseScale.z * widthScale);
-        obj.name = "prefab " + entry.sourcePrefab.name;
-        obj.SetActive(true);
-
         if (parentTransform != null)
             t.SetParent(parentTransform);
+        obj.SetActive(true);
 
         long chunkKey = EncodeChunkKey(chunkPacked, face, chunkLOD);
         if (!activeInstancesByChunk.TryGetValue(chunkKey, out var instances))
@@ -182,7 +358,7 @@ namespace STPTME.MapObjects
         }
         instances.Add(obj);
 
-        var metaComponent = obj.GetComponent<MapObjectMetadata>() ?? obj.AddComponent<MapObjectMetadata>();
+        if (!obj.TryGetComponent<MapObjectMetadata>(out var metaComponent)) metaComponent = obj.AddComponent<MapObjectMetadata>();
         metaComponent.prototypeIndex = (byte)prototypeIndex;
         metaComponent.seed = seed;
         metaComponent.id = mapObjectId;
@@ -358,4 +534,4 @@ namespace STPTME.MapObjects
     #endif
     }
 
-}
+}

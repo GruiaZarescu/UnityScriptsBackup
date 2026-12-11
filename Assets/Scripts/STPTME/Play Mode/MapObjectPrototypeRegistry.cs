@@ -571,6 +571,11 @@ public class MapObjectPrototypeRegistry : ScriptableObject
         /// LOD0 always uses GameObjects for non-always-instanced prototypes.
         public bool IsInstancedLOD1Plus => shouldInstance && IsValid && !instanceAlways;
 
+        /// <summary>Terrain blotches of this prototype are prefabs only inside the player's
+        /// PrefabBubble; the GPU draws them everywhere else, LOD0 chunks included. Needs the
+        /// GPU meshes (IsValid) and a prefab. Mirrored on the GPU as _ProtoFlags bit 2 (value 4).</summary>
+        public bool UsesPrefabBubble => shouldInstance && !instanceAlways && IsValid && sourcePrefab != null;
+
         /// <summary>Returns true if this entry should be GPU-instanced at the given chunk LOD.
         /// For LOD0: only if <see cref="instanceAlways"/> is true.
         /// For LOD1+: if <see cref="shouldInstance"/> is true.

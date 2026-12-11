@@ -23,6 +23,12 @@ using UnityEditor;
 ///
 /// Typical capacity workflow: set the capacities you want to measure to 1, enter Play mode,
 /// press the toggle key (default F8), wait, read the dump.
+///
+/// Zones mode: instead of the whole planet, covers chosen zones from the ZoneDatabase (by name and/or
+/// type) plus a margin around them. Areas are covered by a serpentine grid of stops (inside the
+/// zone or within the margin of its edge); lines (roads, rivers) by lanes along them, out to the
+/// margin on both sides. Zones are visited nearest-first from where you are. At each stop it can
+/// just fly through, wait for demand to settle, or do the full height sweep.
 /// </summary>
 public class CapacitySurveyAutopilot : MonoBehaviour
 {
@@ -34,6 +40,37 @@ public class CapacitySurveyAutopilot : MonoBehaviour
         /// <summary>Like SetToPeak, but never lowers an existing capacity.</summary>
         RaiseOnly,
     }
+
+    public enum TourMode { Planet, Zones }
+    public enum ZoneStopBehaviour
+    {
+        /// <summary>Keep flying from stop to stop (continuous coverage, fastest).</summary>
+        FlyThrough,
+        /// <summary>Wait at each stop until instance demand settles.</summary>
+        Settle,
+        /// <summary>Settle, then the height sweep (up to zoneSweepMaxAltitude).</summary>
+        SettleAndSweep,
+    }
+
+    [Header("Tour")]
+    [SerializeField] private TourMode mode = TourMode.Planet;
+
+    [Header("Zones mode")]
+    [Tooltip("Auto-loaded from Resources/ZoneDatabase if empty.")]
+    [SerializeField] private ZoneDatabase zoneDatabase;
+    [Tooltip("Zones whose name contains any of these (case-insensitive). \"*\" = every zone. " +
+             "Right-click the component → Log Zone Names to see them.")]
+    [SerializeField] private List<string> zoneNames = new List<string>();
+    [Tooltip("...and/or every zone of these types (type names, case-insensitive). \"Type/Variant\" narrows " +
+             "to one variant, e.g. \"Forest/Blue\". All entries in both lists are combined (any match counts).")]
+    [SerializeField] private List<string> zoneTypes = new List<string>();
+    [Tooltip("Also cover this far (m) outside the zone's edge / either side of a line.")]
+    [Min(0f)] [SerializeField] private float zoneMargin = 100f;
+    [Tooltip("Distance between stops (m), and between lanes.")]
+    [Min(10f)] [SerializeField] private float zoneStopSpacing = 150f;
+    [SerializeField] private ZoneStopBehaviour zoneStops = ZoneStopBehaviour.FlyThrough;
+    [Tooltip("Top of the height sweep in zones mode (SettleAndSweep).")]
+    [SerializeField] private float zoneSweepMaxAltitude = 400f;
 
     [Header("References (auto-found if empty)")]
     [SerializeField] private PlayerController playerController;
@@ -108,6 +145,8 @@ public class CapacitySurveyAutopilot : MonoBehaviour
     // ── runtime ─────────────────────────────────────────────────────────────────────────
     private Coroutine _run;
     private int _resumeStop = -1;
+    private List<Vector3> _tour;          // kept for resuming (zone tours depend on where you started)
+    private TourMode _tourMode;
     private Vector3 _center;
     private float _radius;
     private Vector3 _refForward;   // tangent reference the yaw is measured from (parallel-transported)
@@ -175,8 +214,25 @@ public class CapacitySurveyAutopilot : MonoBehaviour
     private IEnumerator Run()
     {
         var ir = ImpostorRenderer.Instance;
-        bool resuming = _resumeStop >= 0;
-        int first = resuming ? _resumeStop : Mathf.Clamp(startStop, 0, pointCount - 1);
+        bool resuming = _resumeStop >= 0 && _tour != null && _tourMode == mode;
+
+        List<Vector3> tour;
+        if (resuming) tour = _tour;
+        else if (mode == TourMode.Zones) tour = BuildZoneTour();
+        else tour = BuildTour(pointCount);
+        if (tour.Count == 0)
+        {
+            Debug.LogWarning("[Survey] Nothing to fly: no stops (check the zone names/types).");
+            _run = null;
+            yield break;
+        }
+        _tour = tour; _tourMode = mode;
+        int first = resuming ? Mathf.Min(_resumeStop, tour.Count - 1)
+                  : mode == TourMode.Planet ? Mathf.Clamp(startStop, 0, tour.Count - 1) : 0;
+        bool zones = mode == TourMode.Zones;
+        bool settle = !zones || zoneStops != ZoneStopBehaviour.FlyThrough;
+        bool sweep = !zones || zoneStops == ZoneStopBehaviour.SettleAndSweep;
+        float sweepTop = zones ? zoneSweepMaxAltitude : maxAltitude;
 
         // Take over player + camera, speed up and mute the demand readback.
         _startPos = playerController.transform.position;
@@ -194,8 +250,7 @@ public class CapacitySurveyAutopilot : MonoBehaviour
         }
         else Debug.LogWarning("[Survey] No ImpostorRenderer instance — flying anyway, but nothing will be measured.");
 
-        List<Vector3> tour = BuildTour(pointCount);
-        LogPlan(tour, first);
+        LogPlan(tour, first, sweep, sweepTop);
 
         Vector3 pos = playerController.transform.position;
         Vector3 up = (pos - _center).normalized;
@@ -209,17 +264,19 @@ public class CapacitySurveyAutopilot : MonoBehaviour
             float t0 = Time.time;
 
             yield return FlyTo(tour[s]);
-            yield return Settle();
-            yield return Sweep();
+            if (settle) yield return Settle();
+            if (sweep) yield return Sweep(sweepTop);
 
             float elapsed = Time.time - runStart;
             int done = s - first + 1, left = tour.Count - 1 - s;
             float eta = elapsed / done * left;
-            Debug.Log($"[Survey] Stop {s + 1}/{tour.Count} done in {Time.time - t0:F0}s. " +
-                      $"Elapsed {elapsed / 60f:F1} min, ~{eta / 60f:F1} min left.");
+            if (settle || done % 10 == 0 || left == 0)
+                Debug.Log($"[Survey] Stop {s + 1}/{tour.Count} done in {Time.time - t0:F0}s. " +
+                          $"Elapsed {elapsed / 60f:F1} min, ~{eta / 60f:F1} min left.");
         }
 
         _resumeStop = -1;
+        _tour = null;
         _run = null;
         Debug.Log($"[Survey] Complete in {(Time.time - runStart) / 60f:F1} min.");
         Finish(completed: true);
@@ -309,7 +366,7 @@ public class CapacitySurveyAutopilot : MonoBehaviour
     }
 
     /// <summary>Cruise → ground → max → cruise. Vertical speed ∝ height, so the low part takes longest.</summary>
-    private IEnumerator Sweep()
+    private IEnumerator Sweep(float top)
     {
         Vector3 dir = (playerController.transform.position - _center).normalized;
         float groundR = GroundRadius(dir, _smoothedGroundR);
@@ -317,8 +374,8 @@ public class CapacitySurveyAutopilot : MonoBehaviour
 
         yield return Climb(dir, groundR, startAlt, minAltitude);
         groundR = GroundRadius(dir, groundR);   // colliders near the stop may only exist now
-        yield return Climb(dir, groundR, minAltitude, maxAltitude);
-        yield return Climb(dir, groundR, maxAltitude, cruiseAltitude);
+        yield return Climb(dir, groundR, minAltitude, top);
+        yield return Climb(dir, groundR, top, cruiseAltitude);
     }
 
     private const float LogOffset = 20f; // shapes the log-height profile; smaller = even slower near the ground
@@ -425,19 +482,222 @@ public class CapacitySurveyAutopilot : MonoBehaviour
 
     private static float Arc(Vector3 a, Vector3 b) => Mathf.Acos(Mathf.Clamp(Vector3.Dot(a, b), -1f, 1f));
 
-    private void LogPlan(List<Vector3> tour, int first)
+    private void LogPlan(List<Vector3> tour, int first, bool sweeping, float top)
     {
         float km = 0f;
         Vector3 prev = (playerController.transform.position - _center).normalized;
         for (int i = first; i < tour.Count; i++) { km += Arc(prev, tour[i]) * _radius / 1000f; prev = tour[i]; }
         float fullSpan = Mathf.Log(maxAltitude + LogOffset) - Mathf.Log(minAltitude + LogOffset);
+        float upSpan = Mathf.Log(top + LogOffset) - Mathf.Log(minAltitude + LogOffset);
         float cruiseSpan = Mathf.Log(cruiseAltitude + LogOffset) - Mathf.Log(minAltitude + LogOffset);
-        float sweep = climbSeconds * (fullSpan + Mathf.Abs(Mathf.Log(maxAltitude + LogOffset) - Mathf.Log(cruiseAltitude + LogOffset)) + Mathf.Abs(cruiseSpan)) / fullSpan;
+        float sweep = !sweeping ? 0f
+            : climbSeconds * (upSpan + Mathf.Abs(Mathf.Log(top + LogOffset) - Mathf.Log(cruiseAltitude + LogOffset)) + Mathf.Abs(cruiseSpan)) / fullSpan;
         int stops = tour.Count - first;
-        float est = km * 1000f / Mathf.Max(1f, cruiseSpeed) + stops * (sweep + settleMinSeconds + settleStableSeconds);
-        float spacing = Mathf.Sqrt(4f * Mathf.PI * _radius * _radius / tour.Count) / 1000f;
-        Debug.Log($"[Survey] {(first > 0 ? $"Resuming at stop {first + 1}" : "Starting")}: {stops} stops (~{spacing:F1} km apart), " +
-                  $"{km:F0} km of flight, ~{sweep:F0}s per sweep. Estimated {est / 60f:F0}+ min. Press {toggleKey} to stop.");
+        bool settling = mode == TourMode.Planet || zoneStops != ZoneStopBehaviour.FlyThrough;
+        float est = km * 1000f / Mathf.Max(1f, cruiseSpeed) + stops * (sweep + (settling ? settleMinSeconds + settleStableSeconds : 0f));
+        string spacing = mode == TourMode.Zones ? $"{zoneStopSpacing:F0} m apart, {zoneMargin:F0} m margin"
+                       : $"~{Mathf.Sqrt(4f * Mathf.PI * _radius * _radius / tour.Count) / 1000f:F1} km apart";
+        Debug.Log($"[Survey] {(first > 0 ? $"Resuming at stop {first + 1}" : "Starting")}: {stops} stops ({spacing}), " +
+                  $"{km:F1} km of flight{(sweeping ? $", ~{sweep:F0}s per sweep" : "")}. Estimated {est / 60f:F0}+ min. Press {toggleKey} to stop.");
+    }
+
+    // ── zones tour ──────────────────────────────────────────────────────────────────────
+
+    private ZoneDatabase Zones()
+    {
+        if (zoneDatabase == null) zoneDatabase = Resources.Load<ZoneDatabase>("ZoneDatabase");
+        return zoneDatabase;
+    }
+
+    [ContextMenu("Log Zone Names")]
+    private void LogZoneNames()
+    {
+        var db = Zones();
+        if (db == null) { Debug.LogWarning("[Survey] No ZoneDatabase (Resources/ZoneDatabase)."); return; }
+        float R = TerrainManagementSettings.Instance != null ? TerrainManagementSettings.Instance.sphereRadius : 7162f;
+        var sb = new StringBuilder($"[Survey] {db.zones.Count} zones:\n");
+        foreach (var z in db.zones)
+        {
+            var t = db.TypeOf(z);
+            string size = db.IsLine(z) ? $"{ZoneDatabase.Length(z, R) / 1000f:F2} km long"
+                                       : $"{ZoneDatabase.Area(z, R) / 1e6f:F2} km²";
+            sb.AppendLine($"  '{z.name}'  [{t?.name}]  {size}{(z.hidden ? "  (hidden)" : "")}");
+        }
+        Debug.Log(sb.ToString());
+    }
+
+    private bool ZoneSelected(ZoneDatabase db, ZoneDatabase.Zone z)
+    {
+        foreach (var n in zoneNames)
+        {
+            if (string.IsNullOrWhiteSpace(n)) continue;
+            if (n.Trim() == "*" || z.name.IndexOf(n.Trim(), System.StringComparison.OrdinalIgnoreCase) >= 0) return true;
+        }
+        string tn = db.TypeOf(z)?.name;
+        if (tn != null)
+            foreach (var t in zoneTypes)
+            {
+                if (string.IsNullOrWhiteSpace(t)) continue;
+                int slash = t.IndexOf('/');
+                string type = (slash >= 0 ? t.Substring(0, slash) : t).Trim();
+                if (!string.Equals(tn, type, System.StringComparison.OrdinalIgnoreCase)) continue;
+                if (slash < 0) return true;                                   // "Forest": every variant
+                string variant = t.Substring(slash + 1).Trim();
+                if (string.Equals(z.variant ?? "", variant, System.StringComparison.OrdinalIgnoreCase)) return true;
+            }
+        return false;
+    }
+
+    /// <summary>Stops for every selected zone (serpentine grids for areas, lanes for lines), zones
+    /// ordered nearest-first from the player, each zone entered from its nearer end.</summary>
+    private List<Vector3> BuildZoneTour()
+    {
+        var tour = new List<Vector3>();
+        var db = Zones();
+        if (db == null) { Debug.LogWarning("[Survey] No ZoneDatabase (Resources/ZoneDatabase)."); return tour; }
+
+        var perZone = new List<List<Vector3>>();
+        var names = new List<string>();
+        foreach (var z in db.zones)
+        {
+            if (z.points.Count < 2 || !ZoneSelected(db, z)) continue;
+            var stops = db.IsLine(z) ? LineStops(z) : AreaStops(z);
+            if (stops.Count == 0) continue;
+            perZone.Add(stops);
+            names.Add($"{z.name} ({stops.Count})");
+        }
+
+        Vector3 here = (playerController.transform.position - _center).normalized;
+        var done = new bool[perZone.Count];
+        for (int k = 0; k < perZone.Count; k++)
+        {
+            int best = -1; bool rev = false; float bestA = float.MaxValue;
+            for (int i = 0; i < perZone.Count; i++)
+            {
+                if (done[i]) continue;
+                var s = perZone[i];
+                float a0 = Arc(here, s[0]), a1 = Arc(here, s[s.Count - 1]);
+                if (a0 < bestA) { bestA = a0; best = i; rev = false; }
+                if (a1 < bestA) { bestA = a1; best = i; rev = true; }
+            }
+            done[best] = true;
+            var list = perZone[best];
+            if (rev) list.Reverse();
+            tour.AddRange(list);
+            here = list[list.Count - 1];
+        }
+        Debug.Log($"[Survey] Zones: {string.Join(", ", names)}");
+        return tour;
+    }
+
+    /// <summary>Tangent frame (gnomonic, the projection ZoneDatabase.Contains uses) at the zone centroid.</summary>
+    private static void Frame(List<Vector3> pts, out Vector3 c, out Vector3 t1, out Vector3 t2)
+    {
+        c = ZoneDatabase.Centroid(pts);
+        t1 = Vector3.Cross(c, Mathf.Abs(c.y) < 0.9f ? Vector3.up : Vector3.right).normalized;
+        t2 = Vector3.Cross(c, t1);
+    }
+
+    private static Vector2 Project(Vector3 v, Vector3 c, Vector3 t1, Vector3 t2)
+    {
+        float d = Mathf.Max(Vector3.Dot(v, c), 1e-4f);
+        Vector3 q = v / d;
+        return new Vector2(Vector3.Dot(q, t1), Vector3.Dot(q, t2));
+    }
+
+    private static Vector3 Unproject(Vector2 p, Vector3 c, Vector3 t1, Vector3 t2) => (c + p.x * t1 + p.y * t2).normalized;
+
+    /// <summary>Angular distance (rad) from dir to the zone's edges (closed for areas).</summary>
+    private static float AngleToEdges(List<Vector3> pts, Vector3 dir, bool closed)
+    {
+        int n = pts.Count;
+        float best = float.MaxValue;
+        int edges = closed ? n : n - 1;
+        for (int i = 0; i < edges; i++)
+        {
+            Vector3 a = pts[i], b = pts[(i + 1) % n];
+            Vector3 nn = Vector3.Cross(a, b);
+            float d;
+            if (nn.sqrMagnitude < 1e-14f) d = Vector3.Angle(dir, a) * Mathf.Deg2Rad;
+            else
+            {
+                nn.Normalize();
+                Vector3 p = dir - nn * Vector3.Dot(dir, nn);
+                if (p.sqrMagnitude > 1e-12f && Vector3.Dot(Vector3.Cross(a, p), nn) >= 0f && Vector3.Dot(Vector3.Cross(p, b), nn) >= 0f)
+                    d = Mathf.Asin(Mathf.Clamp(Mathf.Abs(Vector3.Dot(dir, nn)), 0f, 1f));
+                else
+                    d = Mathf.Min(Vector3.Angle(dir, a), Vector3.Angle(dir, b)) * Mathf.Deg2Rad;
+            }
+            if (d < best) best = d;
+        }
+        return best;
+    }
+
+    /// <summary>Serpentine grid over the zone's bounding box (+margin) in the tangent plane, keeping
+    /// points inside the zone or within zoneMargin of its edge.</summary>
+    private List<Vector3> AreaStops(ZoneDatabase.Zone z)
+    {
+        var res = new List<Vector3>();
+        Frame(z.points, out var c, out var t1, out var t2);
+        Vector2 min = new Vector2(float.MaxValue, float.MaxValue), max = -min;
+        foreach (var p in z.points) { var q = Project(p, c, t1, t2); min = Vector2.Min(min, q); max = Vector2.Max(max, q); }
+        float m = zoneMargin / _radius, step = zoneStopSpacing / _radius;   // plane units ≈ radians near the centre
+        min -= Vector2.one * m; max += Vector2.one * m;
+        int nx = Mathf.Clamp(Mathf.CeilToInt((max.x - min.x) / step) + 1, 1, 2000);
+        int ny = Mathf.Clamp(Mathf.CeilToInt((max.y - min.y) / step) + 1, 1, 2000);
+        float marginAng = zoneMargin / _radius;
+        for (int j = 0; j < ny; j++)
+        {
+            var row = new List<Vector3>();
+            for (int i = 0; i < nx; i++)
+            {
+                var d = Unproject(new Vector2(min.x + i * step, min.y + j * step), c, t1, t2);
+                if (ZoneDatabase.Contains(z, d) || (marginAng > 0f && AngleToEdges(z.points, d, true) <= marginAng))
+                    row.Add(d);
+            }
+            if ((j & 1) == 1) row.Reverse();          // serpentine
+            res.AddRange(row);
+        }
+        if (res.Count == 0) res.Add(c);                // tiny zone: at least its centre
+        return res;
+    }
+
+    /// <summary>Lanes along a line zone: the line itself plus parallel lanes out to zoneMargin on both
+    /// sides (lane gap ≤ zoneStopSpacing), alternating direction.</summary>
+    private List<Vector3> LineStops(ZoneDatabase.Zone z)
+    {
+        var res = new List<Vector3>();
+        Frame(z.points, out var c, out var t1, out var t2);
+        var poly = new List<Vector2>();
+        foreach (var p in z.points) poly.Add(Project(p, c, t1, t2));
+        float step = zoneStopSpacing / _radius;
+        int half = zoneMargin > 0f ? Mathf.CeilToInt(zoneMargin / zoneStopSpacing) : 0;
+        float laneGap = half > 0 ? zoneMargin / half / _radius : 0f;
+
+        // Order lanes 0, +1, -1, +2, -2 ... so the tour starts on the line itself.
+        var lanes = new List<int> { 0 };
+        for (int k = 1; k <= half; k++) { lanes.Add(k); lanes.Add(-k); }
+
+        bool forward = true;
+        foreach (int lane in lanes)
+        {
+            float off = lane * laneGap;
+            var pts = new List<Vector3>();
+            for (int i = 0; i + 1 < poly.Count; i++)
+            {
+                Vector2 a = poly[i], b = poly[i + 1], ab = b - a;
+                float len = ab.magnitude;
+                if (len < 1e-9f) continue;
+                Vector2 nrm = new Vector2(-ab.y, ab.x) / len;
+                int steps = Mathf.Max(1, Mathf.CeilToInt(len / step));
+                for (int s = (pts.Count == 0 ? 0 : 1); s <= steps; s++)
+                    pts.Add(Unproject(a + ab * (s / (float)steps) + nrm * off, c, t1, t2));
+            }
+            if (!forward) pts.Reverse();
+            res.AddRange(pts);
+            forward = !forward;
+        }
+        return res;
     }
 
     // ── registry write-back (Editor only) ───────────────────────────────────────────────

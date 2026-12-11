@@ -752,6 +752,7 @@ public class ImpostorRenderer : MonoBehaviour
             {
                 if (prototypeRegistry.entries[i].shouldInstance) flags |= 1u;
                 if (prototypeRegistry.entries[i].instanceAlways) flags |= 2u;
+                if (prototypeRegistry.entries[i].UsesPrefabBubble) flags |= 4u;   // PrefabBubble prototype
             }
             protoFlags[i] = flags;
         }
@@ -1022,6 +1023,7 @@ public class ImpostorRenderer : MonoBehaviour
         // between crossings — that's the "rings pinned to the map / camera does nothing" bug.
         Vector3 eye = cam.transform.position;          // live every frame; billboards already prove this updates
         impostorSolverCompute.SetVector("_EyePos", eye);
+        impostorSolverCompute.SetVector(ShaderIDs.PrefabBubble, _prefabBubble);
 
         // Projection: re-sent every frame (free) so the GPU can never keep a stale value from
         // init order or a settings change; logged once whenever it changes.
@@ -1759,6 +1761,7 @@ public class ImpostorRenderer : MonoBehaviour
 
         // ---- Generate kernel (Phase B) ----
         impostorSolverCompute.SetBuffer(kernelGenerateDistance, ShaderIDs.ChunkVisibilityBuffer, chunkVisibilityBuffer);
+        impostorSolverCompute.SetBuffer(kernelGenerateDistance, ShaderIDs.ProtoFlagsBuffer, protoFlagsBuffer);
         impostorSolverCompute.SetBuffer(kernelGenerateDistance, ShaderIDs.GlobalBlotchBuffer, globalBlotchBuffer);
         impostorSolverCompute.SetBuffer(kernelGenerateDistance, ShaderIDs.GlobalChunkLODBuffer, globalChunkLODBuffer);
         impostorSolverCompute.SetBuffer(kernelGenerateDistance, ShaderIDs.InstanceOutputBuffer, instanceOutputBuffer);
@@ -1831,6 +1834,29 @@ public class ImpostorRenderer : MonoBehaviour
 
         if (globalHeightmapArrays != null)
             BindGlobalHeightmapsToKernel(kernelExpand);
+    }
+
+    /// <summary>The density multiplier the GPU applies at a chunk LOD (same table UploadLODConfig
+    /// sends). CPU cluster expansion uses LOD 0 so its instance count matches the GPU's.</summary>
+    // ---- Prefab bubble ----
+    // xyz = centre direction, w = radius² in unit-sphere chord units; w <= 0 = nothing hidden.
+    private Vector4 _prefabBubble = new Vector4(0f, 1f, 0f, -1f);
+
+    /// <summary>Called by PrefabBubble every frame: on chunk-LOD0 chunks, instances of bubble
+    /// prototypes closer than radiusMeters to centreDir are not drawn (they're prefabs).
+    /// radiusMeters <= 0 hides nothing.</summary>
+    public void SetPrefabBubble(Vector3 centreDir, float radiusMeters)
+    {
+        float r = sphereRadius > 0f ? radiusMeters / sphereRadius : 0f;
+        _prefabBubble = new Vector4(centreDir.x, centreDir.y, centreDir.z, radiusMeters > 0f ? r * r : -1f);
+    }
+
+    public float DensityMultiplierForLOD(int chunkLOD)
+    {
+        var density = densityMultiplierPerLOD != null && densityMultiplierPerLOD.Length > 0
+            ? densityMultiplierPerLOD
+            : BlotchExpansionDefines.DefaultDensityMultiplierPerLOD;
+        return density.Length > 0 ? density[Mathf.Clamp(chunkLOD, 0, Mathf.Min(7, density.Length - 1))] : 1f;
     }
 
     private void UploadLODConfig()
@@ -2580,6 +2606,7 @@ public static class ShaderIDs
     // New buffer IDs
     public static readonly int BucketMapBuffer = Shader.PropertyToID("_BucketMap");
     public static readonly int ProtoFlagsBuffer = Shader.PropertyToID("_ProtoFlags");
+    public static readonly int PrefabBubble = Shader.PropertyToID("_PrefabBubble");
     public static readonly int VisibilityCount = Shader.PropertyToID("_VisibilityCount");
     public static readonly int ProtoHeightOffsetBuffer = Shader.PropertyToID("_ProtoHeightOffsetBuffer");
     public static readonly int ProtoSizeParamsBuffer = Shader.PropertyToID("_ProtoSizeParamsBuffer");
@@ -2626,4 +2653,4 @@ public static class ShaderIDs
     public static readonly int NumberOfChunks = Shader.PropertyToID("_NumberOfChunks");
     public static readonly int MapsPerFace = Shader.PropertyToID("_MapsPerFace");
     public static readonly int BlotchOffsetBuffer = Shader.PropertyToID("_BlotchOffsetBuffer");
-}
+}

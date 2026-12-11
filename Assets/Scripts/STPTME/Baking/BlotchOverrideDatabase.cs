@@ -136,6 +136,26 @@ public class BlotchOverrideDatabase : ScriptableObject
         _dirty = true;
     }
 
+    /// <summary>Adds / updates many overrides at once (one dictionary pass instead of a list scan per
+    /// entry — SetOverride is O(n) each, far too slow for tens of thousands of filled trees).</summary>
+    public void SetOverridesBatch(IList<Entry> entries)
+    {
+        if (entries == null || entries.Count == 0) return;
+        var index = new Dictionary<(FaceId, sbyte, sbyte, uint), int>(overrides.Count + entries.Count);
+        for (int i = 0; i < overrides.Count; i++)
+        {
+            var o = overrides[i];
+            index[(o.face, o.terrainGridX, o.terrainGridY, o.seedHash)] = i;
+        }
+        foreach (var e in entries)
+        {
+            var key = (e.face, e.terrainGridX, e.terrainGridY, e.seedHash);
+            if (index.TryGetValue(key, out int i)) overrides[i] = e;
+            else { index[key] = overrides.Count; overrides.Add(e); }
+        }
+        _dirty = true;
+    }
+
     public void RemoveOverride(FaceId face, sbyte terrainGridX, sbyte terrainGridY, uint seedHash)
     {
         overrides.RemoveAll(e => e.face == face && e.terrainGridX == terrainGridX
@@ -145,4 +165,4 @@ public class BlotchOverrideDatabase : ScriptableObject
 
     public IReadOnlyList<Entry> AllOverrides => overrides;
     public IReadOnlyList<PrototypeDefault> AllPrototypeDefaults => prototypeDefaults;
-}
+}

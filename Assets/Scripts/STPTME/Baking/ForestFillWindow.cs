@@ -1,0 +1,1237 @@
+#if UNITY_EDITOR
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using UnityEditor;
+using UnityEngine;
+using Debug = UnityEngine.Debug;
+using Random = System.Random;
+
+/// <summary>
+/// Forest Fill: fills a Zone Planner area with cluster-blotch "stand" trees in one click.
+///
+///   1. Stand centres are scattered with a minimum spacing (random darts, then a gap-filling
+///      pass so no hole bigger than the spacing is left) — the same rule the duplicate remover
+///      enforces, without painting or removing anything.
+///   2. Centres can avoid excluded zones, the sea, steep slopes, high ground, and existing trees.
+///   3. Each centre becomes a Unity terrain tree of the chosen prototype; its blotch radius and
+///      density are written as per-tree overrides (or as the prototype default), exactly like
+///      Mass Override / live placement, so BlotchBaker bakes them unchanged.
+///
+/// Preview first (count, overlap, resulting trees/m², dots in the Scene view), then Fill.
+/// </summary>
+public class ForestFillWindow : EditorWindow
+{
+    [MenuItem("Tools/STPTME/Forest Fill")]
+    private static void Open() => GetWindow<ForestFillWindow>("Forest Fill");
+
+    // ─────────────────────────── settings (saved) ───────────────────────────
+
+    [Serializable]
+    private class Settings
+    {
+        public string zone = "";
+        public List<string> exclude = new List<string>();
+        public int unityProto = 0;
+        public float spacing = 10f;          // min distance between stand centres
+        public float radius = 12f;           // blotch radius
+        public int densityMode = 1;          // 0 = per blotch, 1 = target forest density
+        public float blotchDensity = 0.03f;
+        public float forestDensity = 0.09f;  // final trees per m² (overlap included)
+        public float heightScale = 1f, widthScale = 1f;
+        public int writeMode = 0;            // 0 = per-tree overrides, 1 = prototype default
+        public float borderInset = 0f;
+        public float minY = 1000.5f;         // centre must be above (world Y)
+        public float maxY = 0f;              // 0 = off (treeline)
+        public float maxSlope = 0f;          // degrees, 0 = off
+        public bool keepOnLand = true;       // 8 points at 0.8 × radius must also be above minY
+        public bool avoidExisting = true;    // keep spacing from trees of this prototype already there
+        public bool clearExisting = false;   // remove this prototype's trees inside the area first
+        public int seed = 12345;
+
+        // Adaptive (multi-scale) mode
+        public int mode = 0;                 // 0 = uniform stands, 1 = adaptive
+        public float minRadius = 3f;         // smallest blotch before single trees
+        public float tolerance = 1.5f;       // how far a blotch may overhang the allowed contour
+        public float cellSize = 2f;          // mask resolution (m)
+        public bool singles = true;          // fill what's left with single trees
+        public List<string> textureGuids = new List<string>();   // allowed terrain layers (empty = any)
+        public float textureThreshold = 0.5f;
+        public float objectClearance = 0f;   // keep trees this far from placed map objects (0 = off)
+    }
+
+    private const string PrefKey = "STPTME.ForestFill.settings";
+    private Settings S = new Settings();
+    private Vector2 _scroll;
+    private string _report = "";
+
+    // preview result
+    private List<Vector3> _dirs;               // stand centres (sphere directions)
+    private List<float> _radii, _dens;         // per stand (adaptive mode varies them)
+    private float _areaM2;
+    private bool _previewValid;
+
+    private void OnEnable()
+    {
+        try { var j = EditorPrefs.GetString(PrefKey, ""); if (!string.IsNullOrEmpty(j)) S = JsonUtility.FromJson<Settings>(j) ?? new Settings(); }
+        catch { S = new Settings(); }
+        SceneView.duringSceneGui += OnSceneGUI;
+    }
+
+    private void OnDisable()
+    {
+        EditorPrefs.SetString(PrefKey, JsonUtility.ToJson(S));
+        SceneView.duringSceneGui -= OnSceneGUI;
+        SceneView.RepaintAll();
+    }
+
+    private static CubeSphereAtlas Atlas()
+    {
+        var a = FindFirstObjectByType<CubeSphereAuthoring>();
+        return a != null ? a.GetAtlas(true) : null;
+    }
+
+    // ═══════════════════════════════ GUI ═══════════════════════════════
+
+    private void OnGUI()
+    {
+        var db = ZoneOverlay.Database;
+        var atlas = Atlas();
+        if (db == null || atlas == null)
+        {
+            EditorGUILayout.HelpBox(db == null ? "No zone database (open the Zone Planner once)." : "No CubeSphereAuthoring in the open scene.", MessageType.Warning);
+            return;
+        }
+
+        _scroll = EditorGUILayout.BeginScrollView(_scroll);
+        EditorGUI.BeginChangeCheck();
+
+        // Area
+        EditorGUILayout.LabelField("Area", EditorStyles.boldLabel);
+        var areaNames = new List<string>();
+        foreach (var z in db.zones) if (!db.IsLine(z) && z.points.Count >= 3) areaNames.Add(z.name);
+        if (areaNames.Count == 0) { EditorGUILayout.HelpBox("Draw an area zone in the Zone Planner first.", MessageType.Info); EditorGUILayout.EndScrollView(); return; }
+        int zi = Mathf.Max(0, areaNames.IndexOf(S.zone));
+        S.zone = areaNames[EditorGUILayout.Popup("Fill zone", zi, areaNames.ToArray())];
+        for (int i = 0; i < S.exclude.Count; i++)
+            using (new EditorGUILayout.HorizontalScope())
+            {
+                EditorGUILayout.LabelField("  excluding", S.exclude[i]);
+                if (GUILayout.Button("X", GUILayout.Width(22))) { S.exclude.RemoveAt(i); _previewValid = false; GUIUtility.ExitGUI(); }
+            }
+        var exNames = new List<string> { "Exclude a zone (holes: fields, lakes, towns)…" };
+        foreach (var n in areaNames) if (n != S.zone && !S.exclude.Contains(n)) exNames.Add(n);
+        int ex = EditorGUILayout.Popup(" ", 0, exNames.ToArray());
+        if (ex > 0) S.exclude.Add(exNames[ex]);
+        S.borderInset = Mathf.Max(0f, EditorGUILayout.FloatField(new GUIContent("Border inset (m)",
+            "Stand centres stay this far inside the zone border. Stands still reach 'radius' past their centre, " +
+            "so inset ≈ radius keeps trees inside the zone; 0 lets the forest edge spill a little past it."), S.borderInset));
+
+        // Mode
+        EditorGUILayout.Space();
+        S.mode = EditorGUILayout.Popup(new GUIContent("Mode",
+            "Uniform: one stand size everywhere.\n" +
+            "Adaptive: biggest stands where there's room, halving towards the edges of the allowed area " +
+            "(zone, holes, textures, objects, sea, slope), single trees in what's left. Density is evened out per stand."),
+            S.mode, new[] { "Uniform stands", "Adaptive (multi-scale)" });
+
+        // Prototype
+        EditorGUILayout.Space();
+        EditorGUILayout.LabelField("Trees", EditorStyles.boldLabel);
+        var protoNames = UnityPrototypeNames(atlas);
+        if (protoNames.Length == 0) { EditorGUILayout.HelpBox("The terrains have no tree prototypes.", MessageType.Warning); EditorGUILayout.EndScrollView(); return; }
+        S.unityProto = Mathf.Clamp(S.unityProto, 0, protoNames.Length - 1);
+        S.unityProto = EditorGUILayout.Popup(new GUIContent("Prototype", "Unity terrain tree prototype (use your 'stand' prototypes)."), S.unityProto, protoNames);
+
+        // Blotches
+        S.spacing = Mathf.Max(1f, EditorGUILayout.FloatField(new GUIContent("Stand spacing (m)",
+            "Minimum distance between stand centres — the duplicate remover's rule (minDistance × 2). " +
+            "Every point ends up within about this distance of a centre."), S.spacing));
+        S.radius = Mathf.Clamp(EditorGUILayout.FloatField(new GUIContent("Blotch radius (m)", "Stand radius. ≥ 1.2 × spacing gives full coverage."), S.radius), 0f, 63.75f);
+        if (_previewValid && _neededRadius > 0f && S.radius < _neededRadius)
+            EditorGUILayout.HelpBox($"Measured: radius {S.radius:F1} m leaves {(1f - _coverage) * 100f:F1}% of the land uncovered. " +
+                                    $"Use at least {Mathf.Ceil(_neededRadius * 4f) / 4f:F2} m (≈ {_neededRadius / S.spacing:F2} × spacing) for full coverage.", MessageType.Warning);
+        else if (!_previewValid && S.radius < S.spacing * 1.3f)
+            EditorGUILayout.HelpBox($"Radius below ~1.3 × spacing ({S.spacing * 1.3f:F1} m) may leave gaps. Preview measures the exact value.", MessageType.Warning);
+        if (S.mode == 1)
+        {
+            S.minRadius = Mathf.Clamp(EditorGUILayout.FloatField(new GUIContent("Smallest stand radius (m)",
+                "Stand sizes halve from the blotch radius down to this; below it, single trees."), S.minRadius), 0.5f, S.radius);
+            S.tolerance = Mathf.Max(0f, EditorGUILayout.FloatField(new GUIContent("Contour tolerance (m)",
+                "How far a stand may reach past the allowed area. Smaller = tighter edges, more small stands."), S.tolerance));
+            S.singles = EditorGUILayout.Toggle(new GUIContent("Single trees in gaps", "Fill what even the smallest stand can't reach."), S.singles);
+            S.cellSize = Mathf.Clamp(EditorGUILayout.FloatField(new GUIContent("Mask cell (m)", "Resolution of the allowed-area map. 2 m is plenty; 1 m for very fine edges (slower)."), S.cellSize), 0.5f, 10f);
+            S.densityMode = 1;
+        }
+        S.densityMode = EditorGUILayout.Popup(new GUIContent("Density", "Per blotch: what each stand gets.\n" +
+            "Target forest density: the final trees/m² (overlaps included); per-blotch density is worked out from the actual overlap."),
+            S.densityMode, new[] { "Per blotch", "Target forest density" });
+        if (S.densityMode == 0) S.blotchDensity = Mathf.Max(0f, EditorGUILayout.FloatField("  Blotch density (/m²)", S.blotchDensity));
+        else S.forestDensity = Mathf.Max(0f, EditorGUILayout.FloatField(new GUIContent("  Forest density (/m²)", "0.09 ≈ 3.3 m between trees, 0.06 ≈ 4 m, 0.12 ≈ 2.9 m."), S.forestDensity));
+        using (new EditorGUILayout.HorizontalScope())
+        {
+            S.heightScale = Mathf.Max(0.01f, EditorGUILayout.FloatField("Height / width scale", S.heightScale));
+            S.widthScale = Mathf.Max(0.01f, EditorGUILayout.FloatField(S.widthScale, GUILayout.Width(60)));
+        }
+        if (S.mode == 1) S.writeMode = 0;                   // every stand has its own radius / density
+        using (new EditorGUI.DisabledScope(S.mode == 1))
+        S.writeMode = EditorGUILayout.Popup(new GUIContent("Store radius/density as",
+            "Per-tree overrides: like Mass Override (works with any prototype).\n" +
+            "Prototype default: one setting for every tree of this prototype, no override entries (best for dedicated stand prototypes)."),
+            S.writeMode, new[] { "Per-tree overrides", "Prototype default" });
+
+        // Filters
+        EditorGUILayout.Space();
+        EditorGUILayout.LabelField("Where", EditorStyles.boldLabel);
+        S.minY = EditorGUILayout.FloatField(new GUIContent("Above (world Y)", "Centres below this are skipped (sea level 1000)."), S.minY);
+        S.keepOnLand = EditorGUILayout.Toggle(new GUIContent("Keep stands on land", "Also skip centres whose stand would reach over the sea (8 points at 0.8 × radius)."), S.keepOnLand);
+        S.maxY = EditorGUILayout.FloatField(new GUIContent("Treeline (world Y, 0 = off)"), S.maxY);
+        S.maxSlope = Mathf.Clamp(EditorGUILayout.FloatField(new GUIContent("Max slope (°, 0 = off)"), S.maxSlope), 0f, 90f);
+        TextureFilterGUI(atlas);
+        S.objectClearance = Mathf.Max(0f, EditorGUILayout.FloatField(new GUIContent("Clear of map objects (m, 0 = off)",
+            "No trees within this distance of placed map objects (houses, fences, props). Adaptive mode fits stands around them."), S.objectClearance));
+        if (S.mode == 1)
+            EditorGUILayout.HelpBox("Adaptive mode doesn't space around existing trees — tick 'Clear existing first' when refilling an area.", MessageType.None);
+        using (new EditorGUI.DisabledScope(S.mode == 1))
+        S.avoidExisting = EditorGUILayout.Toggle(new GUIContent("Keep spacing from existing", "Existing trees of this prototype count as centres (refill / extend without doubling)."), S.avoidExisting);
+        S.clearExisting = EditorGUILayout.Toggle(new GUIContent("Clear existing first", "Removes this prototype's trees inside the fill area (not in excluded zones) before filling."), S.clearExisting);
+        S.seed = EditorGUILayout.IntField("Random seed", S.seed);
+
+        if (EditorGUI.EndChangeCheck()) { _previewValid = false; EditorPrefs.SetString(PrefKey, JsonUtility.ToJson(S)); }
+
+        EditorGUILayout.Space();
+        using (new EditorGUILayout.HorizontalScope())
+        {
+            if (GUILayout.Button("Preview", GUILayout.Height(28))) { if (S.mode == 1) PreviewAdaptive(db, atlas); else Preview(db, atlas); }
+            using (new EditorGUI.DisabledScope(!_previewValid))
+                if (GUILayout.Button("Fill", GUILayout.Height(28))) Fill(db, atlas);
+            if (GUILayout.Button("Clear preview", GUILayout.Width(100), GUILayout.Height(28))) { _previewValid = false; _dirs = null; _radii = null; _dens = null; _report = ""; SceneView.RepaintAll(); }
+        }
+        using (new EditorGUILayout.HorizontalScope())
+        {
+            if (GUILayout.Button(new GUIContent("Verify overrides", "Counts this prototype's trees (whole planet) that the bake would find no override / default for."))) VerifyOverrides(atlas, false);
+            if (GUILayout.Button(new GUIContent("Repair missing", "Writes overrides with the current stand settings for this prototype's trees that have none."))) VerifyOverrides(atlas, true);
+        }
+        if (!string.IsNullOrEmpty(_report)) EditorGUILayout.HelpBox(_report, MessageType.Info);
+        EditorGUILayout.EndScrollView();
+    }
+
+    private static string[] UnityPrototypeNames(CubeSphereAtlas atlas)
+    {
+        for (int f = 0; f < 6; f++)
+            if (atlas.faces[f].valid)
+            {
+                var protos = atlas.faces[f].terrains[0].terrainData.treePrototypes;
+                var names = new string[protos.Length];
+                for (int i = 0; i < protos.Length; i++) names[i] = $"{i}: {(protos[i].prefab != null ? protos[i].prefab.name : "(none)")}";
+                return names;
+            }
+        return Array.Empty<string>();
+    }
+
+    // ═══════════════════════════════ geometry ═══════════════════════════════
+
+    /// <summary>Plane around the fill zone: gnomonic projection at its centroid, in metres.</summary>
+    private sealed class Plane
+    {
+        public readonly Vector3 c, t1, t2;
+        public readonly float R;
+        public Plane(Vector3 centre, float radius)
+        {
+            c = centre.normalized; R = radius;
+            t1 = Vector3.Cross(c, Mathf.Abs(c.y) < 0.9f ? Vector3.up : Vector3.right).normalized;
+            t2 = Vector3.Cross(c, t1);
+        }
+        public bool Project(Vector3 d, out Vector2 p)
+        {
+            float k = Vector3.Dot(d, c);
+            if (k <= 0.05f) { p = default; return false; }
+            Vector3 q = d / k;
+            p = new Vector2(Vector3.Dot(q, t1), Vector3.Dot(q, t2)) * R;
+            return true;
+        }
+        public Vector3 Unproject(Vector2 p) => (c + (t1 * p.x + t2 * p.y) / R).normalized;
+    }
+
+    private sealed class Poly
+    {
+        public readonly Vector2[] v;
+        public readonly Rect bounds;
+        public Poly(Vector2[] pts)
+        {
+            v = pts;
+            float x0 = float.MaxValue, y0 = float.MaxValue, x1 = float.MinValue, y1 = float.MinValue;
+            foreach (var p in pts) { x0 = Mathf.Min(x0, p.x); y0 = Mathf.Min(y0, p.y); x1 = Mathf.Max(x1, p.x); y1 = Mathf.Max(y1, p.y); }
+            bounds = Rect.MinMaxRect(x0, y0, x1, y1);
+        }
+        public bool Contains(Vector2 p)
+        {
+            if (!bounds.Contains(p)) return false;
+            bool inside = false;
+            Vector2 a = v[v.Length - 1];
+            for (int i = 0; i < v.Length; i++)
+            {
+                Vector2 b = v[i];
+                if ((b.y > p.y) != (a.y > p.y) && p.x < (a.x - b.x) * (p.y - b.y) / (a.y - b.y) + b.x) inside = !inside;
+                a = b;
+            }
+            return inside;
+        }
+        public float EdgeDistance(Vector2 p)
+        {
+            float best = float.MaxValue;
+            Vector2 a = v[v.Length - 1];
+            for (int i = 0; i < v.Length; i++)
+            {
+                Vector2 b = v[i], ab = b - a;
+                float t = ab.sqrMagnitude > 0f ? Mathf.Clamp01(Vector2.Dot(p - a, ab) / ab.sqrMagnitude) : 0f;
+                best = Mathf.Min(best, (a + ab * t - p).sqrMagnitude);
+                a = b;
+            }
+            return Mathf.Sqrt(best);
+        }
+        public float Area()
+        {
+            double s = 0; Vector2 a = v[v.Length - 1];
+            foreach (var b in v) { s += (double)a.x * b.y - (double)b.x * a.y; a = b; }
+            return (float)Math.Abs(s * 0.5);
+        }
+    }
+
+    private static bool HeightAt(CubeSphereAtlas atlas, Vector3 d, out float worldY, out float slopeDeg)
+    {
+        worldY = 0f; slopeDeg = 0f;
+        if (!atlas.DirToFlat(d, out int f, out Vector2 xz)) return false;
+        var t = atlas.TerrainAt(f, xz.x, xz.y);
+        if (t == null) return false;
+        var td = t.terrainData;
+        Vector3 p = t.GetPosition(), s = td.size;
+        float u = Mathf.Clamp01((xz.x - p.x) / s.x), v = Mathf.Clamp01((xz.y - p.z) / s.z);
+        worldY = p.y + td.GetInterpolatedHeight(u, v);
+        slopeDeg = td.GetSteepness(u, v);
+        return true;
+    }
+
+    // ═══════════════════════════════ preview ═══════════════════════════════
+
+    private void Preview(ZoneDatabase db, CubeSphereAtlas atlas)
+    {
+        var sw = Stopwatch.StartNew();
+        _previewValid = false; _dirs = null;
+        var zone = db.zones.Find(z => z.name == S.zone && !db.IsLine(z));
+        if (zone == null) { _report = "Zone not found."; return; }
+
+        float Rs = atlas.sphereRadius + 1000f;
+        var plane = new Plane(ZoneDatabase.Centroid(zone.points), Rs);
+        if (!TryPoly(plane, zone.points, out var area)) { _report = "Zone is too large to project (over ~80° across)."; return; }
+        var holes = new List<Poly>();
+        foreach (var n in S.exclude)
+        {
+            var z = db.zones.Find(q => q.name == n && !db.IsLine(q) && q.points.Count >= 3);
+            if (z != null && TryPoly(plane, z.points, out var h)) holes.Add(h);
+        }
+
+        float r = S.spacing, r2 = r * r;
+        float cell = r / 1.41421356f;
+        Rect B = area.bounds;
+        int gw = Mathf.CeilToInt(B.width / cell) + 1, gh = Mathf.CeilToInt(B.height / cell) + 1;
+        if ((long)gw * gh > 60_000_000L) { _report = "Area too large for this spacing (grid over 60 M cells)."; return; }
+        var grid = new int[gw * gh];                // 0 = empty, >0 = index+1 into pts
+        var pts = new List<Vector2>();
+        var isNew = new List<bool>();
+
+        int GX(float x) => Mathf.Clamp((int)((x - B.xMin) / cell), 0, gw - 1);
+        int GY(float y) => Mathf.Clamp((int)((y - B.yMin) / cell), 0, gh - 1);
+
+        bool Free(Vector2 p)
+        {
+            int cx = GX(p.x), cy = GY(p.y);
+            for (int y = Mathf.Max(0, cy - 2); y <= Mathf.Min(gh - 1, cy + 2); y++)
+                for (int x = Mathf.Max(0, cx - 2); x <= Mathf.Min(gw - 1, cx + 2); x++)
+                {
+                    int k = grid[y * gw + x];
+                    if (k > 0 && (pts[k - 1] - p).sqrMagnitude < r2) return false;
+                }
+            return true;
+        }
+
+        void Add(Vector2 p, bool fresh)
+        {
+            pts.Add(p); isNew.Add(fresh);
+            int idx = GY(p.y) * gw + GX(p.x);
+            if (grid[idx] == 0) grid[idx] = pts.Count;   // one per cell is enough at cell = r/√2
+        }
+
+        int rejSea = 0, rejSlope = 0, rejHigh = 0;
+        bool Valid(Vector2 p)
+        {
+            if (!area.Contains(p)) return false;
+            foreach (var h in holes) if (h.Contains(p)) return false;
+            if (S.borderInset > 0f && area.EdgeDistance(p) < S.borderInset) return false;
+            var d = plane.Unproject(p);
+            if (!HeightAt(atlas, d, out float y, out float slope) || y <= S.minY) { rejSea++; return false; }
+            if (S.maxY > 0f && y > S.maxY) { rejHigh++; return false; }
+            if (S.maxSlope > 0f && slope > S.maxSlope) { rejSlope++; return false; }
+            if (S.keepOnLand && S.radius > 0f)
+                for (int k = 0; k < 8; k++)
+                {
+                    float a = k * Mathf.PI / 4f;
+                    var q = p + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * (S.radius * 0.8f);
+                    if (!HeightAt(atlas, plane.Unproject(q), out float yq, out _) || yq <= S.minY) { rejSea++; return false; }
+                }
+            return true;
+        }
+
+        // Existing trees of this prototype act as fixed centres.
+        int existing = 0;
+        if (S.avoidExisting && !S.clearExisting)
+            foreach (var (t, f) in TerrainsNear(atlas, plane, B))
+            {
+                var td = t.terrainData; Vector3 tp = t.GetPosition(), sz = td.size;
+                foreach (var tr in td.treeInstances)
+                {
+                    if (tr.prototypeIndex != S.unityProto) continue;
+                    var d = atlas.FlatToDir(f, tp.x + tr.position.x * sz.x, tp.z + tr.position.z * sz.z);
+                    if (!plane.Project(d, out var p) || !B.Contains(p)) continue;
+                    Add(p, false); existing++;
+                }
+            }
+
+        var rng = new Random(S.seed);
+        float zoneArea = area.Area();
+        long darts = (long)Mathf.Min(8_000_000f, zoneArea / r2 * 30f);
+        try
+        {
+            for (long i = 0; i < darts; i++)
+            {
+                if ((i & 0x3FFF) == 0 && EditorUtility.DisplayCancelableProgressBar("Forest Fill", $"Scattering stand centres… {pts.Count:N0}", i / (float)darts))
+                { _report = "Cancelled."; return; }
+                var p = new Vector2(B.xMin + (float)rng.NextDouble() * B.width, B.yMin + (float)rng.NextDouble() * B.height);
+                if (!Free(p) || !Valid(p)) continue;
+                Add(p, true);
+            }
+            // Gap fill: try every point of a fine lattice, so no hole fits another centre.
+            float step = r / 3f;
+            for (float y = B.yMin + step * 0.5f; y < B.yMax; y += step)
+            {
+                EditorUtility.DisplayProgressBar("Forest Fill", "Filling gaps…", (y - B.yMin) / B.height);
+                for (float x = B.xMin + step * 0.5f; x < B.xMax; x += step)
+                {
+                    var p = new Vector2(x + ((float)rng.NextDouble() - 0.5f) * step * 0.5f, y + ((float)rng.NextDouble() - 0.5f) * step * 0.5f);
+                    if (Free(p) && Valid(p)) Add(p, true);
+                }
+            }
+        }
+        finally { EditorUtility.ClearProgressBar(); }
+
+        _dirs = new List<Vector3>();
+        for (int i = 0; i < pts.Count; i++) if (isNew[i]) _dirs.Add(plane.Unproject(pts[i]));
+
+        // ── Measured coverage: random points on fillable land → distance to the nearest centre ──
+        var gaps = new List<float>();
+        int search = Mathf.CeilToInt(3f * r / cell);
+        for (int tries = 0; tries < 200_000 && gaps.Count < 20_000; tries++)
+        {
+            var p = new Vector2(B.xMin + (float)rng.NextDouble() * B.width, B.yMin + (float)rng.NextDouble() * B.height);
+            if (!area.Contains(p)) continue;
+            bool inHole = false; foreach (var h in holes) if (h.Contains(p)) { inHole = true; break; }
+            if (inHole) continue;
+            if (!HeightAt(atlas, plane.Unproject(p), out float yy, out _) || yy <= S.minY) continue;   // sea isn't meant to be covered
+            int cx = GX(p.x), cy = GY(p.y);
+            float best = float.MaxValue;
+            for (int y = Mathf.Max(0, cy - search); y <= Mathf.Min(gh - 1, cy + search); y++)
+                for (int x = Mathf.Max(0, cx - search); x <= Mathf.Min(gw - 1, cx + search); x++)
+                {
+                    int k = grid[y * gw + x];
+                    if (k > 0) best = Mathf.Min(best, (pts[k - 1] - p).sqrMagnitude);
+                }
+            gaps.Add(Mathf.Sqrt(best));
+        }
+        gaps.Sort();
+        _coverage = 1f; _neededRadius = 0f;
+        if (gaps.Count > 0)
+        {
+            int under = gaps.BinarySearch(S.radius); if (under < 0) under = ~under;
+            _coverage = under / (float)gaps.Count;
+            _neededRadius = gaps[Mathf.Min(gaps.Count - 1, (int)(gaps.Count * 0.999f))];     // 99.9% of land covered
+            _maxGap = gaps[gaps.Count - 1];
+        }
+        float holesArea = 0f; foreach (var h in holes) holesArea += h.Area();
+        _areaM2 = Mathf.Max(1f, zoneArea - holesArea);
+        _previewValid = _dirs.Count > 0;
+
+        // Overlap: how many stands cover an average point (all centres incl. existing, over the filled area).
+        float covered = pts.Count * Mathf.PI * S.radius * S.radius;
+        float overlap = covered / _areaM2;
+        float perBlotch = S.radius < 0.01f ? 1f                                   // single trees: (radius 0, density 1)
+                        : S.densityMode == 0 ? S.blotchDensity : (overlap > 0f ? S.forestDensity / overlap : 0f);
+        float stored = BlotchStored(perBlotch);
+        _perBlotchDensity = stored;
+        _radii = new List<float>(_dirs.Count); _dens = new List<float>(_dirs.Count);
+        for (int i = 0; i < _dirs.Count; i++) { _radii.Add(S.radius); _dens.Add(stored); }
+        int treesPer = S.radius < 0.01f ? 1 : Mathf.CeilToInt(stored * Mathf.PI * S.radius * S.radius);
+        _report =
+            $"{_dirs.Count:N0} new stand centres in '{zone.name}' ({_areaM2 / 1e6f:F2} km² after holes)" +
+            (existing > 0 ? $", spaced around {existing:N0} existing" : "") + ".\n" +
+            $"Average overlap: {overlap:F2} stands per point → per-blotch density {stored:F4}/m² " +
+            $"(≈{treesPer} trees per stand) → forest ≈ {overlap * stored:F3} trees/m² (≈{1f / Mathf.Sqrt(Mathf.Max(1e-6f, overlap * stored)):F1} m apart).\n" +
+            $"≈ {_dirs.Count * (long)treesPer:N0} trees from {_dirs.Count:N0} blotches ({_dirs.Count * 20L / 1024f / 1024f:F1} MB of blotch VRAM).\n" +
+            $"Measured coverage at radius {S.radius:F1} m: {_coverage * 100f:F2}% of the land " +
+            $"(farthest point from any centre {_maxGap:F1} m; radius for 99.9%: {_neededRadius:F1} m" +
+            (S.borderInset > 0f ? ", border inset strip included" : "") + ").\n" +
+            $"Skipped: sea {rejSea:N0}, treeline {rejHigh:N0}, slope {rejSlope:N0} (candidate tests). {sw.Elapsed.TotalSeconds:F1} s.";
+        SceneView.RepaintAll();
+    }
+
+    private float _perBlotchDensity;
+    private float _coverage = 1f, _neededRadius, _maxGap;
+
+    /// <summary>The density value BlotchData will actually store (fine quantisation).</summary>
+    private static float BlotchStored(float d)
+    {
+        CustomTypes.BlotchData.EncodeDensity(d, out uint q, out uint sh);
+        return q * 0.5f / (1 << (int)sh);
+    }
+
+    private static bool TryPoly(Plane plane, List<Vector3> pts, out Poly poly)
+    {
+        var v = new Vector2[pts.Count];
+        for (int i = 0; i < pts.Count; i++)
+            if (!plane.Project(pts[i], out v[i])) { poly = null; return false; }
+        poly = new Poly(v);
+        return true;
+    }
+
+    private static IEnumerable<(Terrain t, int f)> TerrainsNear(CubeSphereAtlas atlas, Plane plane, Rect B)
+    {
+        Rect grown = Rect.MinMaxRect(B.xMin - 200f, B.yMin - 200f, B.xMax + 200f, B.yMax + 200f);
+        for (int f = 0; f < 6; f++)
+        {
+            if (!atlas.faces[f].valid) continue;
+            foreach (var t in atlas.faces[f].terrains)
+            {
+                Vector3 tp = t.GetPosition(), sz = t.terrainData.size;
+                bool near = false;
+                for (int k = 0; k < 9 && !near; k++)
+                {
+                    var d = atlas.FlatToDir(f, tp.x + (k % 3) * 0.5f * sz.x, tp.z + (k / 3) * 0.5f * sz.z);
+                    near = plane.Project(d, out var p) && grown.Contains(p);
+                }
+                if (!near)
+                {   // zone may sit entirely inside one big tile: test the zone centre
+                    atlas.DirToFlat(plane.c, out int fc, out Vector2 cxz);
+                    near = fc == f && cxz.x >= tp.x && cxz.x <= tp.x + sz.x && cxz.y >= tp.z && cxz.y <= tp.z + sz.z;
+                }
+                if (near) yield return (t, f);
+            }
+        }
+    }
+
+    // ═══════════════════════════════ texture filter ═══════════════════════════════
+
+    private void TextureFilterGUI(CubeSphereAtlas atlas)
+    {
+        var layers = new List<TerrainLayer>();
+        for (int f = 0; f < 6; f++)
+            if (atlas.faces[f].valid)
+                foreach (var t in atlas.faces[f].terrains)
+                    foreach (var l in t.terrainData.terrainLayers)
+                        if (l != null && !layers.Contains(l)) layers.Add(l);
+        EditorGUILayout.LabelField(new GUIContent("Only on textures", "Trees only where these terrain layers together weigh at least the threshold " +
+            "(e.g. grass + snow, never sand). None ticked = any texture."), EditorStyles.miniBoldLabel);
+        using (new EditorGUILayout.HorizontalScope())
+        {
+            GUILayout.Space(12);
+            using (new EditorGUILayout.VerticalScope())
+            {
+                foreach (var l in layers)
+                {
+                    string g = AssetDatabase.AssetPathToGUID(AssetDatabase.GetAssetPath(l));
+                    bool on = S.textureGuids.Contains(g);
+                    bool now = EditorGUILayout.ToggleLeft(l.name, on);
+                    if (now && !on) S.textureGuids.Add(g);
+                    if (!now && on) S.textureGuids.Remove(g);
+                }
+                if (S.textureGuids.Count > 0)
+                    S.textureThreshold = EditorGUILayout.Slider(new GUIContent("Threshold", "Combined weight of the ticked layers needed (0.5 = they dominate)."), S.textureThreshold, 0.05f, 1f);
+            }
+        }
+    }
+
+    /// <summary>Per terrain: combined weight of the allowed layers on its alphamap (computed once).</summary>
+    private sealed class TextureMask
+    {
+        private readonly HashSet<TerrainLayer> _allowed = new HashSet<TerrainLayer>();
+        private readonly Dictionary<Terrain, (float[,] w, int res)> _cache = new Dictionary<Terrain, (float[,], int)>();
+        public bool Active => _allowed.Count > 0;
+
+        public TextureMask(List<string> guids)
+        {
+            foreach (var g in guids)
+            {
+                var l = AssetDatabase.LoadAssetAtPath<TerrainLayer>(AssetDatabase.GUIDToAssetPath(g));
+                if (l != null) _allowed.Add(l);
+            }
+        }
+
+        public float Weight(Terrain t, float u, float v)
+        {
+            if (!Active) return 1f;
+            if (!_cache.TryGetValue(t, out var c))
+            {
+                var td = t.terrainData;
+                int res = td.alphamapResolution;
+                var layers = td.terrainLayers;
+                var idx = new List<int>();
+                for (int i = 0; i < layers.Length; i++) if (layers[i] != null && _allowed.Contains(layers[i])) idx.Add(i);
+                var w = new float[res, res];
+                if (idx.Count > 0)
+                {
+                    var a = td.GetAlphamaps(0, 0, res, res);
+                    for (int y = 0; y < res; y++)
+                        for (int x = 0; x < res; x++)
+                        {
+                            float s = 0f;
+                            foreach (int i in idx) s += a[y, x, i];
+                            w[y, x] = s;
+                        }
+                }
+                c = (w, res);
+                _cache[t] = c;
+            }
+            int px = Mathf.Clamp((int)(u * c.res), 0, c.res - 1), pz = Mathf.Clamp((int)(v * c.res), 0, c.res - 1);
+            return c.w[pz, px];
+        }
+    }
+
+    // ═══════════════════════════════ adaptive preview ═══════════════════════════════
+
+    /// <summary>
+    /// Multi-scale fill. 1) Rasterise where trees are allowed (zone − holes, land, treeline, slope,
+    /// textures, object clearance). 2) Distance from every cell to the nearest forbidden cell (exact
+    /// Euclidean distance transform). 3) Largest stands first: a stand of radius r may only sit where
+    /// that distance ≥ r − tolerance; each smaller size (halving) only starts in cells no bigger stand
+    /// covers; single trees fill the rest. 4) Every stand's density = target ÷ its average overlap, so
+    /// the forest stays even where sizes meet.
+    /// </summary>
+    private void PreviewAdaptive(ZoneDatabase db, CubeSphereAtlas atlas)
+    {
+        var sw = Stopwatch.StartNew();
+        _previewValid = false; _dirs = null; _radii = null; _dens = null;
+        var zone = db.zones.Find(z => z.name == S.zone && !db.IsLine(z));
+        if (zone == null) { _report = "Zone not found."; return; }
+        float Rs = atlas.sphereRadius + 1000f;
+        var plane = new Plane(ZoneDatabase.Centroid(zone.points), Rs);
+        if (!TryPoly(plane, zone.points, out var area)) { _report = "Zone is too large to project."; return; }
+        var holes = new List<Poly>();
+        foreach (var n in S.exclude)
+        {
+            var z = db.zones.Find(q => q.name == n && !db.IsLine(q) && q.points.Count >= 3);
+            if (z != null && TryPoly(plane, z.points, out var h)) holes.Add(h);
+        }
+
+        float g = S.cellSize;
+        Rect B = area.bounds;
+        int gw = Mathf.CeilToInt(B.width / g) + 1, gh = Mathf.CeilToInt(B.height / g) + 1;
+        long N = (long)gw * gh;
+        if (N > 30_000_000L) { _report = $"Mask would be {N / 1e6:F0} M cells — raise 'Mask cell'."; return; }
+        Vector2 CellPos(int x, int y) => new Vector2(B.xMin + (x + 0.5f) * g, B.yMin + (y + 0.5f) * g);
+
+        // 1. allowed mask
+        var allowed = new bool[N];
+        var tex = new TextureMask(S.textureGuids);
+        int nAllowed = 0;
+        try
+        {
+            for (int y = 0; y < gh; y++)
+            {
+                if ((y & 31) == 0 && EditorUtility.DisplayCancelableProgressBar("Forest Fill (adaptive)", "Mapping where trees may grow…", y / (float)gh))
+                { _report = "Cancelled."; return; }
+                for (int x = 0; x < gw; x++)
+                {
+                    var p = CellPos(x, y);
+                    if (!area.Contains(p)) continue;
+                    bool hole = false; foreach (var h in holes) if (h.Contains(p)) { hole = true; break; }
+                    if (hole) continue;
+                    var d = plane.Unproject(p);
+                    if (!atlas.DirToFlat(d, out int f, out Vector2 xz)) continue;
+                    var t = atlas.TerrainAt(f, xz.x, xz.y);
+                    if (t == null) continue;
+                    var td = t.terrainData; Vector3 tp = t.GetPosition(), sz = td.size;
+                    float u = Mathf.Clamp01((xz.x - tp.x) / sz.x), v = Mathf.Clamp01((xz.y - tp.z) / sz.z);
+                    float wy = tp.y + td.GetInterpolatedHeight(u, v);
+                    if (wy <= S.minY || (S.maxY > 0f && wy > S.maxY)) continue;
+                    if (S.maxSlope > 0f && td.GetSteepness(u, v) > S.maxSlope) continue;
+                    if (tex.Active && tex.Weight(t, u, v) < S.textureThreshold) continue;
+                    allowed[(long)y * gw + x] = true;
+                    nAllowed++;
+                }
+            }
+        }
+        finally { EditorUtility.ClearProgressBar(); }
+        if (nAllowed == 0) { _report = "Nothing in the zone passes the filters."; return; }
+
+        // placed map objects: forbid a disc around each
+        int objects = 0;
+        if (S.objectClearance > 0f)
+            foreach (var g2 in AssetDatabase.FindAssets("t:MapObjectDatabase"))
+            {
+                var mdb = AssetDatabase.LoadAssetAtPath<MapObjectDatabase>(AssetDatabase.GUIDToAssetPath(g2));
+                if (mdb == null) continue;
+                foreach (var e in mdb.All)
+                {
+                    if (!atlas.TryFlatToDir(e.worldPosition, out _, out Vector3 od) || !plane.Project(od, out var op)) continue;
+                    if (op.x < B.xMin - S.objectClearance || op.x > B.xMax + S.objectClearance ||
+                        op.y < B.yMin - S.objectClearance || op.y > B.yMax + S.objectClearance) continue;
+                    objects++;
+                    int rc = Mathf.CeilToInt(S.objectClearance / g);
+                    int cx = (int)((op.x - B.xMin) / g), cy = (int)((op.y - B.yMin) / g);
+                    for (int y = Mathf.Max(0, cy - rc); y <= Mathf.Min(gh - 1, cy + rc); y++)
+                        for (int x = Mathf.Max(0, cx - rc); x <= Mathf.Min(gw - 1, cx + rc); x++)
+                            if ((CellPos(x, y) - op).sqrMagnitude <= S.objectClearance * S.objectClearance)
+                            {
+                                long i = (long)y * gw + x;
+                                if (allowed[i]) { allowed[i] = false; nAllowed--; }
+                            }
+                }
+            }
+
+        // 2. distance (m) from every allowed cell to the nearest forbidden cell
+        float[] dist = DistanceToForbidden(allowed, gw, gh, g);
+
+        // 3. stands, largest first
+        var rng = new Random(S.seed);
+        var cover = new ushort[N];
+        var cx_ = new List<Vector2>(); var cr = new List<float>();
+        var levelCounts = new List<(float r, int n)>();
+        float ratio = Mathf.Max(1.05f, S.radius / Mathf.Max(0.5f, S.spacing));
+        var order = new List<long>();
+
+        for (float r = S.radius; r >= S.minRadius - 1e-3f; r *= 0.5f)
+        {
+            float sp = r / ratio, sp2 = sp * sp;
+            float need = Mathf.Max(0f, r - S.tolerance);
+            // candidates: fits here, and (below the top size) where bigger stands cover thinly (< 2 deep),
+            // so edges get the same overlap as the interior instead of a thin single layer
+            order.Clear();
+            for (long i = 0; i < N; i++)
+                if (allowed[i] && dist[i] >= need && (levelCounts.Count == 0 || cover[i] < 2)) order.Add(i);
+            Shuffle(order, rng);
+
+            // same-size spacing grid
+            float cell = sp / 1.41421356f;
+            int sgw = Mathf.CeilToInt(B.width / cell) + 1, sgh = Mathf.CeilToInt(B.height / cell) + 1;
+            var sgrid = new int[(long)sgw * sgh];
+            var placed = new List<Vector2>();
+            foreach (long i in order)
+            {
+                int x = (int)(i % gw), y = (int)(i / gw);
+                var p = CellPos(x, y) + new Vector2((float)rng.NextDouble() - 0.5f, (float)rng.NextDouble() - 0.5f) * g;
+                int scx = Mathf.Clamp((int)((p.x - B.xMin) / cell), 0, sgw - 1), scy = Mathf.Clamp((int)((p.y - B.yMin) / cell), 0, sgh - 1);
+                bool free = true;
+                for (int yy = Mathf.Max(0, scy - 2); yy <= Mathf.Min(sgh - 1, scy + 2) && free; yy++)
+                    for (int xx = Mathf.Max(0, scx - 2); xx <= Mathf.Min(sgw - 1, scx + 2); xx++)
+                    {
+                        int k = sgrid[(long)yy * sgw + xx];
+                        if (k > 0 && (placed[k - 1] - p).sqrMagnitude < sp2) { free = false; break; }
+                    }
+                if (!free) continue;
+                placed.Add(p);
+                long si = (long)scy * sgw + scx;
+                if (sgrid[si] == 0) sgrid[si] = placed.Count;
+            }
+            // stamp coverage after the whole level (stands of one size overlap each other as designed)
+            foreach (var p in placed) { StampDisc(cover, gw, gh, B, g, p, r); cx_.Add(p); cr.Add(r); }
+            levelCounts.Add((r, placed.Count));
+            if (r * 0.5f < S.minRadius - 1e-3f) break;
+        }
+
+        // single trees where nothing reaches
+        int singles = 0;
+        float target = Mathf.Max(1e-4f, S.forestDensity);
+        if (S.singles)
+        {
+            float sp = 1f / Mathf.Sqrt(target), sp2 = sp * sp;
+            order.Clear();
+            for (long i = 0; i < N; i++) if (allowed[i] && cover[i] == 0) order.Add(i);
+            Shuffle(order, rng);
+            float cell = sp / 1.41421356f;
+            int sgw = Mathf.CeilToInt(B.width / cell) + 1, sgh = Mathf.CeilToInt(B.height / cell) + 1;
+            var sgrid = new int[(long)sgw * sgh];
+            var placed = new List<Vector2>();
+            foreach (long i in order)
+            {
+                int x = (int)(i % gw), y = (int)(i / gw);
+                var p = CellPos(x, y) + new Vector2((float)rng.NextDouble() - 0.5f, (float)rng.NextDouble() - 0.5f) * g * 0.8f;
+                int scx = Mathf.Clamp((int)((p.x - B.xMin) / cell), 0, sgw - 1), scy = Mathf.Clamp((int)((p.y - B.yMin) / cell), 0, sgh - 1);
+                bool free = true;
+                for (int yy = Mathf.Max(0, scy - 2); yy <= Mathf.Min(sgh - 1, scy + 2) && free; yy++)
+                    for (int xx = Mathf.Max(0, scx - 2); xx <= Mathf.Min(sgw - 1, scx + 2); xx++)
+                    {
+                        int k = sgrid[(long)yy * sgw + xx];
+                        if (k > 0 && (placed[k - 1] - p).sqrMagnitude < sp2) { free = false; break; }
+                    }
+                if (!free) continue;
+                placed.Add(p);
+                long si = (long)scy * sgw + scx;
+                if (sgrid[si] == 0) sgrid[si] = placed.Count;
+            }
+            foreach (var p in placed) { cx_.Add(p); cr.Add(0f); }
+            singles = placed.Count;
+        }
+
+        // 4. per-stand density = target ÷ average overlap over its disc, then one global scale so the
+        //    real mean over the forested allowed land lands exactly on target
+        var raw = new float[cx_.Count];
+        for (int k = 0; k < cx_.Count; k++)
+            raw[k] = cr[k] < 0.01f ? 1f : target / Mathf.Max(1f, AverageCover(cover, gw, gh, B, g, cx_[k], cr[k]));
+        var field = new float[N];
+        for (int k = 0; k < cx_.Count; k++) if (cr[k] >= 0.01f) AddDisc(field, gw, gh, B, g, cx_[k], cr[k], raw[k]);
+        double fs = 0; long fn = 0;
+        for (long i = 0; i < N; i++) if (allowed[i] && cover[i] > 0) { fs += field[i]; fn++; }
+        float scale = fn > 0 && fs > 0 ? (float)(target / (fs / fn)) : 1f;
+
+        _dirs = new List<Vector3>(cx_.Count); _radii = new List<float>(cx_.Count); _dens = new List<float>(cx_.Count);
+        double trees = 0; int uncovered = 0;
+        for (long i = 0; i < N; i++) if (allowed[i] && cover[i] == 0) uncovered++;
+        for (int k = 0; k < cx_.Count; k++)
+        {
+            float r = cr[k], dsty;
+            if (r < 0.01f) { dsty = 1f; trees += 1; }
+            else { dsty = BlotchStored(raw[k] * scale); trees += dsty * Mathf.PI * r * r; }
+            _dirs.Add(plane.Unproject(cx_[k])); _radii.Add(r); _dens.Add(dsty);
+        }
+        _previewValid = _dirs.Count > 0;
+
+        var lv = new System.Text.StringBuilder();
+        foreach (var (r, n) in levelCounts) lv.Append($"r {r:F1} m: {n:N0} · ");
+        float allowedKm2 = nAllowed * g * g / 1e6f;
+        _report =
+            $"Adaptive fill of '{zone.name}': {allowedKm2:F2} km² allowed" + (objects > 0 ? $" ({objects} map objects kept clear)" : "") + ".\n" +
+            $"Stands: {lv}singles: {singles:N0}.\n" +
+            $"≈ {trees:N0} trees from {_dirs.Count:N0} blotches ({_dirs.Count * 20L / 1024f / 1024f:F1} MB of blotch VRAM), target {target:F3} trees/m².\n" +
+            $"Allowed land not reached by any stand: {uncovered * 100f / Mathf.Max(1, nAllowed):F2}%" + (S.singles ? " (filled with single trees)." : ".") + "\n" +
+            $"Stands reach at most {S.tolerance:F1} m past the allowed area. {sw.Elapsed.TotalSeconds:F1} s.";
+        SceneView.RepaintAll();
+    }
+
+    private static void Shuffle(List<long> a, Random rng)
+    {
+        for (int i = a.Count - 1; i > 0; i--) { int j = rng.Next(i + 1); (a[i], a[j]) = (a[j], a[i]); }
+    }
+
+    private static void StampDisc(ushort[] cover, int gw, int gh, Rect B, float g, Vector2 p, float r)
+    {
+        int rc = Mathf.CeilToInt(r / g);
+        int cx = (int)((p.x - B.xMin) / g), cy = (int)((p.y - B.yMin) / g);
+        float r2 = r * r;
+        for (int y = Mathf.Max(0, cy - rc); y <= Mathf.Min(gh - 1, cy + rc); y++)
+            for (int x = Mathf.Max(0, cx - rc); x <= Mathf.Min(gw - 1, cx + rc); x++)
+            {
+                float dx = B.xMin + (x + 0.5f) * g - p.x, dy = B.yMin + (y + 0.5f) * g - p.y;
+                if (dx * dx + dy * dy <= r2) { long i = (long)y * gw + x; if (cover[i] < ushort.MaxValue) cover[i]++; }
+            }
+    }
+
+    private static void AddDisc(float[] field, int gw, int gh, Rect B, float g, Vector2 p, float r, float val)
+    {
+        int rc = Mathf.CeilToInt(r / g);
+        int cx = (int)((p.x - B.xMin) / g), cy = (int)((p.y - B.yMin) / g);
+        float r2 = r * r;
+        for (int y = Mathf.Max(0, cy - rc); y <= Mathf.Min(gh - 1, cy + rc); y++)
+            for (int x = Mathf.Max(0, cx - rc); x <= Mathf.Min(gw - 1, cx + rc); x++)
+            {
+                float dx = B.xMin + (x + 0.5f) * g - p.x, dy = B.yMin + (y + 0.5f) * g - p.y;
+                if (dx * dx + dy * dy <= r2) field[(long)y * gw + x] += val;
+            }
+    }
+
+    private static float AverageCover(ushort[] cover, int gw, int gh, Rect B, float g, Vector2 p, float r)
+    {
+        int rc = Mathf.CeilToInt(r / g);
+        int cx = (int)((p.x - B.xMin) / g), cy = (int)((p.y - B.yMin) / g);
+        float r2 = r * r; long sum = 0; int n = 0;
+        for (int y = Mathf.Max(0, cy - rc); y <= Mathf.Min(gh - 1, cy + rc); y++)
+            for (int x = Mathf.Max(0, cx - rc); x <= Mathf.Min(gw - 1, cx + rc); x++)
+            {
+                float dx = B.xMin + (x + 0.5f) * g - p.x, dy = B.yMin + (y + 0.5f) * g - p.y;
+                if (dx * dx + dy * dy <= r2) { sum += cover[(long)y * gw + x]; n++; }
+            }
+        return n > 0 ? sum / (float)n : 1f;
+    }
+
+    /// <summary>Exact Euclidean distance (m) from each cell to the nearest forbidden cell
+    /// (Felzenszwalb–Huttenlocher, two 1-D passes). Cells outside the grid count as forbidden.</summary>
+    private static float[] DistanceToForbidden(bool[] allowed, int gw, int gh, float g)
+    {
+        const double INF = 1e12;                       // > any squared distance in cells, exact in double
+        long N = (long)gw * gh;
+        var f2 = new double[N];
+        for (long i = 0; i < N; i++) f2[i] = allowed[i] ? INF : 0.0;
+        int n = Mathf.Max(gw, gh) + 2;
+        var line = new double[n]; var outl = new double[n]; var v = new int[n]; var z = new double[n + 1];
+
+        // 1-D squared distance transform of 'line' (Felzenszwalb–Huttenlocher lower envelope).
+        void Pass(int len)
+        {
+            int k = 0; v[0] = 0; z[0] = -INF; z[1] = INF;
+            for (int q = 1; q < len; q++)
+            {
+                double s = ((line[q] + (double)q * q) - (line[v[k]] + (double)v[k] * v[k])) / (2.0 * q - 2.0 * v[k]);
+                while (s <= z[k])
+                {
+                    k--;
+                    s = ((line[q] + (double)q * q) - (line[v[k]] + (double)v[k] * v[k])) / (2.0 * q - 2.0 * v[k]);
+                }
+                k++; v[k] = q; z[k] = s; z[k + 1] = INF;
+            }
+            k = 0;
+            for (int q = 0; q < len; q++)
+            {
+                while (z[k + 1] < q) k++;
+                double d = q - v[k];
+                outl[q] = d * d + line[v[k]];
+            }
+        }
+
+        // columns, padded with a forbidden cell beyond each end (outside the grid = forbidden)
+        for (int x = 0; x < gw; x++)
+        {
+            line[0] = 0.0;
+            for (int y = 0; y < gh; y++) line[y + 1] = f2[(long)y * gw + x];
+            line[gh + 1] = 0.0;
+            Pass(gh + 2);
+            for (int y = 0; y < gh; y++) f2[(long)y * gw + x] = outl[y + 1];
+        }
+        // rows
+        for (int y = 0; y < gh; y++)
+        {
+            line[0] = 0.0;
+            for (int x = 0; x < gw; x++) line[x + 1] = f2[(long)y * gw + x];
+            line[gw + 1] = 0.0;
+            Pass(gw + 2);
+            for (int x = 0; x < gw; x++) f2[(long)y * gw + x] = outl[x + 1];
+        }
+        var dist = new float[N];
+        for (long i = 0; i < N; i++) dist[i] = (float)(System.Math.Sqrt(f2[i]) * g);
+        return dist;
+    }
+
+    // ═══════════════════════════════ fill ═══════════════════════════════
+
+    private void Fill(ZoneDatabase db, CubeSphereAtlas atlas)
+    {
+        if (!_previewValid || _dirs == null) return;
+        var overrides = FindOverrideDatabase();
+        if (overrides == null) { _report = "No BlotchOverrideDatabase asset found."; return; }
+        var zone = db.zones.Find(z => z.name == S.zone && !db.IsLine(z));
+        if (zone == null) return;
+        var plane = new Plane(ZoneDatabase.Centroid(zone.points), atlas.sphereRadius + 1000f);
+        TryPoly(plane, zone.points, out var area);
+        var holes = new List<Poly>();
+        foreach (var n in S.exclude)
+        {
+            var z = db.zones.Find(q => q.name == n && !db.IsLine(q) && q.points.Count >= 3);
+            if (z != null && TryPoly(plane, z.points, out var h)) holes.Add(h);
+        }
+
+        // Per-face grid origin, same as BlotchOverrideGizmoDrawer.RebuildCache.
+        var gridMin = new Vector2[6]; var tileSize = new float[6];
+        for (int f = 0; f < 6; f++)
+        {
+            if (!atlas.faces[f].valid) continue;
+            float mx = float.MaxValue, mz = float.MaxValue;
+            foreach (var t in atlas.faces[f].terrains) { var p = t.GetPosition(); mx = Mathf.Min(mx, p.x); mz = Mathf.Min(mz, p.z); }
+            gridMin[f] = new Vector2(mx, mz);
+            tileSize[f] = atlas.faces[f].terrains[0].terrainData.size.x;
+        }
+
+        // Group new trees per terrain.
+        var perTerrain = new Dictionary<Terrain, (int face, List<TreeInstance> list, List<Vector2> rd)>();
+        var rng = new Random(S.seed ^ 0x5F3759DF);
+        for (int si = 0; si < _dirs.Count; si++)
+        {
+            var d = _dirs[si];
+            if (!atlas.DirToFlat(d, out int f, out Vector2 xz)) continue;
+            var t = atlas.TerrainAt(f, xz.x, xz.y);
+            if (t == null) continue;
+            var td = t.terrainData; Vector3 tp = t.GetPosition(), sz = td.size;
+            float u = Mathf.Clamp01((xz.x - tp.x) / sz.x), v = Mathf.Clamp01((xz.y - tp.z) / sz.z);
+            var ti = new TreeInstance
+            {
+                position = new Vector3(u, td.GetInterpolatedHeight(u, v) / sz.y, v),
+                prototypeIndex = S.unityProto,
+                widthScale = 1f, heightScale = 1f,
+                rotation = (float)(rng.NextDouble() * Math.PI * 2.0),
+                color = Color.white, lightmapColor = Color.white,
+            };
+            if (!perTerrain.TryGetValue(t, out var e)) { e = (f, new List<TreeInstance>(), new List<Vector2>()); perTerrain[t] = e; }
+            e.list.Add(ti);
+            e.rd.Add(new Vector2(_radii != null ? _radii[si] : S.radius, _dens != null ? _dens[si] : _perBlotchDensity));
+        }
+
+        var tds = new List<UnityEngine.Object>();
+        foreach (var t in perTerrain.Keys) tds.Add(t.terrainData);
+        bool undo = tds.Count <= 8;
+        if (!undo && !EditorUtility.DisplayDialog("Forest Fill",
+                $"This changes {tds.Count} terrains — too many to keep an Undo snapshot (each copies a whole TerrainData).\n" +
+                "Save / back up first if you may want to revert. Continue?", "Fill", "Cancel")) return;
+        if (undo) Undo.RegisterCompleteObjectUndo(tds.ToArray(), "Forest Fill");
+
+        var entries = new List<BlotchOverrideDatabase.Entry>();
+        int added = 0, cleared = 0;
+        foreach (var kv in perTerrain)
+        {
+            var t = kv.Key; int f = kv.Value.face;
+            var td = t.terrainData; Vector3 tp = t.GetPosition(), sz = td.size;
+            var list = new List<TreeInstance>(td.treeInstances);
+            if (S.clearExisting)
+            {
+                int before = list.Count;
+                list.RemoveAll(tr =>
+                {
+                    if (tr.prototypeIndex != S.unityProto) return false;
+                    var d = atlas.FlatToDir(f, tp.x + tr.position.x * sz.x, tp.z + tr.position.z * sz.z);
+                    if (!plane.Project(d, out var p) || !area.Contains(p)) return false;
+                    foreach (var h in holes) if (h.Contains(p)) return false;
+                    return true;
+                });
+                cleared += before - list.Count;
+            }
+            list.AddRange(kv.Value.list);
+            td.SetTreeInstances(list.ToArray(), true);
+            EditorUtility.SetDirty(td);
+            added += kv.Value.list.Count;
+
+            if (S.writeMode == 0)
+            {
+                sbyte gx = (sbyte)Mathf.RoundToInt((tp.x - gridMin[f].x) / tileSize[f]);
+                sbyte gy = (sbyte)Mathf.RoundToInt((tp.z - gridMin[f].y) / tileSize[f]);
+                for (int k = 0; k < kv.Value.list.Count; k++)
+                {
+                    var tr = kv.Value.list[k];
+                    entries.Add(new BlotchOverrideDatabase.Entry
+                    {
+                        face = (FaceId)f, terrainGridX = gx, terrainGridY = gy,
+                        seedHash = CustomTypes.BlotchHash.PositionSeed(tr.position, tr.prototypeIndex),
+                        radius = kv.Value.rd[k].x, density = kv.Value.rd[k].y,
+                        height = S.heightScale, width = S.widthScale,
+                    });
+                }
+            }
+        }
+        // Clearing can leave trees outside perTerrain's tiles in the zone: handle those too.
+        if (S.clearExisting) cleared += ClearElsewhere(atlas, plane, area, holes, perTerrain);
+
+        if (S.writeMode == 0)
+        {
+            // Only undoable together with the trees: undoing the overrides alone would leave
+            // trees with no override, which bake as radius 0 / density 0.
+            if (undo) Undo.RecordObject(overrides, "Forest Fill overrides");
+            overrides.SetOverridesBatch(entries);
+            EnsureFallbackDefault(overrides);
+        }
+        else
+        {
+            int reg = RegistryIndexForUnityPrototype(S.unityProto);
+            if (reg < 0) { Debug.LogWarning("[ForestFill] No registry entry for this Unity prototype — prototype default not written."); }
+            else { if (undo) Undo.RecordObject(overrides, "Forest Fill prototype default"); overrides.SetPrototypeDefault(reg, S.radius, _perBlotchDensity); }
+        }
+        EditorUtility.SetDirty(overrides);
+
+        // Stop the gizmo drawer from treating the new trees as "just painted" (it would stamp its
+        // pending placement values over ours).
+        var drawer = FindFirstObjectByType<BlotchOverrideGizmoDrawer>();
+        if (drawer != null) drawer.RebuildCache();
+
+        _report += $"\n\nFilled: {added:N0} stand trees on {perTerrain.Count} terrain(s)" + (cleared > 0 ? $", cleared {cleared:N0} old ones" : "") +
+                   (S.writeMode == 0 ? $", {entries.Count:N0} overrides written." : ", prototype default set.") +
+                   (undo ? " Ctrl+Z undoes the trees." : " Not undoable.") + " Save the project, then bake.";
+        _previewValid = false; _dirs = null; _radii = null; _dens = null;
+        SceneView.RepaintAll();
+    }
+
+    private int ClearElsewhere(CubeSphereAtlas atlas, Plane plane, Poly area, List<Poly> holes, Dictionary<Terrain, (int, List<TreeInstance>, List<Vector2>)> done)
+    {
+        int n = 0;
+        foreach (var (t, f) in TerrainsNear(atlas, plane, area.bounds))
+        {
+            if (done.ContainsKey(t)) continue;
+            var td = t.terrainData; Vector3 tp = t.GetPosition(), sz = td.size;
+            var list = new List<TreeInstance>(td.treeInstances);
+            int before = list.Count;
+            list.RemoveAll(tr =>
+            {
+                if (tr.prototypeIndex != S.unityProto) return false;
+                var d = atlas.FlatToDir(f, tp.x + tr.position.x * sz.x, tp.z + tr.position.z * sz.z);
+                if (!plane.Project(d, out var p) || !area.Contains(p)) return false;
+                foreach (var h in holes) if (h.Contains(p)) return false;
+                return true;
+            });
+            if (list.Count == before) continue;
+            Undo.RegisterCompleteObjectUndo(td, "Forest Fill clear");
+            td.SetTreeInstances(list.ToArray(), true);
+            EditorUtility.SetDirty(td);
+            n += before - list.Count;
+        }
+        return n;
+    }
+
+    /// <summary>If this prototype has no default at all, give it the stand settings, so a tree that
+    /// ever loses its override bakes as a normal stand instead of radius 0 / density 0.</summary>
+    private void EnsureFallbackDefault(BlotchOverrideDatabase overrides)
+    {
+        int reg = RegistryIndexForUnityPrototype(S.unityProto);
+        if (reg < 0 || overrides.TryGetPrototypeDefault(reg, out _)) return;
+        float d = _perBlotchDensity > 0f ? _perBlotchDensity : BlotchStored(S.forestDensity / 3f);
+        overrides.SetPrototypeDefault(reg, S.radius, d);
+        _report += $"\nPrototype had no default: set it to radius {S.radius:F1} m, density {d:F4} as a fallback.";
+    }
+
+    /// <summary>Checks every tree of the chosen prototype (whole planet) for an override or a prototype
+    /// default — exactly the bake's lookup (face, container grid, position seed). Repair writes
+    /// overrides with the current stand settings for the trees that have neither.</summary>
+    private void VerifyOverrides(CubeSphereAtlas atlas, bool repair)
+    {
+        var overrides = FindOverrideDatabase();
+        if (overrides == null) { _report = "No BlotchOverrideDatabase asset found."; return; }
+        int reg = RegistryIndexForUnityPrototype(S.unityProto);
+        bool hasDefault = reg >= 0 && overrides.TryGetPrototypeDefault(reg, out var def) && (def.radius > 0f || def.density > 0f);
+        int total = 0, withOv = 0, zeroOv = 0;
+        var missing = new List<BlotchOverrideDatabase.Entry>();
+        var perFace = new int[6];
+        for (int f = 0; f < 6; f++)
+        {
+            if (!atlas.faces[f].valid) continue;
+            float mx = float.MaxValue, mz = float.MaxValue;
+            foreach (var t in atlas.faces[f].terrains) { var p = t.GetPosition(); mx = Mathf.Min(mx, p.x); mz = Mathf.Min(mz, p.z); }
+            float ts = atlas.faces[f].terrains[0].terrainData.size.x;
+            foreach (var t in atlas.faces[f].terrains)
+            {
+                var tp = t.GetPosition();
+                sbyte gx = (sbyte)Mathf.RoundToInt((tp.x - mx) / ts), gy = (sbyte)Mathf.RoundToInt((tp.z - mz) / ts);
+                foreach (var tr in t.terrainData.treeInstances)
+                {
+                    if (tr.prototypeIndex != S.unityProto) continue;
+                    total++;
+                    uint seed = CustomTypes.BlotchHash.PositionSeed(tr.position, tr.prototypeIndex);
+                    if (overrides.TryGetOverride((FaceId)f, gx, gy, seed, out var ov))
+                    {
+                        withOv++;
+                        if (ov.radius <= 0f && ov.density <= 0f) zeroOv++;
+                        continue;
+                    }
+                    perFace[f]++;
+                    missing.Add(new BlotchOverrideDatabase.Entry
+                    {
+                        face = (FaceId)f, terrainGridX = gx, terrainGridY = gy, seedHash = seed,
+                        radius = S.radius, density = _perBlotchDensity > 0f ? _perBlotchDensity : BlotchStored(S.forestDensity / 3f),
+                        height = S.heightScale, width = S.widthScale,
+                    });
+                }
+            }
+        }
+        var sb = new System.Text.StringBuilder();
+        sb.Append($"Prototype {S.unityProto}: {total:N0} trees, {withOv:N0} with an override");
+        if (zeroOv > 0) sb.Append($" ({zeroOv:N0} of them set to radius 0 / density 0)");
+        sb.Append($", {missing.Count:N0} without");
+        if (missing.Count > 0)
+        {
+            sb.Append(" (by face:");
+            for (int f = 0; f < 6; f++) if (perFace[f] > 0) sb.Append($" {(FaceId)f} {perFace[f]:N0}");
+            sb.Append(")");
+        }
+        sb.Append(".\n");
+        sb.Append(reg < 0 ? "No registry entry for this Unity prototype — the bake skips these trees entirely.\n"
+                 : hasDefault ? "The prototype has a default, so trees without an override bake with it.\n"
+                 : "The prototype has NO default: trees without an override bake as radius 0 / density 0.\n");
+        if (repair && missing.Count > 0)
+        {
+            overrides.SetOverridesBatch(missing);
+            EditorUtility.SetDirty(overrides);
+            sb.Append($"Repaired: wrote {missing.Count:N0} overrides (radius {S.radius:F1} m, density {missing[0].density:F4}). Save the project, then bake.");
+            var drawer = FindFirstObjectByType<BlotchOverrideGizmoDrawer>();
+            if (drawer != null) drawer.RebuildCache();
+        }
+        _report = sb.ToString();
+    }
+
+    private static BlotchOverrideDatabase FindOverrideDatabase()
+    {
+        var ms = FindFirstObjectByType<MeshSaver>();
+        if (ms != null)
+        {
+            var so = new SerializedObject(ms);
+            var p = so.FindProperty("blotchOverrideDatabase");
+            if (p != null && p.objectReferenceValue is BlotchOverrideDatabase bakeDb) return bakeDb;
+        }
+        foreach (var g in AssetDatabase.FindAssets("t:BlotchOverrideDatabase"))
+        {
+            var a = AssetDatabase.LoadAssetAtPath<BlotchOverrideDatabase>(AssetDatabase.GUIDToAssetPath(g));
+            if (a != null) return a;
+        }
+        return null;
+    }
+
+    private static int RegistryIndexForUnityPrototype(int unityIdx)
+    {
+        var ms = FindFirstObjectByType<MeshSaver>();
+        if (ms != null)
+        {
+            var p = new SerializedObject(ms).FindProperty("prototypeRegistryForBake");
+            if (p != null && p.objectReferenceValue is MapObjectPrototypeRegistry bakeReg && bakeReg.entries != null)
+            {
+                for (int i = 0; i < bakeReg.entries.Length; i++)
+                    if (bakeReg.entries[i] != null && bakeReg.entries[i].unityTerrainPrototypeIndex == unityIdx) return i;
+                return -1;
+            }
+        }
+        foreach (var g in AssetDatabase.FindAssets("t:MapObjectPrototypeRegistry"))
+        {
+            var reg = AssetDatabase.LoadAssetAtPath<MapObjectPrototypeRegistry>(AssetDatabase.GUIDToAssetPath(g));
+            if (reg == null || reg.entries == null) continue;
+            for (int i = 0; i < reg.entries.Length; i++)
+                if (reg.entries[i] != null && reg.entries[i].unityTerrainPrototypeIndex == unityIdx) return i;
+        }
+        return -1;
+    }
+
+    // ═══════════════════════════════ scene preview ═══════════════════════════════
+
+    private void OnSceneGUI(SceneView view)
+    {
+        if (_dirs == null || Event.current.type != EventType.Repaint) return;
+        var cam = view.camera.transform.position;
+        Handles.color = new Color(0.3f, 1f, 0.4f, 0.9f);
+        float Rs = (ZoneOverlay.Atlas()?.sphereRadius ?? 7162f) + 1000f;
+        const int N = 20;
+        var ring = new Vector3[N + 1];
+        for (int si = 0; si < _dirs.Count; si++)
+        {
+            var d = _dirs[si];
+            float rad = _radii != null ? _radii[si] : S.radius;
+            if (!ZoneOverlay.ToFlat(d, out Vector3 w)) continue;
+            if (rad < 0.01f)
+            {
+                if ((w - cam).sqrMagnitude > 600f * 600f) continue;
+                Handles.color = new Color(1f, 0.85f, 0.3f, 0.95f);              // single trees: yellow dots
+                Handles.DotHandleCap(0, w, Quaternion.identity, HandleUtility.GetHandleSize(w) * 0.012f, EventType.Repaint);
+                continue;
+            }
+            Handles.color = Color.Lerp(new Color(1f, 0.6f, 0.2f, 0.9f), new Color(0.3f, 1f, 0.4f, 0.9f), Mathf.Clamp01(rad / Mathf.Max(0.01f, S.radius)));
+            float ang = rad / Rs;                                         // true stand radius on the planet
+            float cosA = Mathf.Cos(ang), sinA = Mathf.Sin(ang);
+            if ((w - cam).sqrMagnitude > 1200f * 1200f) continue;          // only nearby stands, keeps the view fast
+            Vector3 t1 = Vector3.Cross(d, Mathf.Abs(d.y) < 0.9f ? Vector3.up : Vector3.right).normalized;
+            Vector3 t2 = Vector3.Cross(d, t1);
+            bool ok = true;
+            for (int i = 0; i <= N && ok; i++)
+            {
+                float a = i / (float)N * Mathf.PI * 2f;
+                ok = ZoneOverlay.ToFlat((d * cosA + (t1 * Mathf.Cos(a) + t2 * Mathf.Sin(a)) * sinA).normalized, out ring[i]);
+            }
+            if (ok) Handles.DrawPolyLine(ring);
+        }
+    }
+}
+#endif
