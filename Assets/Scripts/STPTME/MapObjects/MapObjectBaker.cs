@@ -82,7 +82,7 @@ public class MapObjectBaker : MonoBehaviour
     private struct BakedObject
     {
         public ulong id;
-        public byte prototypeIndex;
+        public ushort prototypeIndex;
         public MapObjectDatabase.AnchorMode anchorMode;
         public Vector3 position;
         public Quaternion rotation;
@@ -181,7 +181,7 @@ public class MapObjectBaker : MonoBehaviour
             chunks[chunkFlat].Add(new BakedObject
             {
                 id             = entry.id,
-                prototypeIndex = (byte)entry.prototypeIndex,
+                prototypeIndex = (ushort)entry.prototypeIndex,
                 anchorMode     = entry.anchorMode,
                 position       = entry.worldPosition,
                 rotation       = entry.worldRotation,

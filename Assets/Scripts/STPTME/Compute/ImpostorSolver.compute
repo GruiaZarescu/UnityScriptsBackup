@@ -19,8 +19,9 @@ StructuredBuffer<float4> _ProtoSizeParamsBuffer;
 StructuredBuffer<float2> _ProtoSizeModeBuffer;
 StructuredBuffer<float2> _ChunkWidthRatioBuffer; // per storage slot: (ratioX, ratioZ), 1.0 = nominal chunk size
 StructuredBuffer<float2> _CellStartPosBuffer;
-#define INST_PROTO_MASK   0xFFu
-#define INST_LOD_SHIFT    8
+#define INST_PROTO_MASK   0xFFFu   // InstanceData.packedMeta: proto bits 0-11 (512-prototype registry)
+#define INST_LOD_SHIFT    12       // mesh LOD bits 12-15 (< MAX_BUCKET_LODS)
+#define INST_LOD_MASK     0xFu
 #define INST_ROT_SHIFT    16
 #define INST_SCALE_SHIFT  24
 #define BITS_PER_CELL    4
@@ -448,6 +449,14 @@ bool TestChunkHorizon(ChunkVisibilityData c, float3 pn, float cosP, float sinP)
     return dot(float3(c.centerDirX, c.centerDirY, c.centerDirZ), pn) >= cosP * c.cosThetaC - sinP * c.sinThetaC - _HorizonMargin;
 }
 
+// ---- Culling measurement (CullingStatsProbe) ----
+// Per bucket: [2b] instances emitted, [2b+1] of those whose own bounding sphere is outside the
+// frustum, i.e. what per-instance culling would remove on top of today's per-chunk culling.
+// Only written while _CullStatsEnabled != 0 (one or two atomics per instance: measurement only).
+RWStructuredBuffer<uint> _CullStats;
+StructuredBuffer<float2> _ProtoBounds;   // x = bounding-sphere centre height, y = radius (unscaled LOD0 mesh, metres)
+uint _CullStatsEnabled;
+
 bool TestSphereFrustum(float3 center, float radius)
 {
     [unroll] for (int i = 0; i < 6; i++)
@@ -455,6 +464,17 @@ bool TestSphereFrustum(float3 center, float radius)
             return false;
     return true;
 }
+
+void RecordCullStats(uint bucketIdx, uint protoIdx, float3 wp, float2 scales)
+{
+    float2 pb = _ProtoBounds[protoIdx];
+    float3 up = normalize(wp - _SphereCenter);
+    float3 c = wp + up * (pb.x * scales.x);
+    float r = pb.y * max(scales.x, scales.y);
+    InterlockedAdd(_CullStats[bucketIdx * 2], 1u);
+    if (!TestSphereFrustum(c, r)) InterlockedAdd(_CullStats[bucketIdx * 2 + 1], 1u);
+}
+
 
 void BuildChunkSphere(ChunkVisibilityData c, out float3 center, out float radius)
 {
@@ -464,8 +484,19 @@ void BuildChunkSphere(ChunkVisibilityData c, out float3 center, out float radius
     radius = sqrt(teq + c.boundHalfH * c.boundHalfH) + 10.0;
 }
 
-uint UnpackProto(uint m)    { return (m >> 8) & 0xFFu; }
-uint UnpackConflict(uint m) { return (m >> 16) & 0xFFu; }
+// BlotchData.packedMeta v2 — mirrors BlotchData.PackMeta in BlotchTypes.cs. Change both together.
+//   face 0-2 | densityShift 3-5 | conflict 6-9 | mix flag 10 | index 11-22 | reserved 23-30 | mapObject 31
+#define BLOTCH_FACE_MASK      0x7u
+#define BLOTCH_DSHIFT_SHIFT   3
+#define BLOTCH_CONFLICT_SHIFT 6
+#define BLOTCH_CONFLICT_MASK  0xFu
+#define BLOTCH_MIX_FLAG       0x400u
+#define BLOTCH_INDEX_SHIFT    11
+#define BLOTCH_INDEX_MASK     0xFFFu
+uint UnpackFace(uint m)     { return m & BLOTCH_FACE_MASK; }
+uint UnpackProto(uint m)    { return (m >> BLOTCH_INDEX_SHIFT) & BLOTCH_INDEX_MASK; } // prototype index (mix blotches: mix index)
+uint UnpackConflict(uint m) { return (m >> BLOTCH_CONFLICT_SHIFT) & BLOTCH_CONFLICT_MASK; }
+bool IsMixBlotch(uint m)    { return (m & BLOTCH_MIX_FLAG) != 0; }
 bool IsInstanceAlways(uint protoIdx) { return (_ProtoFlags[protoIdx] & 2u) != 0; }
 
 // ---- Prefab bubble (PrefabBubble.cs) ----
@@ -493,16 +524,16 @@ bool SkipOnLOD0Chunk(BlotchData bl, uint protoIdx)
 // Mirrors BlotchData.RadiusMeters / DensityPerSqM in BlotchTypes.cs exactly — same
 // shift/scale, so these MUST stay in lock-step with the C# properties.
 // seedAndDensity bit layout: [0:16)=seed, [16:24)=density*2, [24:32)=radius*4
-// Density: 8-bit value * 0.5, divided by 2^shift (packedMeta bits 24-26; 0 in older files).
+// Density: 8-bit value * 0.5, divided by 2^shift (packedMeta bits 3-5, v2 layout).
 float UnpackBlotchDensity(uint seedAndDensity, uint packedMeta)
 {
-    return ((seedAndDensity >> 16) & 0xFFu) * 0.5 / (float)(1u << ((packedMeta >> 24) & 7u));
+    return ((seedAndDensity >> 16) & 0xFFu) * 0.5 / (float)(1u << ((packedMeta >> BLOTCH_DSHIFT_SHIFT) & 7u));
 }
 float UnpackBlotchRadius(uint seedAndDensity)  { return ((seedAndDensity >> 24) & 0xFFu) * 0.25; }
 
 uint PackMeta(uint p, uint l, uint r, uint s)
 {
-    return (p & INST_PROTO_MASK) | ((l & 0xFFu) << INST_LOD_SHIFT)
+    return (p & INST_PROTO_MASK) | ((l & INST_LOD_MASK) << INST_LOD_SHIFT)
          | ((r & 0xFFu) << INST_ROT_SHIFT) | ((s & 0xFFu) << INST_SCALE_SHIFT);
 }
 
@@ -897,6 +928,7 @@ void CSExpandBlotches(uint3 gid : SV_GroupID, uint3 gtid : SV_GroupThreadID)
         for (uint bi = range.start + t; bi < range.start + range.count; bi += 256)
         {
             BlotchData bl = _GlobalBlotchBuffer[bi];
+            if (IsMixBlotch(bl.packedMeta)) continue; // forest mixes: per-instance species pick not wired yet
             uint protoIdx = UnpackProto(bl.packedMeta);
 
             // Distance-mode blotches are handled by the two-phase path.
@@ -908,7 +940,7 @@ void CSExpandBlotches(uint3 gid : SV_GroupID, uint3 gtid : SV_GroupThreadID)
             bool bubbleTest = chunkLOD == 0 && UsesPrefabBubble(protoIdx) && _PrefabBubble.w > 0.0;
 
             ChunkVisibilityData vis = _ChunkVisibilityBuffer[storageSlot];
-            uint face = bl.packedMeta & 0xFFu;
+            uint face = UnpackFace(bl.packedMeta);
             float base_lx = (bl.packedPos & 0xFFFFu) / 65535.0;
             float base_lz = ((bl.packedPos >> 16) & 0xFFFFu) / 65535.0;
 
@@ -1027,6 +1059,8 @@ void CSExpandBlotches(uint3 gid : SV_GroupID, uint3 gtid : SV_GroupThreadID)
 
                     if (bucketIdx != 0xFFFFFFFF)
                     {
+                        if (_CullStatsEnabled != 0)
+                            RecordCullStats(bucketIdx, protoIdx, wp, ComputeSizeScales(protoIdx, hi) * BlotchAuthoredScales(bl));
                         uint perBucketSlot;
                         InterlockedAdd(_AtomicCounters[1 + bucketIdx], 1, perBucketSlot);
                         if (perBucketSlot < BucketCapacity(bucketIdx))
@@ -1099,10 +1133,11 @@ void CSCountDistanceBlotches(uint3 gid : SV_GroupID, uint3 gtid : SV_GroupThread
     for (uint bi = range.start + t; bi < range.start + range.count; bi += 256)
     {
         BlotchData bl = _GlobalBlotchBuffer[bi];
+        if (IsMixBlotch(bl.packedMeta)) continue; // mixes are chunk-mode only
         uint protoIdx = UnpackProto(bl.packedMeta);
         if (_ProtoLODModeBuffer[protoIdx] != 1u) continue; // distance-mode only
 
-        uint face = bl.packedMeta & 0xFFu;
+        uint face = UnpackFace(bl.packedMeta);
         float base_lx = (bl.packedPos & 0xFFFFu) / 65535.0;
         float base_lz = ((bl.packedPos >> 16) & 0xFFFFu) / 65535.0;
 
@@ -1219,7 +1254,7 @@ void CSGenerateDistanceInstances(uint3 gid : SV_GroupID, uint3 gtid : SV_GroupTh
 
     BlotchData bl = _GlobalBlotchBuffer[item.blotchIndex];
     uint protoIdx = UnpackProto(bl.packedMeta);
-    uint face = bl.packedMeta & 0xFFu;
+    uint face = UnpackFace(bl.packedMeta);
     float base_lx = (bl.packedPos & 0xFFFFu) / 65535.0;
     float base_lz = ((bl.packedPos >> 16) & 0xFFFFu) / 65535.0;
 
@@ -1295,6 +1330,8 @@ void CSGenerateDistanceInstances(uint3 gid : SV_GroupID, uint3 gtid : SV_GroupTh
     uint rotQ = ResolveRotQ(bl, (h1 >> 24) & 0xFFu);
     uint bucketIdx = _BucketMap[protoIdx * MAX_BUCKET_LODS + selectedLOD];
     if (bucketIdx == 0xFFFFFFFF) return;
+    if (_CullStatsEnabled != 0)
+        RecordCullStats(bucketIdx, protoIdx, wp, ComputeSizeScales(protoIdx, hi) * BlotchAuthoredScales(bl));
 
     uint perBucketSlot;
     InterlockedAdd(_AtomicCounters[1 + bucketIdx], 1, perBucketSlot);
@@ -1336,6 +1373,7 @@ void CSClearCounters(uint3 id : SV_DispatchThreadID)
 {
     uint i = id.x;
     if (i < _NumBuckets) _AtomicCounters[1 + i] = 0;
+    if (i < _NumBuckets && _CullStatsEnabled != 0) { _CullStats[i * 2] = 0; _CullStats[i * 2 + 1] = 0; }
     if (i == 0)
     {
         _VisibilityCount[0] = 0;
@@ -1346,4 +1384,4 @@ void CSClearCounters(uint3 id : SV_DispatchThreadID)
         _AtomicCounters[4002] = 0;
         _AtomicCounters[4003] = 0;
     }
-}
+}

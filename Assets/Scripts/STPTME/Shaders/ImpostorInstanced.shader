@@ -187,8 +187,8 @@ Shader "Custom/ImpostorInstanced_URP"
                 uint actualID = instanceID + (uint)_InstanceOffset;
                 InstanceData inst = _InstanceOutputBuffer[actualID];
 
-                uint protoIdx = inst.packedMeta & 0xFF;
-                uint chunkLOD = (inst.packedMeta >> 8)  & 0xFF;
+                uint protoIdx = inst.packedMeta & 0xFFF;       // bits 0-11 (InstanceData, 512-prototype registry)
+                uint chunkLOD = (inst.packedMeta >> 12) & 0xF;  // mesh LOD, bits 12-15
                 OUT.chunkLOD = chunkLOD;
                 uint rotQ     = (inst.packedMeta >> 16) & 0xFF;
 
@@ -486,8 +486,8 @@ Shader "Custom/ImpostorInstanced_URP"
                 uint actualID = instanceID + (uint)_InstanceOffset;
                 InstanceData inst = _InstanceOutputBuffer[actualID];
 
-                uint protoIdx = inst.packedMeta & 0xFF;
-                uint chunkLOD = (inst.packedMeta >> 8)  & 0xFF;
+                uint protoIdx = inst.packedMeta & 0xFFF;       // bits 0-11 (InstanceData, 512-prototype registry)
+                uint chunkLOD = (inst.packedMeta >> 12) & 0xF;  // mesh LOD, bits 12-15
                 uint rotQ     = (inst.packedMeta >> 16) & 0xFF;
 
                 float rotation = (rotQ / 255.0) * 6.283185;

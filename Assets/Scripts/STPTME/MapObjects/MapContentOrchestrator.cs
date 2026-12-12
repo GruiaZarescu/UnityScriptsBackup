@@ -150,7 +150,7 @@ namespace STPTME.MapObjects
                     uint seed = BlotchHash.MapObjectSeed(instance.position, instance.prototypeIndex);
 
                     BlotchData converted = MapObjectToBlotchConversion.ConvertToBlotch(
-                        addr.packed, addr.face, (byte)instance.prototypeIndex, entry.conflictCategory,
+                        addr.packed, addr.face, instance.prototypeIndex, entry.conflictCategory,
                         instance.position, instance.rotation, sphereCenter,
                         addr.localXMeters, addr.localZMeters, chunkSizeMeters, seed);
                     // Map objects stay per-chunk GameObjects at LOD0 (ProcessCellObjects): the flag

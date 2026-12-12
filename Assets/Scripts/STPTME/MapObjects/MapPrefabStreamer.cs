@@ -264,7 +264,7 @@ namespace STPTME.MapObjects
             t.localScale = new Vector3(baseScale.x * widthScale, baseScale.y * heightScale, baseScale.z * widthScale);
 
             if (!obj.TryGetComponent<MapObjectMetadata>(out var meta)) meta = obj.AddComponent<MapObjectMetadata>();
-            meta.prototypeIndex = (byte)prototypeIndex;
+            meta.prototypeIndex = prototypeIndex;
             meta.seed = seed;
             meta.id = 0;                 // blotch-derived: no pick collider (EnsurePickCollider returns at id 0)
             meta.sourceDatabase = null;
@@ -359,7 +359,7 @@ namespace STPTME.MapObjects
         instances.Add(obj);
 
         if (!obj.TryGetComponent<MapObjectMetadata>(out var metaComponent)) metaComponent = obj.AddComponent<MapObjectMetadata>();
-        metaComponent.prototypeIndex = (byte)prototypeIndex;
+        metaComponent.prototypeIndex = prototypeIndex;
         metaComponent.seed = seed;
         metaComponent.id = mapObjectId;
         metaComponent.sourceDatabase = sourceDatabase;
@@ -416,7 +416,7 @@ namespace STPTME.MapObjects
 
     public class MapObjectMetadata : MonoBehaviour
     {
-        public byte prototypeIndex;
+        public int prototypeIndex;
         public uint seed;
         public ulong id;
         public MapObjectDatabase sourceDatabase;

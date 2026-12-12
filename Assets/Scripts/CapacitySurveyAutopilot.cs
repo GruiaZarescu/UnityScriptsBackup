@@ -79,6 +79,8 @@ public class CapacitySurveyAutopilot : MonoBehaviour
     [Header("Controls")]
     [Tooltip("Start / stop. Stopping remembers where it was; pressing again resumes from that stop.")]
     [SerializeField] private Key toggleKey = Key.F8;
+    [Tooltip("Optional: also measure per-instance culling potential during the tour (report written when it ends).")]
+    [SerializeField] private CullingStatsProbe cullingProbe;
 
     [Header("Sampling")]
     [Tooltip("Stops spread evenly over the whole sphere. More = better coverage, longer run.")]
@@ -136,6 +138,8 @@ public class CapacitySurveyAutopilot : MonoBehaviour
 
     [Header("Result")]
     [SerializeField] private ApplyMode applyToRegistry = ApplyMode.Off;
+    [Tooltip("Peaks above this are treated as bogus readings and never written to the registry.")]
+    [SerializeField] private int maxSaneCapacity = 1_000_000;
     [Tooltip("Added on top of the peak when applying. Leave 0 while iterating.")]
     [Range(0f, 100f)] [SerializeField] private float headroomPercent = 0f;
     [Tooltip("Only apply if the survey reached the last stop (a stopped survey is still dumped).")]
@@ -248,6 +252,8 @@ public class CapacitySurveyAutopilot : MonoBehaviour
             ir.OverflowCheckInterval = readbackInterval;
             if (resetPeaksOnStart && !resuming) ir.ResetBucketPeakDemand();
         }
+        if (cullingProbe != null && cullingProbe.isActiveAndEnabled)
+            cullingProbe.BeginRun($"survey {mode}{(mode == TourMode.Zones ? $" ({string.Join(",", zoneTypes)}{(zoneNames.Count > 0 ? ";" + string.Join(",", zoneNames) : "")})" : "")}", reset: !resuming);
         else Debug.LogWarning("[Survey] No ImpostorRenderer instance — flying anyway, but nothing will be measured.");
 
         LogPlan(tour, first, sweep, sweepTop);
@@ -284,6 +290,7 @@ public class CapacitySurveyAutopilot : MonoBehaviour
 
     private void Finish(bool completed)
     {
+        if (cullingProbe != null && cullingProbe.Running) cullingProbe.EndRun(completed);
         var ir = ImpostorRenderer.Instance;
         if (ir != null)
         {
@@ -721,6 +728,11 @@ public class CapacitySurveyAutopilot : MonoBehaviour
             int p = kv.Key.proto, lod = kv.Key.lod;
             if (kv.Value == 0 || p < 0 || p >= reg.entries.Length || reg.entries[p] == null || lod < 0) continue;
             var e = reg.entries[p];
+            if (kv.Value > maxSaneCapacity)
+            {
+                sb.AppendLine($"  SKIPPED {kv.Key}: peak {kv.Value:N0} is above the sanity limit {maxSaneCapacity:N0} (bogus reading).");
+                continue;
+            }
             int target = Mathf.CeilToInt(kv.Value * (1f + headroomPercent / 100f));
 
             int[] arr = e.lodInstanceCapacityOverride ?? new int[0];

@@ -42,6 +42,10 @@ public static class CellFileBaking
     /// packedRotation, which carries the authored height/width scale). Unset = legacy 16-byte
     /// records. Lets CellBlotchReader load both without a version bump / forced rebake.</summary>
     public const uint GROUP_FLAG_BLOTCH_EXT = 1u;
+    /// <summary>Group header flags bit 1: BlotchData.packedMeta uses the v2 layout (face 3 bits,
+    /// 12-bit prototype/mix index, mix flag; see BlotchTypes.cs). Unset = v1 (8-bit prototype),
+    /// converted on load by CellBlotchReader via BlotchData.ConvertLegacyMeta.</summary>
+    public const uint GROUP_FLAG_META_V2 = 2u;
     public const int BLOTCH_RECORD_SIZE_EXT = 20;
 
     // ===== COLLIDER STATS =====
@@ -481,7 +485,7 @@ public static class CellFileBaking
                 writer.Write(GROUP_MAGIC);
                 writer.Write(GROUP_FORMAT_VERSION);
                 writer.Write((ushort)GROUP_HEADER_SIZE);
-                writer.Write(GROUP_FLAG_BLOTCH_EXT);             // flags
+                writer.Write(GROUP_FLAG_BLOTCH_EXT | GROUP_FLAG_META_V2); // flags
                 writer.Write(face);
                 writer.Write(origTerrainX);
                 writer.Write(origTerrainY);

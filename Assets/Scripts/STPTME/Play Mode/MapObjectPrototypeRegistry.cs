@@ -726,6 +726,10 @@ public class MapObjectPrototypeRegistry : ScriptableObject
             return;
         }
 
+        if (entries.Length > CustomTypes.BlotchData.MaxPrototypes)
+            Debug.LogError($"[MapObjectPrototypeRegistry] {name}: {entries.Length} entries, but blotches and the GPU " +
+                           $"path support {CustomTypes.BlotchData.MaxPrototypes}.");
+
         for (int i = 0; i < entries.Length; i++)
         {
             var p = entries[i];

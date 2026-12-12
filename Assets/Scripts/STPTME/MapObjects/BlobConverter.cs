@@ -21,7 +21,7 @@ namespace STPTME.MapObjects
         public struct PseudoCellObject
         {
             public int chunkPacked;
-            public byte prototypeIndex;
+            public int prototypeIndex;
             public Vector3 worldPosition;
             public float rotation;      // degrees
             public float scale;

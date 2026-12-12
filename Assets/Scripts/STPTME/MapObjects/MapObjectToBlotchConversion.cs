@@ -88,7 +88,7 @@ namespace STPTME.MapObjects
         /// for this forcing — it's the design, not a misconfiguration.
         /// </summary>
         public static BlotchData ConvertToBlotch(
-            int chunkPacked, FaceId face, byte prototypeIndex, byte conflictCategory,
+            int chunkPacked, FaceId face, int prototypeIndex, byte conflictCategory,
             Vector3 worldPos, Quaternion worldRotation, Vector3 sphereCenter,
             float localXMeters, float localZMeters, float chunkSizeMeters, uint seed)
         {

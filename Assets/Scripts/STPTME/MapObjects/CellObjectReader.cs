@@ -37,7 +37,7 @@ public class CellObjectReader
 
     public struct CellObjectInstance
     {
-        public byte       prototypeIndex;
+        public int        prototypeIndex;
         public Vector3    position;
         public Quaternion rotation;
         public Vector3    scale;
@@ -137,7 +137,7 @@ public class CellObjectReader
 
             _filterBuffer[n++] = new CellObjectInstance
             {
-                prototypeIndex = (byte)entry.prototypeIndex,
+                prototypeIndex = entry.prototypeIndex,
                 position = entry.worldPosition,
                 rotation = entry.worldRotation,
                 scale = entry.localScale,
@@ -151,7 +151,7 @@ public class CellObjectReader
 
             _filterBuffer[n++] = new CellObjectInstance
             {
-                prototypeIndex = (byte)entry.prototypeIndex,
+                prototypeIndex = entry.prototypeIndex,
                 position = entry.worldPosition,
                 rotation = entry.worldRotation,
                 scale = entry.localScale,
@@ -246,7 +246,7 @@ public class CellObjectReader
 
                         result.Add((packed, (FaceId)face, new CellObjectInstance
                         {
-                            prototypeIndex = (byte)entry.prototypeIndex,
+                            prototypeIndex = entry.prototypeIndex,
                             position = entry.worldPosition, rotation = entry.worldRotation, scale = entry.localScale,
                             lodLevel = 0
                         }));
@@ -263,7 +263,7 @@ public class CellObjectReader
 
                         result.Add((packed, (FaceId)face, new CellObjectInstance
                         {
-                            prototypeIndex = (byte)entry.prototypeIndex,
+                            prototypeIndex = entry.prototypeIndex,
                             position = entry.worldPosition, rotation = entry.worldRotation, scale = entry.localScale,
                             lodLevel = 0
                         }));

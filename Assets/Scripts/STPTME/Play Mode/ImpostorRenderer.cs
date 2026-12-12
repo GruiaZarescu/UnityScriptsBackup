@@ -98,6 +98,72 @@ public class ImpostorRenderer : MonoBehaviour
     /// <summary>Forgets all session high-water marks.</summary>
     public void ResetBucketPeakDemand() { _bucketPeakDemand = null; }
 
+    // ===== Culling measurement (CullingStatsProbe) =====
+    // While enabled, the expand kernels count per bucket how many instances they emit and how many
+    // of those lie outside the camera frustum on their own (what per-instance culling would add on
+    // top of per-chunk culling). Read back every frame and summed here.
+    private ComputeBuffer cullStatsBuffer;      // 2 uints per bucket
+    private ComputeBuffer protoBoundsBuffer;    // float2 per prototype: (centre height, radius)
+    private ulong[] cullEmittedSum, cullOutsideSum;
+    private int cullStatsSamples;
+    private int cullStatsPending;
+    /// <summary>Turns the per-instance frustum counters on/off (costs a little GPU time while on).</summary>
+    public bool CullStatsEnabled { get; set; }
+    public int CullStatsSamples => cullStatsSamples;
+
+    public void ResetCullStats()
+    {
+        cullEmittedSum = new ulong[Mathf.Max(bucketCount, 1)];
+        cullOutsideSum = new ulong[Mathf.Max(bucketCount, 1)];
+        cullStatsSamples = 0;
+    }
+
+    /// <summary>Summed counters since the last reset, per bucket.</summary>
+    public void GetCullStats(out ulong[] emitted, out ulong[] outside, out int samples)
+    {
+        if (cullEmittedSum == null) ResetCullStats();
+        emitted = cullEmittedSum; outside = cullOutsideSum; samples = cullStatsSamples;
+    }
+
+    public int BucketCount => bucketCount;
+
+    /// <summary>What a bucket draws, for reports. vertsPerInstance = the whole mesh (all submeshes).
+    /// Counters are only written to the first bucket of each (prototype, LOD).</summary>
+    public bool TryGetBucketInfo(int b, out int protoIdx, out int lod, out int vertsPerInstance,
+        out bool distanceMode, out bool castsShadows, out string label)
+    {
+        protoIdx = lod = vertsPerInstance = 0; distanceMode = castsShadows = false; label = null;
+        if (buckets == null || b < 0 || b >= bucketCount) return false;
+        var bk = buckets[b];
+        protoIdx = bk.protoIdx; lod = bk.lod;
+        vertsPerInstance = bk.mesh != null ? bk.mesh.vertexCount : 0;
+        castsShadows = bk.shadowMode != ShadowCastingMode.Off;
+        var e = prototypeRegistry != null ? prototypeRegistry.GetEntry(bk.protoIdx) : null;
+        distanceMode = e != null && e.useDistanceLOD;
+        label = $"{(e != null ? e.name : "?")} LOD{bk.lod}";
+        return true;
+    }
+
+    private void RequestCullStatsReadback()
+    {
+        if (cullStatsBuffer == null || cullStatsPending > 3) return;   // don't pile up if readbacks lag
+        cullStatsPending++;
+        AsyncGPUReadback.Request(cullStatsBuffer, req =>
+        {
+            cullStatsPending--;
+            if (req.hasError || !CullStatsEnabled) return;
+            if (cullEmittedSum == null || cullEmittedSum.Length != bucketCount) ResetCullStats();
+            var d = req.GetData<uint>();
+            int n = Mathf.Min(bucketCount, d.Length / 2);
+            for (int b = 0; b < n; b++)
+            {
+                cullEmittedSum[b] += d[b * 2];
+                cullOutsideSum[b] += d[b * 2 + 1];
+            }
+            cullStatsSamples++;
+        });
+    }
+
     /// <summary>Peak demand per (registry entry index, lodInstanceCapacityOverride slot), max over that
     /// slot's submesh buckets. Returns false if nothing has been read back yet.</summary>
     public bool TryGetSlotPeaks(Dictionary<(int proto, int lod), uint> peaks)
@@ -185,6 +251,8 @@ public class ImpostorRenderer : MonoBehaviour
     private int totalInstanceCapacity;
     private const int BLOTCH_STRIDE = 20; // BlotchData is 20 bytes (added packedRotation for explicit-yaw objects)
     private const int INSTANCE_STRIDE = 32; // InstanceData is 32 bytes on GPU
+    [Tooltip("Upper bound for any one bucket's instance capacity (32 B each). Anything above is clamped with an error.")]
+    [SerializeField] private int maxInstancesPerBucket = 1_000_000;
     private const int LOD0_HM_RES = 128;//CHUNKS HAVE VARIABLE RESOLUTION, so we'll need to make this variable at some point pehaps. A chunk can either be 64 or 128 
 
     // ===== COMPUTE SHADER KERNEL IDS =====
@@ -494,6 +562,13 @@ public class ImpostorRenderer : MonoBehaviour
          float chunkSize = halfChunkLinearSize * 2.0f; 
          ConflictGridDefines.CalculateMaxVisibleChunks(impostorCullDistance, chunkSize);
 
+        // Registry limit: bucket map, atomic counters and the 12-bit InstanceData proto field are
+        // sized for BlotchData.MaxPrototypes. Entries past it would alias other prototypes' buckets.
+        if (prototypeRegistry != null && prototypeRegistry.entries != null &&
+            prototypeRegistry.entries.Length > BlotchData.MaxPrototypes)
+            Debug.LogError($"[ImpostorRenderer] Prototype registry has {prototypeRegistry.entries.Length} entries; " +
+                           $"the GPU path supports {BlotchData.MaxPrototypes}. Entries past that will not render correctly.");
+
         // ---- 1. Global blotch buffer & Offset Buffer ----
         int totalStorageSlots = chunkData.Length; // chunkData is sized to totalStorageSlots
 
@@ -648,6 +723,23 @@ public class ImpostorRenderer : MonoBehaviour
 
         // ---- 6. Args buffer ----
         bucketCount = BuildBuckets();
+
+        // Culling measurement buffers (always bound; only written while CullStatsEnabled).
+        cullStatsBuffer = new ComputeBuffer(Mathf.Max(bucketCount, 1) * 2, sizeof(uint));
+        cullStatsBuffer.SetData(new uint[Mathf.Max(bucketCount, 1) * 2]);
+        var protoBounds = new Vector2[Mathf.Max(prototypeRegistry.entries.Length, 1)];
+        for (int i = 0; i < prototypeRegistry.entries.Length; i++)
+        {
+            var e = prototypeRegistry.entries[i];
+            Mesh m0 = e != null && e.lodMeshes != null && e.lodMeshes.Length > 0 ? e.lodMeshes[0] : null;
+            if (m0 == null) { protoBounds[i] = new Vector2(0f, 1f); continue; }
+            Bounds bb = m0.bounds;
+            // Sphere around the mesh bounds, centred on the vertical axis (instances only rotate about it).
+            float horiz = new Vector2(Mathf.Abs(bb.center.x) + bb.extents.x, Mathf.Abs(bb.center.z) + bb.extents.z).magnitude;
+            protoBounds[i] = new Vector2(bb.center.y, Mathf.Sqrt(horiz * horiz + bb.extents.y * bb.extents.y));
+        }
+        protoBoundsBuffer = new ComputeBuffer(protoBounds.Length, sizeof(float) * 2);
+        protoBoundsBuffer.SetData(protoBounds);
         // Sized from the prefix sum of per-bucket capacities, not bucketCount * flatCap — that
         // is the entire memory saving of per-LOD capacities.
         int instanceBufSize = Mathf.Max(totalInstanceCapacity, 1);
@@ -681,7 +773,7 @@ public class ImpostorRenderer : MonoBehaviour
         ResetArgsBuffer();
 
         // ---- 6b. Bucket map buffer: protoIdx * MAX_LODS_PER_BUCKET + lod -> bucketIdx ----
-        uint[] bucketMap = new uint[256 * MAX_LODS_PER_BUCKET];
+        uint[] bucketMap = new uint[ConflictGridDefines.MaxBuckets * MAX_LODS_PER_BUCKET];
         for (int i = 0; i < bucketMap.Length; i++) bucketMap[i] = 0xFFFFFFFF;
         for (int b = 0; b < bucketCount; b++)
         {
@@ -910,6 +1002,8 @@ public class ImpostorRenderer : MonoBehaviour
         // The argsBuffer was initialized once in Initialize(). CSFillArgs updates the instance count.
         // Calling SetData here overwrites the GPU's data and causes a stall.
 
+        impostorSolverCompute.SetInt("_CullStatsEnabled", CullStatsEnabled ? 1 : 0);
+
         // Clear (also zeroes the batch counter)
         int clearGroups = (bucketCount + 1 + 63) / 64;
         impostorSolverCompute.Dispatch(kernelClear, clearGroups, 1, 1);
@@ -949,6 +1043,7 @@ public class ImpostorRenderer : MonoBehaviour
         }
 
         // (A debug readback of instance slot 0 every 60 frames used to live here; its result was unused.)
+        if (CullStatsEnabled) RequestCullStatsReadback();
 
         // Fill draw args
         if (bucketCount > 0)
@@ -1532,6 +1627,15 @@ public class ImpostorRenderer : MonoBehaviour
             var protoEntry = entries[buckets[b].protoIdx];
             bool usedOverride;
             int cap = Mathf.Max(1, ResolveInstanceCapacity(protoEntry, lod, out usedOverride));
+            if (cap > maxInstancesPerBucket)
+            {
+                // A corrupt or absurd capacity (e.g. a bogus survey peak) must not take the whole
+                // renderer down: 95M slots once exceeded the GPU buffer limit, the instance buffer
+                // failed to allocate and no chunks spawned at all.
+                Debug.LogError($"[ImpostorRenderer] Capacity {cap:N0} for '{protoEntry?.name}' LOD{lod} is above the " +
+                    $"sanity limit ({maxInstancesPerBucket:N0}); clamped. Fix lodInstanceCapacityOverride in the registry.");
+                cap = maxInstancesPerBucket;
+            }
 
             int gid = buckets[b].instanceGroupId;
             if (!groupAlloc.TryGetValue(gid, out var alloc))
@@ -1782,6 +1886,12 @@ public class ImpostorRenderer : MonoBehaviour
         impostorSolverCompute.SetBuffer(kernelClear, ShaderIDs.AtomicCounters, atomicCounters);
         impostorSolverCompute.SetBuffer(kernelClear, ShaderIDs.VisibilityCount, visibilityCountBuffer);
         impostorSolverCompute.SetBuffer(kernelClear, "_BatchCounter", batchCounterBuffer);
+        impostorSolverCompute.SetBuffer(kernelClear, "_CullStats", cullStatsBuffer);
+        foreach (int k in new[] { kernelExpand, kernelGenerateDistance })
+        {
+            impostorSolverCompute.SetBuffer(k, "_CullStats", cullStatsBuffer);
+            impostorSolverCompute.SetBuffer(k, "_ProtoBounds", protoBoundsBuffer);
+        }
 
         // ---- Count kernel (Phase A) ----
         impostorSolverCompute.SetBuffer(kernelCountDistance, ShaderIDs.ChunkVisibilityBuffer, chunkVisibilityBuffer);
@@ -1900,12 +2010,29 @@ public class ImpostorRenderer : MonoBehaviour
         _prefabBubble = new Vector4(centreDir.x, centreDir.y, centreDir.z, radiusMeters > 0f ? r * r : -1f);
     }
 
-    public float DensityMultiplierForLOD(int chunkLOD)
+    public float DensityMultiplierForLOD(int chunkLOD) =>
+        PerLODValue(densityMultiplierPerLOD, BlotchExpansionDefines.DefaultDensityMultiplierPerLOD, chunkLOD);
+
+    /// <summary>One rule for CPU and GPU: the inspector array's entry if it has one, otherwise the
+    /// default table's entry for that LOD.</summary>
+    private static float PerLODValue(float[] custom, float[] defaults, int lod)
     {
-        var density = densityMultiplierPerLOD != null && densityMultiplierPerLOD.Length > 0
-            ? densityMultiplierPerLOD
-            : BlotchExpansionDefines.DefaultDensityMultiplierPerLOD;
-        return density.Length > 0 ? density[Mathf.Clamp(chunkLOD, 0, Mathf.Min(7, density.Length - 1))] : 1f;
+        lod = Mathf.Clamp(lod, 0, 7);
+        if (custom != null && lod < custom.Length) return custom[lod];
+        if (defaults != null && defaults.Length > 0) return defaults[Mathf.Min(lod, defaults.Length - 1)];
+        return 1f;
+    }
+
+    /// <summary>HLSL 'float x[8]' in a constant buffer puts each element in its own 16-byte register,
+    /// and ComputeShader.SetFloats copies raw bytes. So 8 values need 32 floats, value i at [i*4].
+    /// Passing the 8 (or, from the inspector, 2) values packed left elements 1-7 reading
+    /// uninitialised constant-buffer memory: arbitrary density multipliers per chunk LOD, which is
+    /// how a blotch of 23 spruces could expand to thousands.</summary>
+    private static float[] PackPerLODForCBuffer(float[] custom, float[] defaults)
+    {
+        var packed = new float[8 * 4];
+        for (int i = 0; i < 8; i++) packed[i * 4] = PerLODValue(custom, defaults, i);
+        return packed;
     }
 
     private void UploadLODConfig()
@@ -1914,14 +2041,16 @@ public class ImpostorRenderer : MonoBehaviour
         var density = densityMultiplierPerLOD != null && densityMultiplierPerLOD.Length > 0
             ? densityMultiplierPerLOD
             : BlotchExpansionDefines.DefaultDensityMultiplierPerLOD;
-        // Density multipliers — use SetFloats for proper array addressing.
-        impostorSolverCompute.SetFloats(ShaderIDs.DensityMultiplierPerLOD, density);
+        // float[8] in a cbuffer = 16-byte stride: pack (see PackPerLODForCBuffer).
+        impostorSolverCompute.SetFloats(ShaderIDs.DensityMultiplierPerLOD,
+            PackPerLODForCBuffer(densityMultiplierPerLOD, BlotchExpansionDefines.DefaultDensityMultiplierPerLOD));
 
         // Width multipliers.
         var width = widthMultiplierPerLOD != null && widthMultiplierPerLOD.Length > 0
             ? widthMultiplierPerLOD
             : BlotchExpansionDefines.DefaultWidthMultiplierPerLOD;
-        impostorSolverCompute.SetFloats(ShaderIDs.WidthMultiplierPerLOD, width);
+        impostorSolverCompute.SetFloats(ShaderIDs.WidthMultiplierPerLOD,
+            PackPerLODForCBuffer(widthMultiplierPerLOD, BlotchExpansionDefines.DefaultWidthMultiplierPerLOD));
 
         // Wind constants.
         impostorSolverCompute.SetFloat(ShaderIDs.WindSpeed, windSpeed);
@@ -1942,6 +2071,8 @@ public class ImpostorRenderer : MonoBehaviour
         visibleChunkListBuffer?.Release();    visibleChunkListBuffer = null;
         visibilityCountBuffer?.Release();     visibilityCountBuffer = null;
         atomicCounters?.Release();            atomicCounters = null;
+        cullStatsBuffer?.Release();           cullStatsBuffer = null;
+        protoBoundsBuffer?.Release();         protoBoundsBuffer = null;
         bucketLimitsBuffer?.Release();        bucketLimitsBuffer = null;
         bucketMapBuffer?.Release();           bucketMapBuffer = null;
         blotchOffsetBuffer?.Release();        blotchOffsetBuffer = null;
@@ -2021,7 +2152,7 @@ public class ImpostorRenderer : MonoBehaviour
         if (bucketMapBuffer == null) yield break;
         yield return new WaitForEndOfFrame();
 
-        int totalBytes = 256 * MAX_LODS_PER_BUCKET * sizeof(uint);
+        int totalBytes = ConflictGridDefines.MaxBuckets * MAX_LODS_PER_BUCKET * sizeof(uint);
         var request = AsyncGPUReadback.Request(bucketMapBuffer, totalBytes, 0, (req) =>
         {
             if (req.hasError) return;
@@ -2152,19 +2283,19 @@ public class ImpostorRenderer : MonoBehaviour
         if (globalBlotchBuffer != null)
         {
             // BlotchData is 16 bytes (4 uints)
-            var blotchRequest = AsyncGPUReadback.Request(globalBlotchBuffer, 16 * 5, 0, (req) =>
+            var blotchRequest = AsyncGPUReadback.Request(globalBlotchBuffer, 20 * 5, 0, (req) =>
             {
                 if (req.hasError) return;
                 var data = req.GetData<uint>();
                 for (int i = 0; i < 5; i++)
                 {
-                    int offset = i * 4;
+                    int offset = i * 5; // BlotchData is 20 bytes (5 uints)
                     int chunkPacked = (int)data[offset + 0];
                     uint packedMeta = data[offset + 1];
                     
                     // Extract face and prototype just to see what it is
-                    uint face = packedMeta & 0xFFu;
-                    uint proto = (packedMeta >> 8) & 0xFFu;
+                    uint face = packedMeta & (uint)BlotchData.FaceMask;
+                    uint proto = (packedMeta >> BlotchData.IndexShift) & BlotchData.IndexMask;
 
                     Debug.Log($"[GPU Debug] Blotch {i}: chunkPacked={chunkPacked} | Face={face} | Proto={proto}");
                 }
@@ -2391,7 +2522,7 @@ public class ImpostorRenderer : MonoBehaviour
             uint packedMeta = d[4];
             float wScale = System.BitConverter.Int32BitsToSingle((int)d[6]);
 
-            uint protoFromMeta = packedMeta & 0xFFu;
+            uint protoFromMeta = packedMeta & 0xFFFu;
             bool allZero = (d[0] | d[1] | d[2] | d[3] | d[4] | d[6]) == 0u;
 
             if (allZero)

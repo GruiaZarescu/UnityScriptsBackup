@@ -239,7 +239,7 @@ public static class BlotchBaker
                 var blotch = new BlotchData(
                 chunkPacked: cellPacked,
                 face: face,
-                prototypeIndex: (byte)protoIdx,
+                prototypeIndex: protoIdx,
                 conflictCategory: conflictCategory,
                 seed: seed,
                 densityPerSqM: blotchDensity,

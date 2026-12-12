@@ -18,7 +18,7 @@ namespace CustomTypes
     //
     // Layout (20 bytes, GPU-aligned):
     //   chunkPacked     4B  — (mapX<<24)|(mapY<<16)|(chunkX<<8)|chunkY  [matches STPTMEUtils]
-    //   packedMeta      4B  — face|prototypeIndex|conflictCategory|flags
+    //   packedMeta      4B  — face|densityShift|conflict|mix flag|prototype-or-mix index|mapObject (layout v2, see below)
     //   seedAndDensity  4B  — seed|densityQuantized|radiusQuantized
     //   packedPos       4B  — localX|localZ (quantized position within chunk)
     //   packedRotation  4B  — bit0: hasExplicitRotation; bits8-15: quantized yaw (0-255→0..360°);
@@ -48,25 +48,72 @@ namespace CustomTypes
         // blotches during the per-chunk expansion pass.
         public int chunkPacked;
 
-        // Bit layout:
-        //   bits  0-7:  face            (FaceId: 0=Up, 1=Down, 2=Left, 3=Right, 4=Forward, 5=Back)
-        //   bits  8-15: prototypeIndex  (index into TreePrototypeRegistry.prototypes)
-        //   bits 16-23: conflictCategory (see ConflictCategory constants below)
-        //   bits 24-26: densityShift    fine density scale: density = densityQuantized * 0.5 / 2^shift.
-        //                               0 in every file written before it existed, so old data decodes unchanged.
+        // Bit layout (v2, Dec 2026 — cell files carry CellFileBaking.GROUP_FLAG_META_V2; files without it
+        // are converted on load by ConvertLegacyMeta, so old bakes keep working without a rebake):
+        //   bits  0-2:  face            (FaceId: 0=Up, 1=Down, 2=Left, 3=Right, 4=Forward, 5=Back)
+        //   bits  3-5:  densityShift    fine density scale: density = densityQuantized * 0.5 / 2^shift.
+        //   bits  6-9:  conflictCategory (see ConflictCategory constants below, values 0-7)
+        //   bit  10:    mix             1 = the index field is a ForestMix palette index, not a prototype
+        //   bits 11-22: index           prototype index (registry, < MaxPrototypes = 512) or mix index (< 4096)
+        //   bits 23-30: reserved
         //   bit  31:    mapObject       converted from a MapObjectDatabase object (runtime only, never baked):
         //                               spawned per chunk at LOD0 by ChunkObjectLoader, so the GPU skips it
         //                               on LOD0 chunks and the PrefabBubble ignores it.
-        //   bits 27-30: reserved        (instanceAlways comes from _ProtoFlags, per-prototype cullLOD was removed)
+        // Mirrored by ImpostorSolver.compute (BLOTCH_* defines). Change both together.
+        //
+        // Legacy v1 (files without GROUP_FLAG_META_V2): face 0-7, proto 8-15, conflict 16-23,
+        // densityShift 24-26, mapObject 31.
         public uint packedMeta;
 
         public const uint MapObjectFlag = 1u << 31;
         public bool IsMapObject => (packedMeta & MapObjectFlag) != 0;
 
+        public const int  FaceMask          = 0x7;
+        public const int  DensityShiftShift = 3;
+        public const int  ConflictShift     = 6;
+        public const uint ConflictMask      = 0xF;
+        public const uint MixFlag           = 1u << 10;
+        public const int  IndexShift        = 11;
+        public const uint IndexMask         = 0xFFF;
+        /// <summary>Registry size limit: the GPU bucket map and atomic counters are sized for this many.</summary>
+        public const int  MaxPrototypes     = 512;
+        /// <summary>Palette size limit for forest mixes (12-bit index).</summary>
+        public const int  MaxMixes          = 4096;
+
+        /// <summary>Builds a v2 packedMeta. index = prototype index, or mix index when isMix.</summary>
+        public static uint PackMeta(FaceId face, int index, bool isMix, byte conflictCategory, uint densityShift)
+        {
+            if (index < 0 || index > (int)IndexMask)
+                Debug.LogError($"[BlotchData] index {index} does not fit the 12-bit packedMeta field.");
+            return ((uint)face & FaceMask)
+                 | ((densityShift & 7u) << DensityShiftShift)
+                 | (((uint)conflictCategory & ConflictMask) << ConflictShift)
+                 | (isMix ? MixFlag : 0u)
+                 | (((uint)index & IndexMask) << IndexShift);
+        }
+
+        /// <summary>v1 packedMeta (old cell files) -> v2. Keeps the map-object flag.</summary>
+        public static uint ConvertLegacyMeta(uint v1)
+        {
+            uint m = PackMeta((FaceId)(v1 & 0xFFu), (int)((v1 >> 8) & 0xFFu), false,
+                              (byte)((v1 >> 16) & 0xFFu), (v1 >> 24) & 7u);
+            return m | (v1 & MapObjectFlag);
+        }
+
+        /// <summary>Raw constructor: fields as stored on disk (packedMeta already v2). No re-quantization.</summary>
+        public static BlotchData FromRaw(int chunkPacked, uint packedMeta, uint seedAndDensity, uint packedPos, uint packedRotation)
+        {
+            return new BlotchData
+            {
+                chunkPacked = chunkPacked, packedMeta = packedMeta, seedAndDensity = seedAndDensity,
+                packedPos = packedPos, packedRotation = packedRotation
+            };
+        }
+
         // Bit layout:
         //   bits  0-15: seed            (deterministic seed for instance placement hash)
         //   bits 16-23: densityQuantized(0-255 → 0..127.5 instances/m² via *0.5, divided by 2^densityShift
-        //                                (packedMeta bits 24-26) — steps down to 0.0039/m² for forest clusters)
+        //                                (packedMeta bits 3-5) — steps down to 0.0039/m² for forest clusters)
         //   bits 24-31: radiusQuantized (0-255 → 0..63.75 meters via *0.25)
         public uint seedAndDensity;
 
@@ -86,7 +133,7 @@ namespace CustomTypes
         public BlotchData(
             int chunkPacked,
             FaceId face,
-            byte prototypeIndex,
+            int prototypeIndex,
             byte conflictCategory,
             uint seed,
             float densityPerSqM,
@@ -99,14 +146,12 @@ namespace CustomTypes
         {
             this.chunkPacked = chunkPacked;
 
-            uint f = (uint)face & 0xFF;
-            uint p = prototypeIndex;
-            uint c = conflictCategory;
-            this.packedMeta = f | (p << 8) | (c << 16);
+            if (prototypeIndex >= MaxPrototypes)
+                Debug.LogError($"[BlotchData] prototypeIndex {prototypeIndex} >= MaxPrototypes ({MaxPrototypes}).");
 
             uint s = seed & 0xFFFF;
             EncodeDensity(densityPerSqM, out uint d, out uint dShift);
-            this.packedMeta |= dShift << 24;
+            this.packedMeta = PackMeta(face, prototypeIndex, false, conflictCategory, dShift);
             uint r = QuantizeRadius(radiusMeters);
             this.seedAndDensity = s | (d << 16) | (r << 24);
 
@@ -129,9 +174,17 @@ namespace CustomTypes
             }
         }
 
-        public FaceId Face => (FaceId)(packedMeta & 0xFF);
-        public byte PrototypeIndex => (byte)((packedMeta >> 8) & 0xFF);
-        public byte ConflictCategory => (byte)((packedMeta >> 16) & 0xFF);
+        public FaceId Face => (FaceId)(packedMeta & FaceMask);
+        /// <summary>True when the index field names a ForestMix palette entry instead of a prototype.</summary>
+        public bool IsMix => (packedMeta & MixFlag) != 0;
+        /// <summary>Raw 12-bit index field: prototype index, or mix index when IsMix.</summary>
+        public int IndexField => (int)((packedMeta >> IndexShift) & IndexMask);
+        /// <summary>Prototype index, or -1 for a mix blotch (its species is picked per instance;
+        /// GetEntry(-1) returns null, so code that isn't mix-aware yet skips it instead of misreading it).</summary>
+        public int PrototypeIndex => IsMix ? -1 : IndexField;
+        public int MixIndex => IsMix ? IndexField : -1;
+        public byte ConflictCategory => (byte)((packedMeta >> ConflictShift) & ConflictMask);
+        public uint DensityShift => (packedMeta >> DensityShiftShift) & 7u;
 
         public uint Seed => seedAndDensity & 0xFFFF;
         public float DensityPerSqM => DecodeDensity(seedAndDensity, packedMeta);
@@ -171,7 +224,7 @@ namespace CustomTypes
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static float DecodeDensity(uint seedAndDensity, uint packedMeta) =>
-            ((seedAndDensity >> 16) & 0xFF) * 0.5f / (1 << (int)((packedMeta >> 24) & 7u));
+            ((seedAndDensity >> 16) & 0xFF) * 0.5f / (1 << (int)((packedMeta >> DensityShiftShift) & 7u));
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static uint QuantizeDensity(float densityPerSqM)
@@ -236,7 +289,7 @@ namespace CustomTypes
     //
     // Layout (20 bytes):
     //   worldPosition  12B  — float3 world position on sphere surface
-    //   packedMeta      4B  — prototypeIndex|chunkLOD|rotationQ|scaleQ
+    //   packedMeta      4B  — prototypeIndex(12)|meshLOD(4)|rotationQ|scaleQ
     //   seed            4B  — per-instance seed for wind/variation
     // =========================================================================
 
@@ -248,9 +301,9 @@ namespace CustomTypes
         public float worldZ;
         public float heightScale; // Height scale factor (1.0 = base height)
 
-        // Bit layout:
-        //   bits  0-7:  prototypeIndex
-        //   bits  8-15: chunkLOD (for width compensation in vertex shader)
+        // Bit layout (Dec 2026: proto widened for the 512-prototype registry):
+        //   bits  0-11: prototypeIndex
+        //   bits 12-15: mesh LOD (selected LOD, < MAX_BUCKET_LODS = 16; width compensation in the vertex shader)
         //   bits 16-23: rotationQuantized (0-255 → 0..360°)
         //   bits 24-31: scaleQuantized    (0-255 → 0.5..2.0 scale)
         public uint packedMeta;
@@ -262,7 +315,7 @@ namespace CustomTypes
 
         // ===== Helpers =====
 
-        public InstanceData(Vector3 worldPos, byte prototypeIndex, byte chunkLOD, float rotationDeg, float scale, uint seed, float heightScale = 1f, float widthScale = 1f)
+        public InstanceData(Vector3 worldPos, int prototypeIndex, byte chunkLOD, float rotationDeg, float scale, uint seed, float heightScale = 1f, float widthScale = 1f)
         {
             worldX = worldPos.x;
             worldY = worldPos.y;
@@ -271,7 +324,7 @@ namespace CustomTypes
 
             uint r = (uint)Mathf.Clamp(Mathf.RoundToInt(rotationDeg / 360f * 255f), 0, 255);
             uint s = (uint)Mathf.Clamp(Mathf.RoundToInt(Mathf.InverseLerp(0.5f, 2.0f, scale) * 255f), 0, 255);
-            packedMeta = prototypeIndex | ((uint)chunkLOD << 8) | (r << 16) | (s << 24);
+            packedMeta = ((uint)prototypeIndex & 0xFFFu) | (((uint)chunkLOD & 0xFu) << 12) | (r << 16) | (s << 24);
 
             this.seed = seed;
             this.widthScale = widthScale;
@@ -279,8 +332,8 @@ namespace CustomTypes
         }
 
         public Vector3 WorldPosition => new Vector3(worldX, worldY, worldZ);
-        public byte PrototypeIndex => (byte)(packedMeta & 0xFF);
-        public byte ChunkLOD => (byte)((packedMeta >> 8) & 0xFF);
+        public int PrototypeIndex => (int)(packedMeta & 0xFFFu);
+        public byte ChunkLOD => (byte)((packedMeta >> 12) & 0xFu);
         public float RotationDeg => ((packedMeta >> 16) & 0xFF) / 255f * 360f;
         public float Scale => Mathf.Lerp(0.5f, 2.0f, ((packedMeta >> 24) & 0xFF) / 255f);
     }
@@ -462,7 +515,7 @@ namespace CustomTypes
         /// <summary>
         /// Maximum number of prototypes (buckets = prototypes × MaxLODsPerBucket).
         /// </summary>
-        public const int MaxBuckets = 256;
+        public const int MaxBuckets = BlotchData.MaxPrototypes;
 
         // ----- Cell addressing helpers -----
         // These mirror the HLSL bit math in GrassSolver.compute.

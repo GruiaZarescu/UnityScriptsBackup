@@ -27,6 +27,10 @@ public static class CellBlotchReader
     private const ulong GROUP_MAGIC = 0x3250524754505453; // "STPGRP02"
     private const ushort GROUP_FORMAT_VERSION = 1;
     private const uint GROUP_FLAG_BLOTCH_EXT = 1u; // mirrors CellFileBaking.GROUP_FLAG_BLOTCH_EXT (editor-only class)
+    private const uint GROUP_FLAG_META_V2 = 2u;    // mirrors CellFileBaking.GROUP_FLAG_META_V2: packedMeta already v2
+
+    /// <summary>Files read by the last LoadAllBlotches call whose packedMeta was converted from v1.</summary>
+    public static int LegacyMetaFilesConverted { get; private set; }
     private const int GROUP_HEADER_SIZE = 64;
     private const int SUBCELL_ENTRY_SIZE = 32;
     private const int TREE_INSTANCE_SIZE = 8;
@@ -56,6 +60,7 @@ public static class CellBlotchReader
         }
 
         var allBlotches = new List<BlotchData>(1024 * 1024); // start with ~1M capacity
+        LegacyMetaFilesConverted = 0;
 
         foreach (string filePath in files)
         {
@@ -69,6 +74,9 @@ public static class CellBlotchReader
             }
         }
 
+        if (LegacyMetaFilesConverted > 0)
+            Debug.Log($"[CellBlotchReader] {LegacyMetaFilesConverted}/{files.Length} cell files use the old (v1) blotch " +
+                      "meta layout and were converted on load. A rebake writes v2 and removes the conversion.");
         return allBlotches.ToArray();
     }
 
@@ -87,6 +95,8 @@ public static class CellBlotchReader
             ushort headerSize = reader.ReadUInt16(); // should be GROUP_HEADER_SIZE
             uint flags = reader.ReadUInt32();         // bit0 = GROUP_FLAG_BLOTCH_EXT (20-byte blotch records)
             bool extBlotch = (flags & GROUP_FLAG_BLOTCH_EXT) != 0;
+            bool metaV2 = (flags & GROUP_FLAG_META_V2) != 0;
+            bool countedLegacy = false;
             byte face = reader.ReadByte();            // FaceId
             byte origTerrainX = reader.ReadByte();
             byte origTerrainY = reader.ReadByte();
@@ -168,25 +178,13 @@ public static class CellBlotchReader
                     uint packedPos = reader.ReadUInt32();
                     uint packedRotation = extBlotch ? reader.ReadUInt32() : 0u;
 
-                    // Reconstruct BlotchData from the raw fields we just read.
-                    // Use the 16-byte struct layout directly — BlotchData has [StructLayout(Pack=1)].
-                    // We read the 4 uints and build the struct.
-                    BlotchData bd = new BlotchData(
-                        chunkPacked: chunkPacked,
-                        face: (FaceId)(packedMeta & 0xFF),
-                        prototypeIndex: (byte)((packedMeta >> 8) & 0xFF),
-                        conflictCategory: (byte)((packedMeta >> 16) & 0xFF),
-                        seed: seedAndDensity & 0xFFFF,
-                        // Must decode WITH the fine-density shift (packedMeta bits 24-26): dropping it multiplied
-                        // forest densities by up to 128x at runtime (12k prefabs in one chunk).
-                        densityPerSqM: BlotchData.DecodeDensity(seedAndDensity, packedMeta),
-                        radiusMeters: ((seedAndDensity >> 24) & 0xFF) * 0.25f,
-                        localXMeters: (packedPos & 0xFFFF) / 65535f * 75f,
-                        localZMeters: ((packedPos >> 16) & 0xFFFF) / 65535f * 75f,
-                        chunkSizeMeters: 75f
-                    );
-                    // Raw copy: keeps the authored scale bits (and any future bits) bit-exact.
-                    bd.packedRotation = packedRotation;
+                    // Raw copy of every field (no re-quantization). Old files: packedMeta v1 -> v2.
+                    if (!metaV2)
+                    {
+                        packedMeta = BlotchData.ConvertLegacyMeta(packedMeta);
+                        if (!countedLegacy) { countedLegacy = true; LegacyMetaFilesConverted++; }
+                    }
+                    BlotchData bd = BlotchData.FromRaw(chunkPacked, packedMeta, seedAndDensity, packedPos, packedRotation);
                     
                     // Debug: log first few blobs from each subcell to verify packing
                     if (bi < 3)

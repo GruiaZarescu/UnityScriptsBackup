@@ -8,7 +8,7 @@ namespace STPTME.MapObjects
     /// <summary>Uniform per-instance shape both sources hand to ChunkObjectLoader.</summary>
     public struct SourcedObjectInstance
     {
-        public byte prototypeIndex;
+        public int prototypeIndex;
         public Vector3 position;
         public Quaternion rotation;
         public Vector3 scale;
@@ -119,7 +119,7 @@ namespace STPTME.MapObjects
                 }
                 list.Add(new SourcedObjectInstance
                 {
-                    prototypeIndex = (byte)entry.prototypeIndex,
+                    prototypeIndex = entry.prototypeIndex,
                     position = entry.worldPosition,
                     rotation = entry.worldRotation,
                     scale = entry.localScale,
