@@ -391,6 +391,7 @@ public class ZonePlannerWindow : EditorWindow
                     if (ToFlat(d, out Vector3 p)) Handles.DotHandleCap(0, p, Quaternion.identity, HandleUtility.GetHandleSize(p) * 0.08f, EventType.Repaint);
                 if (MouseToDir(e, out Vector3 md, out _))
                 {
+                    if (e.control) DrawSnapCandidates(_extendZone, null);
                     if (e.control && FindSnap(e.mousePosition, _extendZone, null, out Vector3 sp))
                     {
                         md = sp;
@@ -410,11 +411,17 @@ public class ZonePlannerWindow : EditorWindow
                     if (IsStitched(selected, i) && ToFlat(sel.points[i], out Vector3 p))
                         Handles.CircleHandleCap(0, p, Quaternion.LookRotation(p - Camera.current.transform.position),
                                                 HandleUtility.GetHandleSize(p) * 0.09f, EventType.Repaint);
+                if (_dragCorner >= 0 && e.control) DrawSnapCandidates(selected, _dragGroup);
                 if (_dragCorner >= 0 && _hasSnap) DrawSnapMarker(_snapPoint);
             }
         }
 
         if (!EditZones) return;                                 // view-only: every click goes to the editor
+
+        // Pressing/releasing Ctrl shows/hides the snap candidates without having to move the mouse.
+        if ((e.type == EventType.KeyDown || e.type == EventType.KeyUp) &&
+            (e.keyCode == KeyCode.LeftControl || e.keyCode == KeyCode.RightControl) && (_drawing || _dragCorner >= 0))
+            view.Repaint();
 
         int id = GUIUtility.GetControlID(FocusType.Passive);
 
@@ -564,6 +571,26 @@ public class ZonePlannerWindow : EditorWindow
             foreach (var q in database.zones[zi].points) if (Same(q, c)) return true;
         }
         return false;
+    }
+
+    /// <summary>Dots on every corner you could snap onto (other visible zones, on screen).</summary>
+    private void DrawSnapCandidates(int excludeZone, List<(int zone, int point)> moving)
+    {
+        Handles.color = new Color(1f, 0.55f, 0.15f, 0.9f);
+        for (int zi = 0; zi < database.zones.Count; zi++)
+        {
+            if (zi == excludeZone || database.zones[zi].hidden) continue;
+            bool isMoving = false;
+            if (moving != null) foreach (var m in moving) if (m.zone == zi) { isMoving = true; break; }
+            if (isMoving) continue;
+            foreach (var c in database.zones[zi].points)
+            {
+                if (!ToFlat(c, out Vector3 p)) continue;
+                Vector3 vp = Camera.current.WorldToViewportPoint(p);
+                if (vp.z <= 0f || vp.x < 0f || vp.x > 1f || vp.y < 0f || vp.y > 1f) continue;
+                Handles.DotHandleCap(0, p, Quaternion.identity, HandleUtility.GetHandleSize(p) * 0.07f, EventType.Repaint);
+            }
+        }
     }
 
     private static void DrawSnapMarker(Vector3 dir)
