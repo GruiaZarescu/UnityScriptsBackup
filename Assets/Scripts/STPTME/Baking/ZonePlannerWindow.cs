@@ -15,7 +15,7 @@ using UnityEngine;
 ///                  Ctrl+click a corner = delete it · click on a line or inside an area = select it
 ///                  Stitching: corners of different zones at exactly the same spot are stitched and move
 ///                  together. Ctrl while dragging a corner (or while clicking a new point when drawing)
-///                  snaps it onto another zone's corner, or onto its edge (a corner is inserted there).
+///                  snaps it onto another zone's corner (corners only, never onto an edge).
 ///                  Shift+drag a stitched corner = pull only this zone's corner away (unstitch).
 ///                  Lines: Extend end / Extend start continue drawing from that end · Reverse flips direction
 ///   "Edit zones" off = zones stay visible but every click goes to the editor (select terrains, paint...).
@@ -43,7 +43,6 @@ public class ZonePlannerWindow : EditorWindow
     private int _dragCorner = -1;
     private readonly List<(int zone, int point)> _dragGroup = new List<(int, int)>();   // stitched corners moving together
     private bool _hasSnap;
-    private int _snapZone = -1, _snapEdge = -1;   // edge >= 0: a corner gets inserted into that edge on release
     private Vector3 _snapPoint;
 
     private const string DefaultPath = "Assets/Resources/ZoneDatabase.asset";
@@ -261,7 +260,7 @@ public class ZonePlannerWindow : EditorWindow
 
         EditorGUILayout.HelpBox("Draw: pick a type, click points on the terrain · Backspace undo · Enter finish · Esc cancel. Line types (Road, River) stay open.\n" +
                                 "Edit selected: drag points · Shift+click near an edge inserts · Ctrl+click a point deletes · click a line or inside an area selects it.\n" +
-                                "Stitch: hold Ctrl while dragging a point (or clicking while drawing) to snap onto another zone's point or edge. Stitched points (ringed) move together; Shift+drag pulls one off.",
+                                "Stitch: hold Ctrl while dragging a point (or clicking while drawing) to snap onto another zone's point. Stitched points (ringed) move together; Shift+drag pulls one off.",
             MessageType.None);
         EditorGUILayout.EndScrollView();
     }
@@ -392,7 +391,7 @@ public class ZonePlannerWindow : EditorWindow
                     if (ToFlat(d, out Vector3 p)) Handles.DotHandleCap(0, p, Quaternion.identity, HandleUtility.GetHandleSize(p) * 0.08f, EventType.Repaint);
                 if (MouseToDir(e, out Vector3 md, out _))
                 {
-                    if (e.control && FindSnap(e.mousePosition, md, _extendZone, null, out Vector3 sp, out _, out _))
+                    if (e.control && FindSnap(e.mousePosition, _extendZone, null, out Vector3 sp))
                     {
                         md = sp;
                         DrawSnapMarker(sp);
@@ -431,11 +430,7 @@ public class ZonePlannerWindow : EditorWindow
             }
             if (e.type == EventType.MouseDown && e.button == 0 && !e.alt && MouseToDir(e, out Vector3 d, out _))
             {
-                if (e.control && FindSnap(e.mousePosition, d, _extendZone, null, out Vector3 sp, out int sz, out int se))
-                {
-                    d = sp;
-                    if (se >= 0) { Undo.RecordObject(database, "Stitch corner"); database.zones[sz].points.Insert(se + 1, sp); EditorUtility.SetDirty(database); }
-                }
+                if (e.control && FindSnap(e.mousePosition, _extendZone, null, out Vector3 sp)) d = sp;
                 _draft.Add(d);
                 e.Use();
                 view.Repaint();
@@ -535,8 +530,7 @@ public class ZonePlannerWindow : EditorWindow
             {
                 if (MouseToDir(e, out Vector3 md, out _) && _dragCorner < zone.points.Count)
                 {
-                    _hasSnap = e.control && FindSnap(e.mousePosition, md, selected, _dragGroup,
-                                                     out _snapPoint, out _snapZone, out _snapEdge);
+                    _hasSnap = e.control && FindSnap(e.mousePosition, selected, _dragGroup, out _snapPoint);
                     Vector3 target = _hasSnap ? _snapPoint : md;
                     foreach (var (zi, pi) in _dragGroup)
                         if (zi < database.zones.Count && pi < database.zones[zi].points.Count)
@@ -548,12 +542,6 @@ public class ZonePlannerWindow : EditorWindow
             if (e.type == EventType.MouseUp && GUIUtility.hotControl == id)
             {
                 GUIUtility.hotControl = 0;
-                if (_hasSnap && _snapEdge >= 0 && _snapZone < database.zones.Count)
-                {
-                    Undo.RecordObject(database, "Move zone corner");
-                    database.zones[_snapZone].points.Insert(_snapEdge + 1, _snapPoint);   // the edge gets a matching corner
-                    EditorUtility.SetDirty(database);
-                }
                 _hasSnap = false;
                 _dragGroup.Clear();
                 _dragCorner = -1;
@@ -585,60 +573,28 @@ public class ZonePlannerWindow : EditorWindow
         Handles.DotHandleCap(0, p, Quaternion.identity, HandleUtility.GetHandleSize(p) * 0.12f, EventType.Repaint);
     }
 
-    /// <summary>Snap target near the mouse on another visible zone: a corner within 12 px (edge = -1), else
-    /// the nearest point on an edge within 8 px (edge = index of the edge's first corner). Zones in
-    /// 'moving' (the dragged stitch group) and excludeZone are skipped.</summary>
-    private bool FindSnap(Vector2 mouse, Vector3 mouseDir, int excludeZone, List<(int zone, int point)> moving,
-                          out Vector3 point, out int snapZone, out int snapEdge)
+    /// <summary>Snap target: the nearest corner (within 12 px) of another visible zone. Corners only, so
+    /// every stitch is a deliberate shared corner. Zones in 'moving' (the dragged stitch group) and
+    /// excludeZone are skipped.</summary>
+    private bool FindSnap(Vector2 mouse, int excludeZone, List<(int zone, int point)> moving, out Vector3 point)
     {
-        point = default; snapZone = -1; snapEdge = -1;
-        bool Skip(int zi)
-        {
-            if (zi == excludeZone || database.zones[zi].hidden) return true;
-            if (moving != null) foreach (var m in moving) if (m.zone == zi) return true;
-            return false;
-        }
-
+        point = default;
+        bool found = false;
         float best = 12f;
         for (int zi = 0; zi < database.zones.Count; zi++)
         {
-            if (Skip(zi)) continue;
+            if (zi == excludeZone || database.zones[zi].hidden) continue;
+            bool isMoving = false;
+            if (moving != null) foreach (var m in moving) if (m.zone == zi) { isMoving = true; break; }
+            if (isMoving) continue;
             int c = NearestCorner(database.zones[zi], mouse, best);
             if (c < 0) continue;
             ToFlat(database.zones[zi].points[c], out Vector3 p);
             best = Vector2.Distance(HandleUtility.WorldToGUIPoint(p), mouse);
-            point = database.zones[zi].points[c]; snapZone = zi; snapEdge = -1;
+            point = database.zones[zi].points[c];
+            found = true;
         }
-        if (snapZone >= 0) return true;
-
-        best = 8f;
-        for (int zi = 0; zi < database.zones.Count; zi++)
-        {
-            if (Skip(zi)) continue;
-            var z = database.zones[zi];
-            float px = EdgeDistancePx(z, mouse, !database.IsLine(z), out int edge);
-            if (edge < 0 || px >= best) continue;
-            best = px; snapZone = zi; snapEdge = edge;
-        }
-        if (snapZone < 0) return false;
-        var pts = database.zones[snapZone].points;
-        Vector3 ea = pts[snapEdge], eb = pts[(snapEdge + 1) % pts.Count];
-        point = ClosestOnArc(ea, eb, mouseDir);
-        if (Same(point, ea) || Same(point, eb)) snapEdge = -1;   // landed on an end: plain corner stitch, no duplicate corner
-        return true;
-    }
-
-    /// <summary>Closest point to dir on the great-circle arc a→b (all unit directions).</summary>
-    private static Vector3 ClosestOnArc(Vector3 a, Vector3 b, Vector3 dir)
-    {
-        Vector3 n = Vector3.Cross(a, b);
-        if (n.sqrMagnitude < 1e-14f) return a;
-        n.Normalize();
-        Vector3 p = dir - n * Vector3.Dot(dir, n);
-        if (p.sqrMagnitude < 1e-12f) return a;
-        p.Normalize();
-        if (Vector3.Dot(Vector3.Cross(a, p), n) >= 0f && Vector3.Dot(Vector3.Cross(p, b), n) >= 0f) return p;
-        return Vector3.Angle(p, a) <= Vector3.Angle(p, b) ? a : b;
+        return found;
     }
 
     private int NearestCorner(ZoneDatabase.Zone z, Vector2 mouse, float maxPx)
