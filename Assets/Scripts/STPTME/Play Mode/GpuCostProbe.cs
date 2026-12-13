@@ -8,8 +8,9 @@ using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 
 /// <summary>
-/// GPU cost probe. In play mode press F9 (or call GpuCostProbe.Run()) while standing still:
-/// steps through a fixed list of render configurations, holds each one for a warm-up plus a
+/// GPU cost probe. In play mode, standing still: F9 = Hi-Z run (baseline with Hi-Z off,
+/// count only, cull, trees hidden), Shift+F9 = full sweep (render features, terrain shader
+/// switches, Hi-Z, hidden stages). Steps through the configurations, holds each one for a warm-up plus a
 /// measuring window, and logs one table of median GPU ms per configuration and its delta
 /// against the baseline. Every change is reverted after its step (and on disable), including
 /// the SSAO feature toggle, which lives on the URP asset and would otherwise persist.
@@ -43,6 +44,8 @@ public class GpuCostProbe : MonoBehaviour
         public string name;
         public double gpuMs, frameMs;
         public int gpuSamples, frames;
+        public bool haveDraw;
+        public double drawInst, drawVerts, drawShadow;
     }
 
     private Action pendingRevert;
@@ -66,24 +69,38 @@ public class GpuCostProbe : MonoBehaviour
         instance = go.AddComponent<GpuCostProbe>();
     }
 
-    public static void Run()
+    private bool fullSuite;
+
+    /// <summary>full = every step; otherwise the short Hi-Z run.</summary>
+    public static void Run(bool full = false)
     {
-        if (instance != null && !IsRunning) instance.StartCoroutine(instance.RunAll());
+        if (instance == null || IsRunning) return;
+        instance.fullSuite = full;
+        instance.StartCoroutine(instance.RunAll());
     }
 
     private void Update()
     {
-        if (!IsRunning && KeyPressed()) Run();
+        if (!IsRunning && KeyPressed(out bool shift)) Run(shift);
     }
 
-    private static bool KeyPressed()
+    private static bool KeyPressed(out bool shift)
     {
+        shift = false;
 #if ENABLE_INPUT_SYSTEM
         var kb = UnityEngine.InputSystem.Keyboard.current;
-        if (kb != null && kb.f9Key.wasPressedThisFrame) return true;
+        if (kb != null && kb.f9Key.wasPressedThisFrame)
+        {
+            shift = kb.shiftKey.isPressed;
+            return true;
+        }
 #endif
 #if ENABLE_LEGACY_INPUT_MANAGER
-        if (Input.GetKeyDown(KeyCode.F9)) return true;
+        if (Input.GetKeyDown(KeyCode.F9))
+        {
+            shift = Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
+            return true;
+        }
 #endif
         return false;
     }
@@ -175,6 +192,26 @@ public class GpuCostProbe : MonoBehaviour
         var steps = new List<Step>();
         void Add(string n, Action a, Action r) => steps.Add(new Step { name = n, apply = a, revert = r });
 
+        if (!fullSuite)
+        {
+            if (impostors == null) { Add("Baseline (no ImpostorRenderer found)", null, null); return steps; }
+            var orig = impostors.HiZ;
+            void Mode(string n, ImpostorRenderer.HiZMode m) => Add(n, () => impostors.HiZ = m, () => impostors.HiZ = orig);
+            // Interleaved so drift shows up instead of being mistaken for a saving.
+            Mode("Off", ImpostorRenderer.HiZMode.Off);
+            Add("Pyramid only (no test)", () => { impostors.HiZ = ImpostorRenderer.HiZMode.Off; HiZOcclusion.ForceBuild = true; },
+                () => { HiZOcclusion.ForceBuild = false; impostors.HiZ = orig; });
+            Mode("Count only", ImpostorRenderer.HiZMode.CountOnly);
+            Mode("Cull", ImpostorRenderer.HiZMode.Cull);
+            Mode("Off", ImpostorRenderer.HiZMode.Off);
+            Mode("Cull", ImpostorRenderer.HiZMode.Cull);
+            if (impEnableRendering != null && (bool)impEnableRendering.GetValue(impostors))
+                Add("Trees hidden (reference)", () => { impostors.HiZ = ImpostorRenderer.HiZMode.Off; SetTrees(false); },
+                    () => { SetTrees(true); impostors.HiZ = orig; });
+            Mode("Off", ImpostorRenderer.HiZMode.Off);
+            return steps;
+        }
+
         Add("Baseline", null, null);
 
         if (ssao != null && ssao.isActive)
@@ -258,7 +295,7 @@ public class GpuCostProbe : MonoBehaviour
                               $"terrain renderers {terrain.Count} (visible {visCount}, {visTris:N0} tris)");
             header.AppendLine($"  SSAO {(ssao != null ? ssao.isActive.ToString() : "n/a")}, sun shadows {(sun != null ? sun.shadows.ToString() : "n/a")}, " +
                               $"HDR {(cam != null && cam.allowHDR)}, trees {(impostors != null ? "found, Hi-Z " + impostors.HiZ : "n/a")}");
-            Debug.Log(header.ToString() + "  running " + BuildSteps().Count + " steps, stand still...");
+            Debug.Log(header.ToString() + "  running " + BuildSteps().Count + (fullSuite ? " steps (full sweep)" : " steps (Hi-Z run)") + ", stand still...");
 
             var steps = BuildSteps();
             var results = new List<Result>();
@@ -281,6 +318,8 @@ public class GpuCostProbe : MonoBehaviour
         {
             RevertPending();
             foreach (var kw in TerrainProbeKeywords) Shader.DisableKeyword(kw);
+            HiZOcclusion.ForceBuild = false;
+            if (impostors != null) impostors.DrawStatsEnabled = false;
             IsRunning = false;
         }
     }
@@ -292,6 +331,7 @@ public class GpuCostProbe : MonoBehaviour
 
         var gpu = new List<double>();
         var frame = new List<double>();
+        if (impostors != null) { impostors.DrawStatsEnabled = true; impostors.ResetDrawStats(); }
         var timings = new FrameTiming[1];
         float t0 = Time.realtimeSinceStartup;
         while (Time.realtimeSinceStartup - t0 < measureSeconds)
@@ -303,14 +343,20 @@ public class GpuCostProbe : MonoBehaviour
             frame.Add(Time.unscaledDeltaTime * 1000.0);
         }
 
-        done(new Result
+        var res = new Result
         {
             name = name,
             gpuMs = Median(gpu),
             frameMs = Median(frame),
             gpuSamples = gpu.Count,
             frames = frame.Count
-        });
+        };
+        if (impostors != null)
+        {
+            res.haveDraw = impostors.TryGetDrawStats(out res.drawInst, out res.drawVerts, out res.drawShadow);
+            impostors.DrawStatsEnabled = false;
+        }
+        done(res);
     }
 
     private static double Median(List<double> v)
@@ -327,14 +373,15 @@ public class GpuCostProbe : MonoBehaviour
         bool haveGpu = results.Count > 0 && results[0].gpuSamples > 0;
         double baseGpu = results.Count > 0 ? results[0].gpuMs : 0;
         double baseFrame = results.Count > 0 ? results[0].frameMs : 0;
-        sb.AppendLine(haveGpu ? "  step                              GPU ms   saved   frame ms  fps"
-                              : "  (GPU timer unavailable; frame time only)\n  step                              frame ms   saved   fps");
+        sb.AppendLine(haveGpu ? "  step                              GPU ms   saved   frame ms  fps   drawn inst   drawn verts  shadow inst"
+                              : "  (GPU timer unavailable; frame time only)\n  step                              frame ms   saved   fps   drawn inst   drawn verts  shadow inst");
         foreach (var r in results)
         {
+            string draw = r.haveDraw ? $"  {r.drawInst,11:N0}  {r.drawVerts,12:N0}  {r.drawShadow,11:N0}" : "";
             if (haveGpu)
-                sb.AppendLine($"  {r.name,-32} {r.gpuMs,7:F2} {baseGpu - r.gpuMs,7:F2}   {r.frameMs,7:F2} {1000.0 / Math.Max(r.frameMs, 0.001),5:F0}");
+                sb.AppendLine($"  {r.name,-32} {r.gpuMs,7:F2} {baseGpu - r.gpuMs,7:F2}   {r.frameMs,7:F2} {1000.0 / Math.Max(r.frameMs, 0.001),5:F0}{draw}");
             else
-                sb.AppendLine($"  {r.name,-32} {r.frameMs,7:F2} {baseFrame - r.frameMs,7:F2}  {1000.0 / Math.Max(r.frameMs, 0.001),5:F0}");
+                sb.AppendLine($"  {r.name,-32} {r.frameMs,7:F2} {baseFrame - r.frameMs,7:F2}  {1000.0 / Math.Max(r.frameMs, 0.001),5:F0}{draw}");
         }
         sb.AppendLine("  'saved' = baseline minus this step (positive = that feature/stage costs this much).");
         return sb.ToString();

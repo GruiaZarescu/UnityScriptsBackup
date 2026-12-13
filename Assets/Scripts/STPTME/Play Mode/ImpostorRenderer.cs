@@ -79,6 +79,11 @@ public class ImpostorRenderer : MonoBehaviour
     [SerializeField] private bool debugDrawVisibleChunks = false;
     [SerializeField] private bool debugLogStats = false;
     [SerializeField] private bool logBucketOverflow = true;
+    [Tooltip("Print the per-bucket OVERFLOW / 'at N% capacity' messages. Off = demand is still read back " +
+             "(capacity tools keep working), just not printed.")]
+    [SerializeField] private bool bucketCapacityLogs = false;
+    [Tooltip("Print the long startup reports (bucket map, proto flags, capacities, shadow groups, chunk bounds).")]
+    [SerializeField] private bool logStartupReports = false;
     [Tooltip("Seconds between bucket-demand readbacks while logBucketOverflow is on.")]
     [SerializeField] private float overflowCheckInterval = 1f;
     private float _lastOverflowCheckTime;
@@ -154,13 +159,26 @@ public class ImpostorRenderer : MonoBehaviour
              "but cull nothing; logs every 2 s how much would be culled (instances and vertices, per LOD). " +
              "Cull: drop occluded instances of meshes with >= perInstanceCullMinVertices vertices. " +
              "Shadow casters are never occlusion-culled.")]
-    [SerializeField] private HiZMode hiZMode = HiZMode.Off;
+    [SerializeField] private HiZMode hiZMode = HiZMode.Cull;
     public HiZMode HiZ { get => hiZMode; set => hiZMode = value; }
     private int _hizActiveMode;                       // what the GPU got this frame (0 when no fresh pyramid)
     private GraphicsBuffer hizDummyPyramid, hizDummyLevelInfo;
     private ulong[] hizTestedSum, hizOccludedSum;
     private int hizSamples, hizPending;
     private float hizLogStart;
+
+    // ===== Draw stats (GpuCostProbe): instances / vertices actually submitted per solved frame =====
+    public bool DrawStatsEnabled { get; set; }
+    private double drawInstSum, drawVertSum, drawShadowInstSum;
+    private int drawStatsSamples, drawStatsPending;
+    public void ResetDrawStats() { drawInstSum = drawVertSum = drawShadowInstSum = 0; drawStatsSamples = 0; }
+    /// <summary>Averages since the last reset (visible draws clamped to capacity; shadow casters separate).</summary>
+    public bool TryGetDrawStats(out double instances, out double vertices, out double shadowInstances)
+    {
+        int s = Mathf.Max(drawStatsSamples, 1);
+        instances = drawInstSum / s; vertices = drawVertSum / s; shadowInstances = drawShadowInstSum / s;
+        return drawStatsSamples > 0;
+    }
 
     [Header("Static-camera gate / empty buckets")]
     [Tooltip("Skip the whole GPU solve (visibility, expansion, args) when the camera, player, prefab bubble, sun " +
@@ -708,7 +726,7 @@ public class ImpostorRenderer : MonoBehaviour
             c.cosThetaC = cosC;
             c.sinThetaC = Mathf.Sqrt(Mathf.Max(0f, 1f - cosC * cosC));
         }
-        Debug.Log($"[ImpostorRenderer] Chunk bounds: {tightened:N0} of {n:N0} chunks tightened from the flat " +
+        if (logStartupReports) Debug.Log($"[ImpostorRenderer] Chunk bounds: {tightened:N0} of {n:N0} chunks tightened from the flat " +
                   $"+{VisibilitySystem.TREE_MARGIN:F0} m margin, by {(tightened > 0 ? savedSum / tightened : 0):F1} m on average.");
     }
 
@@ -1124,7 +1142,7 @@ public class ImpostorRenderer : MonoBehaviour
                 }
             }
         }
-        Debug.Log(bucketMapDebug.ToString());
+        if (logStartupReports) Debug.Log(bucketMapDebug.ToString());
         
         bucketMapBuffer = new ComputeBuffer(bucketMap.Length, sizeof(uint), ComputeBufferType.Structured);
         bucketMapBuffer.SetData(bucketMap);
@@ -1195,7 +1213,7 @@ public class ImpostorRenderer : MonoBehaviour
                 flagsDebug.AppendLine($"  [{i}] '{entry.name}': flags={protoFlags[i]:X2} (shouldInstance={entry.shouldInstance}, instanceAlways={entry.instanceAlways})");
             }
         }
-        Debug.Log(flagsDebug.ToString());
+        if (logStartupReports) Debug.Log(flagsDebug.ToString());
         
         protoFlagsBuffer = new ComputeBuffer(protoFlags.Length, sizeof(uint));
         protoFlagsBuffer.SetData(protoFlags);
@@ -1374,6 +1392,7 @@ public class ImpostorRenderer : MonoBehaviour
         // (A debug readback of instance slot 0 every 60 frames used to live here; its result was unused.)
         if (CullStatsEnabled) RequestCullStatsReadback();
         if (_hizActiveMode == (int)HiZMode.CountOnly) RequestHiZStatsReadback();
+        if (DrawStatsEnabled) RequestDrawStatsReadback();
         if (hiZMode == HiZMode.CountOnly && Time.unscaledTime - hizLogStart >= 2f)
         {
             LogHiZStats();
@@ -1463,7 +1482,7 @@ public class ImpostorRenderer : MonoBehaviour
         if (cubeProj != _boundCubeProjection)
         {
             _boundCubeProjection = cubeProj;
-            Debug.Log($"[ImpostorRenderer] GPU cube projection = {(cubeProj == 1 ? "EquiAngular" : "Gnomonic")} " +
+            if (logStartupReports) Debug.Log($"[ImpostorRenderer] GPU cube projection = {(cubeProj == 1 ? "EquiAngular" : "Gnomonic")} " +
                       $"(settings: {TerrainManagementSettings.Instance?.projection})");
         }
 
@@ -1786,7 +1805,7 @@ public class ImpostorRenderer : MonoBehaviour
         shadowArgsBuffer = new ComputeBuffer(args.Length, sizeof(uint), ComputeBufferType.IndirectArguments | ComputeBufferType.Structured);
         shadowArgsBuffer.SetData(args);
         report.Append($"  {shadowGroupCount} groups, {shadowDraws.Length} draws, {running:N0} caster slots ({running * 32 / 1024f / 1024f:F1} MB).");
-        Debug.Log(report.ToString());
+        if (logStartupReports) Debug.Log(report.ToString());
     }
 
     private void ReleaseShadowBuffers()
@@ -2086,7 +2105,7 @@ public class ImpostorRenderer : MonoBehaviour
         }
 
         // DEBUG: Log instanceAlways summary
-        Debug.Log(instanceAlwaysProtos.ToString());
+        if (logStartupReports) Debug.Log(instanceAlwaysProtos.ToString());
 
         buckets = bucketList.ToArray();
 
@@ -2137,7 +2156,7 @@ public class ImpostorRenderer : MonoBehaviour
         capReport.AppendLine($"  TOTAL: {totalInstanceCapacity} slots " +
             $"({(totalInstanceCapacity * 32L) / (1024 * 1024)} MB at 32 B/instance) — " +
             $"{defaultCapBytes / (1024 * 1024)} MB at global defaults, {overrideCapBytes / (1024 * 1024)} MB from per-prototype overrides");
-        Debug.Log(capReport.ToString());
+        if (logStartupReports) Debug.Log(capReport.ToString());
 
         return buckets.Length;
     }
@@ -2613,7 +2632,7 @@ public class ImpostorRenderer : MonoBehaviour
 
     private void UploadHiZParams()
     {
-        HiZOcclusion.Enabled = hiZMode != HiZMode.Off;
+        HiZOcclusion.Enabled = hiZMode != HiZMode.Off || HiZOcclusion.ForceBuild;
         HiZOcclusion.Target = GetActiveCamera();
         bool ready = hiZMode != HiZMode.Off && HiZOcclusion.IsFresh
                      && hizDummyPyramid != null && kernelExpand >= 0 && kernelGenerateDistance >= 0;
@@ -2635,6 +2654,29 @@ public class ImpostorRenderer : MonoBehaviour
             impostorSolverCompute.SetBuffer(k, "_HiZPyramid", pyr);
             impostorSolverCompute.SetBuffer(k, "_HiZLevelInfo", info);
         }
+    }
+
+    private void RequestDrawStatsReadback()
+    {
+        if (atomicCounters == null || buckets == null || drawStatsPending > 3) return;
+        drawStatsPending++;
+        int nb = bucketCount, sBase = shadowCounterBase, sCount = shadowGroupCount;
+        AsyncGPUReadback.Request(atomicCounters, req =>
+        {
+            drawStatsPending--;
+            if (req.hasError || !DrawStatsEnabled || buckets == null) return;
+            var d = req.GetData<uint>();
+            double inst = 0, verts = 0, sh = 0;
+            for (int b = 0; b < nb && 1 + b < d.Length; b++)
+            {
+                double n = Mathf.Min((int)Mathf.Min(d[1 + b], int.MaxValue), Mathf.Max(buckets[b].instanceCapacity, 0));
+                inst += n;
+                verts += n * (buckets[b].mesh != null ? buckets[b].mesh.vertexCount : 0);
+            }
+            for (int g = 0; g < sCount && sBase + g < d.Length; g++) sh += d[sBase + g];
+            drawInstSum += inst; drawVertSum += verts; drawShadowInstSum += sh;
+            drawStatsSamples++;
+        });
     }
 
     private void RequestHiZStatsReadback()
@@ -3196,7 +3238,7 @@ public class ImpostorRenderer : MonoBehaviour
                 if (wanted > _bucketPeakDemand[b]) _bucketPeakDemand[b] = wanted;
 
                 int cap = buckets[b].instanceCapacity;
-                if (cap <= 0 || QuietOverflowLogging) continue;
+                if (cap <= 0 || QuietOverflowLogging || !bucketCapacityLogs) continue;
 
                 if (wanted > cap)
                 {

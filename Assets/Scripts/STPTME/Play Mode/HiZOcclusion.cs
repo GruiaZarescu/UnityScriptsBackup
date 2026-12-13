@@ -18,6 +18,8 @@ public static class HiZOcclusion
     /// <summary>Set every frame by ImpostorRenderer: build the pyramid for this camera.</summary>
     public static bool Enabled;
     public static Camera Target;
+    /// <summary>Probe: build the pyramid even with Hi-Z mode Off (isolates the pass cost).</summary>
+    public static bool ForceBuild;
 
     public static GraphicsBuffer Pyramid { get; private set; }
     public static GraphicsBuffer LevelInfo { get; private set; }   // uint4 per level: (w, h, offset, 0)
@@ -48,7 +50,7 @@ public static class HiZOcclusion
     {
         RenderPipelineManager.beginCameraRendering -= OnBeginCamera;
         RenderPipelineManager.beginCameraRendering += OnBeginCamera;
-        Enabled = false; Target = null; BuiltFrame = -1;
+        Enabled = false; ForceBuild = false; Target = null; BuiltFrame = -1;
         Release();
     }
 
