@@ -215,15 +215,18 @@ public class GpuCostProbe : MonoBehaviour
         {
             if (impostors == null) { Add("Baseline (no ImpostorRenderer found)", null, null); return steps; }
             var orig = impostors.HiZ;
-            void Mode(string n, ImpostorRenderer.HiZMode m) => Add(n, () => impostors.HiZ = m, () => impostors.HiZ = orig);
+            bool origChunk = impostors.HiZChunkTest;
+            void Mode(string n, ImpostorRenderer.HiZMode m, bool chunk = true) =>
+                Add(n, () => { impostors.HiZ = m; impostors.HiZChunkTest = chunk; },
+                       () => { impostors.HiZ = orig; impostors.HiZChunkTest = origChunk; });
+            // Every step solves every frame (as when moving): the static gate would hide solve cost.
             // Interleaved so drift shows up instead of being mistaken for a saving.
+            Mode("Off (solving every frame)", ImpostorRenderer.HiZMode.Off);
+            Mode("Cull: instances only", ImpostorRenderer.HiZMode.Cull, false);
+            Mode("Cull: instances + chunks", ImpostorRenderer.HiZMode.Cull, true);
             Mode("Off", ImpostorRenderer.HiZMode.Off);
-            Add("Pyramid only (no test)", () => { impostors.HiZ = ImpostorRenderer.HiZMode.Off; HiZOcclusion.ForceBuild = true; },
-                () => { HiZOcclusion.ForceBuild = false; impostors.HiZ = orig; });
-            Mode("Count only", ImpostorRenderer.HiZMode.CountOnly);
-            Mode("Cull", ImpostorRenderer.HiZMode.Cull);
-            Mode("Off", ImpostorRenderer.HiZMode.Off);
-            Mode("Cull", ImpostorRenderer.HiZMode.Cull);
+            Mode("Cull: instances only", ImpostorRenderer.HiZMode.Cull, false);
+            Mode("Cull: instances + chunks", ImpostorRenderer.HiZMode.Cull, true);
             if (impEnableRendering != null && (bool)impEnableRendering.GetValue(impostors))
                 Add("Trees hidden (reference)", () => { impostors.HiZ = ImpostorRenderer.HiZMode.Off; SetTrees(false); },
                     () => { SetTrees(true); impostors.HiZ = orig; });
@@ -297,6 +300,7 @@ public class GpuCostProbe : MonoBehaviour
         {
             CaptureScene();
             foreach (var kw in TerrainProbeKeywords) Shader.DisableKeyword(kw);
+            ImpostorRenderer.ProbeForceSolve = !fullSuite;
 
             var header = new StringBuilder();
             var terrain = FindTerrainRenderers();
@@ -339,6 +343,7 @@ public class GpuCostProbe : MonoBehaviour
             RevertPending();
             foreach (var kw in TerrainProbeKeywords) Shader.DisableKeyword(kw);
             HiZOcclusion.ForceBuild = false;
+            ImpostorRenderer.ProbeForceSolve = false;
             if (impostors != null) impostors.DrawStatsEnabled = false;
             IsRunning = false;
         }

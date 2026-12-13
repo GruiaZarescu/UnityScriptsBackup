@@ -161,6 +161,12 @@ public class ImpostorRenderer : MonoBehaviour
              "Shadow casters are never occlusion-culled.")]
     [SerializeField] private HiZMode hiZMode = HiZMode.Cull;
     public HiZMode HiZ { get => hiZMode; set => hiZMode = value; }
+    [Tooltip("In Cull mode, also skip whole chunks (beyond shadow range) whose bounds are hidden: their " +
+             "blotches are never expanded, which saves solve work while moving.")]
+    [SerializeField] private bool hiZChunkTest = true;
+    public bool HiZChunkTest { get => hiZChunkTest; set => hiZChunkTest = value; }
+    /// <summary>GpuCostProbe: solve every frame (simulates moving; the static gate would hide solve cost).</summary>
+    public static bool ProbeForceSolve;
     private int _hizActiveMode;                       // what the GPU got this frame (0 when no fresh pyramid)
     private GraphicsBuffer hizDummyPyramid;
     private ulong[] hizTestedSum, hizOccludedSum;
@@ -615,6 +621,8 @@ public class ImpostorRenderer : MonoBehaviour
         }
         impostorSolverCompute.SetVector("_ShadowSweep", sweep);
         _currentSweep = sweep;
+        // Chunks beyond this hold no needed shadow casters: no sweep, and Hi-Z may skip them whole.
+        impostorSolverCompute.SetFloat("_ShadowRelevantDist", sweep.w > 0f && castShadows ? ShadowRange() : -1f);
     }
 
     private int SettingsHash()
@@ -628,6 +636,7 @@ public class ImpostorRenderer : MonoBehaviour
             h = h * 31 + shadowProxyLOD;
             h = h * 31 + (CullStatsEnabled ? 1 : 0);
             h = h * 31 + _hizActiveMode;
+            h = h * 31 + (hiZChunkTest ? 1 : 0);
             return h;
         }
     }
@@ -637,7 +646,7 @@ public class ImpostorRenderer : MonoBehaviour
     {
         if (_solvedVersion != _solveVersion) return true;
         if (CullStatsEnabled || DebugTraceProto >= 0) return true;              // measurement / debug want every frame
-        if (_hizActiveMode == (int)HiZMode.CountOnly) return true;
+        if (_hizActiveMode == (int)HiZMode.CountOnly || ProbeForceSolve) return true;
         if (Time.unscaledTime - _lastSolveTime >= staticResolveInterval) return true;
         Camera cam = GetActiveCamera();
         if (cam == null) return true;
@@ -2683,6 +2692,7 @@ public class ImpostorRenderer : MonoBehaviour
                      && hizDummyPyramid != null && kernelExpand >= 0 && kernelGenerateDistance >= 0;
         _hizActiveMode = ready ? (int)hiZMode : 0;
         impostorSolverCompute.SetInt("_HiZMode", _hizActiveMode);
+        impostorSolverCompute.SetInt("_HiZChunkTest", hiZChunkTest ? 1 : 0);
         impostorSolverCompute.SetInt("_HiZStatsBase", Mathf.Max(bucketCount, 1) * 2);
         if (ready)
         {
@@ -2695,6 +2705,7 @@ public class ImpostorRenderer : MonoBehaviour
         GraphicsBuffer pyr = ready ? HiZOcclusion.Pyramid : hizDummyPyramid;
         foreach (int k in new[] { kernelExpand, kernelGenerateDistance })
             impostorSolverCompute.SetBuffer(k, "_HiZPyramid", pyr);
+        if (kernelVisibility >= 0) impostorSolverCompute.SetBuffer(kernelVisibility, "_HiZPyramid", pyr);   // chunk-level test
     }
 
     /// <summary>Reads the GPU's heightmap slice requests, hands them to the streamer, clears them.</summary>

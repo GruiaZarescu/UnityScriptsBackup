@@ -498,6 +498,8 @@ bool TestSphereFrustum(float3 center, float radius)
 StructuredBuffer<uint> _BucketCullable;
 uint _PerInstanceCulling;
 float4 _ShadowSweep;
+float _ShadowRelevantDist;   // URP shadow distance + margin while the sun casts shadows, else -1
+uint _HiZChunkTest;          // 1 = CSVisibility also drops whole chunks hidden in the Hi-Z pyramid (cull mode)
 
 // _BucketCullable bits: 1 = cullable (enough vertices), 2 = the bucket's VISIBLE draw casts the
 // shadow (mesh LOD0 without an instanced shadow group), so off-screen instances whose shadow can
@@ -1075,9 +1077,18 @@ void CSVisibility(uint3 id : SV_DispatchThreadID)
     float3 center; float radius;
     BuildChunkSphere(c, center, radius);
     if (!TestChunkHorizon(c, pn, cosP, sinP)) return;
-    if (!TestSphereFrustum(center + _ShadowSweep.xyz, radius + _ShadowSweep.w)) return;
     float distToChunkSurface = length(center - _CameraPos) - radius;
     if (distToChunkSurface > _ImpostorCullDistance) return;
+    // Only chunks within shadow range can hold casters (shadow groups, or LOD0 draws that cast):
+    // they get the sweep toward the sun and are never occlusion-culled. Farther ones get the plain
+    // frustum test and, in Hi-Z cull mode, are skipped when last frame's depth hides their tight bounds.
+    bool shadowRelevant = distToChunkSurface <= _ShadowRelevantDist;
+    if (shadowRelevant) { if (!TestSphereFrustum(center + _ShadowSweep.xyz, radius + _ShadowSweep.w)) return; }
+    else
+    {
+        if (!TestSphereFrustum(center, radius)) return;
+        if (_HiZMode == 2u && _HiZChunkTest != 0u && SphereOccluded(center, radius)) return;
+    }
 
     uint vi;
     InterlockedAdd(_VisibilityCount[0], 1, vi);
