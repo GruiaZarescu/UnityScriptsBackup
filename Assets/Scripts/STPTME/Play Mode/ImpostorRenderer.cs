@@ -147,6 +147,21 @@ public class ImpostorRenderer : MonoBehaviour
     private MaterialPropertyBlock shadowDrawProps;
     public bool InstancedShadowCasters { get => instancedShadowCasters; set => instancedShadowCasters = value; }
 
+    public enum HiZMode { Off, CountOnly, Cull }
+
+    [Header("Hi-Z occlusion culling")]
+    [Tooltip("Off: no occlusion test. CountOnly: test every in-view instance against last frame's depth pyramid " +
+             "but cull nothing; logs every 2 s how much would be culled (instances and vertices, per LOD). " +
+             "Cull: drop occluded instances of meshes with >= perInstanceCullMinVertices vertices. " +
+             "Shadow casters are never occlusion-culled.")]
+    [SerializeField] private HiZMode hiZMode = HiZMode.Off;
+    public HiZMode HiZ { get => hiZMode; set => hiZMode = value; }
+    private int _hizActiveMode;                       // what the GPU got this frame (0 when no fresh pyramid)
+    private GraphicsBuffer hizDummyPyramid, hizDummyLevelInfo;
+    private ulong[] hizTestedSum, hizOccludedSum;
+    private int hizSamples, hizPending;
+    private float hizLogStart;
+
     [Header("Static-camera gate / empty buckets")]
     [Tooltip("Skip the whole GPU solve (visibility, expansion, args) when the camera, player, prefab bubble, sun " +
              "and every chunk input are unchanged since the last solve; last frame's instances are drawn again.")]
@@ -565,6 +580,7 @@ public class ImpostorRenderer : MonoBehaviour
             h = h * 31 + (castShadows ? 1 : 0);
             h = h * 31 + shadowProxyLOD;
             h = h * 31 + (CullStatsEnabled ? 1 : 0);
+            h = h * 31 + _hizActiveMode;
             return h;
         }
     }
@@ -574,6 +590,7 @@ public class ImpostorRenderer : MonoBehaviour
     {
         if (_solvedVersion != _solveVersion) return true;
         if (CullStatsEnabled || DebugTraceProto >= 0) return true;              // measurement / debug want every frame
+        if (_hizActiveMode == (int)HiZMode.CountOnly) return true;
         if (Time.unscaledTime - _lastSolveTime >= staticResolveInterval) return true;
         Camera cam = GetActiveCamera();
         if (cam == null) return true;
@@ -729,6 +746,8 @@ public class ImpostorRenderer : MonoBehaviour
     private void OnDestroy()
     {
         if (Instance == this) Instance = null;
+        HiZOcclusion.Enabled = false;
+        HiZOcclusion.Release();
         ReleaseBuffers();
     }
 
@@ -823,6 +842,13 @@ public class ImpostorRenderer : MonoBehaviour
         kernelCountDistance   = impostorSolverCompute.FindKernel("CSCountDistanceBlotches");
         kernelFillBatchArgs   = impostorSolverCompute.FindKernel("CSFillBatchDispatchArgs");
         kernelGenerateDistance= impostorSolverCompute.FindKernel("CSGenerateDistanceInstances");
+        HiZOcclusion.Configure(impostorSolverCompute);
+        hizDummyPyramid?.Release();
+        hizDummyLevelInfo?.Release();
+        hizDummyPyramid = new GraphicsBuffer(GraphicsBuffer.Target.Structured, 1, sizeof(float));
+        hizDummyLevelInfo = new GraphicsBuffer(GraphicsBuffer.Target.Structured, 1, sizeof(uint) * 4);
+        hizDummyPyramid.SetData(new float[1]);
+        hizDummyLevelInfo.SetData(new uint[4] { 1, 1, 0, 0 });
 
         if (kernelCountDistance < 0 || kernelFillBatchArgs < 0 || kernelGenerateDistance < 0)
         {
@@ -1013,8 +1039,9 @@ public class ImpostorRenderer : MonoBehaviour
         bucketCount = BuildBuckets();
 
         // Culling measurement buffers (always bound; only written while CullStatsEnabled).
-        cullStatsBuffer = new ComputeBuffer(Mathf.Max(bucketCount, 1) * 2, sizeof(uint));
-        cullStatsBuffer.SetData(new uint[Mathf.Max(bucketCount, 1) * 2]);
+        // [0, 2B): frustum stats; [2B, 4B): Hi-Z count-mode stats (tested, occluded) per bucket.
+        cullStatsBuffer = new ComputeBuffer(Mathf.Max(bucketCount, 1) * 4, sizeof(uint));
+        cullStatsBuffer.SetData(new uint[Mathf.Max(bucketCount, 1) * 4]);
         var protoBounds = new Vector2[Mathf.Max(prototypeRegistry.entries.Length, 1)];
         for (int i = 0; i < prototypeRegistry.entries.Length; i++)
         {
@@ -1295,6 +1322,7 @@ public class ImpostorRenderer : MonoBehaviour
 
         impostorSolverCompute.SetInt("_CullStatsEnabled", CullStatsEnabled ? 1 : 0);
         UploadCullingParams();
+        UploadHiZParams();
 
         // Static-camera gate: nothing that feeds the solve has changed -> redraw last frame's instances.
         if (skipSolveWhenStatic && !NeedsSolve())
@@ -1345,6 +1373,12 @@ public class ImpostorRenderer : MonoBehaviour
 
         // (A debug readback of instance slot 0 every 60 frames used to live here; its result was unused.)
         if (CullStatsEnabled) RequestCullStatsReadback();
+        if (_hizActiveMode == (int)HiZMode.CountOnly) RequestHiZStatsReadback();
+        if (hiZMode == HiZMode.CountOnly && Time.unscaledTime - hizLogStart >= 2f)
+        {
+            LogHiZStats();
+            hizLogStart = Time.unscaledTime;
+        }
 
         // Fill draw args
         if (bucketCount > 0)
@@ -2529,6 +2563,8 @@ public class ImpostorRenderer : MonoBehaviour
         visibilityCountBuffer?.Release();     visibilityCountBuffer = null;
         atomicCounters?.Release();            atomicCounters = null;
         cullStatsBuffer?.Release();           cullStatsBuffer = null;
+        hizDummyPyramid?.Release();           hizDummyPyramid = null;
+        hizDummyLevelInfo?.Release();         hizDummyLevelInfo = null;
         protoBoundsBuffer?.Release();         protoBoundsBuffer = null;
         mixHeadersBuffer?.Release();          mixHeadersBuffer = null;
         bucketCullableBuffer?.Release();      bucketCullableBuffer = null;
@@ -2572,6 +2608,105 @@ public class ImpostorRenderer : MonoBehaviour
     }
 
     // ===== HELPERS (stubs — to be wired to ChunkManager data) =====
+
+    // ===== Hi-Z occlusion =====
+
+    private void UploadHiZParams()
+    {
+        HiZOcclusion.Enabled = hiZMode != HiZMode.Off;
+        HiZOcclusion.Target = GetActiveCamera();
+        bool ready = hiZMode != HiZMode.Off && HiZOcclusion.IsFresh
+                     && hizDummyPyramid != null && kernelExpand >= 0 && kernelGenerateDistance >= 0;
+        _hizActiveMode = ready ? (int)hiZMode : 0;
+        impostorSolverCompute.SetInt("_HiZMode", _hizActiveMode);
+        impostorSolverCompute.SetInt("_HiZStatsBase", Mathf.Max(bucketCount, 1) * 2);
+        if (ready)
+        {
+            impostorSolverCompute.SetMatrix("_HiZViewProj", HiZOcclusion.ViewProj);
+            impostorSolverCompute.SetInt("_HiZLevelCount", HiZOcclusion.LevelCount);
+            impostorSolverCompute.SetVector("_HiZDepthSize", new Vector4(HiZOcclusion.DepthSize.x, HiZOcclusion.DepthSize.y, 0, 0));
+            impostorSolverCompute.SetInt("_HiZReversedZ", SystemInfo.usesReversedZBuffer ? 1 : 0);
+        }
+        if (hizDummyPyramid == null || kernelExpand < 0 || kernelGenerateDistance < 0) return;
+        GraphicsBuffer pyr = ready ? HiZOcclusion.Pyramid : hizDummyPyramid;
+        GraphicsBuffer info = ready ? HiZOcclusion.LevelInfo : hizDummyLevelInfo;
+        foreach (int k in new[] { kernelExpand, kernelGenerateDistance })
+        {
+            impostorSolverCompute.SetBuffer(k, "_HiZPyramid", pyr);
+            impostorSolverCompute.SetBuffer(k, "_HiZLevelInfo", info);
+        }
+    }
+
+    private void RequestHiZStatsReadback()
+    {
+        if (cullStatsBuffer == null || hizPending > 3) return;
+        int nb = Mathf.Max(bucketCount, 1);
+        hizPending++;
+        AsyncGPUReadback.Request(cullStatsBuffer, nb * 2 * sizeof(uint), nb * 2 * sizeof(uint), req =>
+        {
+            hizPending--;
+            if (req.hasError || hiZMode != HiZMode.CountOnly) return;
+            if (hizTestedSum == null || hizTestedSum.Length != nb)
+            {
+                hizTestedSum = new ulong[nb];
+                hizOccludedSum = new ulong[nb];
+                hizSamples = 0;
+            }
+            var d = req.GetData<uint>();
+            int n = Mathf.Min(nb, d.Length / 2);
+            for (int b = 0; b < n; b++)
+            {
+                hizTestedSum[b] += d[b * 2];
+                hizOccludedSum[b] += d[b * 2 + 1];
+            }
+            hizSamples++;
+        });
+    }
+
+    /// <summary>Count mode: logs what Hi-Z would cull, then resets the sums.</summary>
+    private void LogHiZStats()
+    {
+        if (hizSamples == 0 || hizTestedSum == null || buckets == null)
+        {
+            Debug.Log(HiZOcclusion.IsFresh ? "[HiZ count] waiting for samples..."
+                : "[HiZ count] no depth pyramid yet (is the Game view visible?)");
+            return;
+        }
+        int n = Mathf.Min(bucketCount, hizTestedSum.Length);
+        double tI = 0, oI = 0, tV = 0, oV = 0, tVc = 0, oVc = 0;
+        var lodT = new double[16]; var lodO = new double[16];
+        var top = new List<(double occV, int b)>();
+        for (int b = 0; b < n; b++)
+        {
+            double t = hizTestedSum[b], o = hizOccludedSum[b];
+            if (t <= 0) continue;
+            int verts = buckets[b].mesh != null ? buckets[b].mesh.vertexCount : 0;
+            tI += t; oI += o; tV += t * verts; oV += o * verts;
+            if (verts >= perInstanceCullMinVertices) { tVc += t * verts; oVc += o * verts; }
+            int l = Mathf.Clamp(buckets[b].lod, 0, 15);
+            lodT[l] += t * verts; lodO[l] += o * verts;
+            top.Add((o * verts, b));
+        }
+        string Pct(double o, double t) => t > 0 ? (100.0 * o / t).ToString("F1") + "%" : "-";
+        double s = hizSamples;
+        var sb = new System.Text.StringBuilder();
+        sb.Append($"[HiZ count] {hizSamples} frames | in view: {tI / s:N0} instances/frame, {Pct(oI, tI)} occluded | ");
+        sb.Append($"vertices: {tV / s:N0}/frame, {Pct(oV, tV)} occluded (cullable meshes: {Pct(oVc, tVc)}) | by LOD (vertex-weighted):");
+        for (int l = 0; l < 16; l++)
+            if (lodT[l] > 0) sb.Append($" LOD{l} {Pct(lodO[l], lodT[l])} of {lodT[l] / s:N0}");
+        top.Sort((a, c) => c.occV.CompareTo(a.occV));
+        sb.Append("\n  top occluded (vertices/frame): ");
+        for (int i = 0; i < Mathf.Min(5, top.Count); i++)
+        {
+            int b = top[i].b;
+            TryGetBucketInfo(b, out _, out _, out _, out _, out _, out string label);
+            sb.Append($"{label} {top[i].occV / s:N0} ({Pct(hizOccludedSum[b], hizTestedSum[b])})  ");
+        }
+        Debug.Log(sb.ToString());
+        System.Array.Clear(hizTestedSum, 0, hizTestedSum.Length);
+        System.Array.Clear(hizOccludedSum, 0, hizOccludedSum.Length);
+        hizSamples = 0;
+    }
 
     private static Camera GetActiveCamera()
     {

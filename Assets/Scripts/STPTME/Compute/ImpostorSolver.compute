@@ -9,6 +9,8 @@
 #pragma kernel CSGenerateDistanceInstances
 #pragma kernel CSFillArgs
 #pragma kernel CSClearCounters
+#pragma kernel CSHiZFromDepth
+#pragma kernel CSHiZDownsample
 
 // =================================================================
 // CONSTANTS
@@ -523,19 +525,97 @@ void EmitShadowCaster(uint g, float3 wp, uint packedUp, uint packedMeta, uint se
     _InstanceOutputBuffer[gsl].widthScale = scales.y;
 }
 
-// Records the culling stats (CullingStatsProbe) and returns true when the instance should be
-// dropped. Called before the instance takes a bucket slot, so culled ones cost no capacity.
+// ---- Hi-Z occlusion (last frame's farthest-depth pyramid, built by HiZOcclusion.cs) ----
+// Pyramid level L texel (x, y) holds the farthest depth of depth-texture pixels
+// [x·2^(L+1), (x+1)·2^(L+1)) (level 0 = 2x2 pixels). Stored flat in one buffer, level by level.
+// The instance's bounding sphere is projected with LAST frame's view-projection (the one the
+// depth was rendered with); if its nearest point is behind the farthest depth over its screen
+// rectangle, something drawn last frame covered it completely.
+StructuredBuffer<float> _HiZPyramid;
+StructuredBuffer<uint4> _HiZLevelInfo;   // per level: (width, height, offset, 0)
+float4x4 _HiZViewProj;
+uint _HiZMode;                            // 0 off, 1 count only, 2 cull
+uint _HiZLevelCount;
+float2 _HiZDepthSize;                     // depth texture size the pyramid was built from
+uint _HiZReversedZ;
+uint _HiZStatsBase;                       // count mode: [base + 2b] tested, [base + 2b + 1] occluded (in _CullStats)
+
+bool SphereOccluded(float3 c, float r)
+{
+    bool rev = _HiZReversedZ != 0u;
+    float2 mn = float2(1e9, 1e9), mx = float2(-1e9, -1e9);
+    float zNear = rev ? 0.0 : 1.0;
+    [unroll] for (uint i = 0; i < 8; i++)
+    {
+        float3 p = c + float3((i & 1u) ? r : -r, (i & 2u) ? r : -r, (i & 4u) ? r : -r);
+        float4 cp = mul(_HiZViewProj, float4(p, 1.0));
+        if (cp.w <= 1e-3) return false;        // box crosses the camera plane: no answer
+        float3 ndc = cp.xyz / cp.w;
+        mn = min(mn, ndc.xy); mx = max(mx, ndc.xy);
+        zNear = rev ? max(zNear, ndc.z) : min(zNear, ndc.z);
+    }
+    float2 uvMin = saturate(mn * 0.5 + 0.5), uvMax = saturate(mx * 0.5 + 0.5);
+    if (uvMin.x >= uvMax.x || uvMin.y >= uvMax.y) return false;   // off screen last frame
+    float2 pMin = uvMin * _HiZDepthSize;
+    float2 pMax = min(uvMax * _HiZDepthSize, _HiZDepthSize - 1.0);
+
+    // Coarsest-enough level: the rectangle spans at most 2x2 texels there.
+    float span = max(pMax.x - pMin.x, pMax.y - pMin.y);
+    uint L = (uint)clamp(ceil(log2(max(span, 1.0))) - 1.0, 0.0, (float)(_HiZLevelCount - 1u));
+    uint4 info = _HiZLevelInfo[L];
+    uint2 t0 = 0u, t1 = 0u;
+    [loop] for (uint it = 0; it < 4u; it++)
+    {
+        info = _HiZLevelInfo[L];
+        float s = 1.0 / (float)(2u << L);      // 1 / 2^(L+1)
+        t0 = (uint2)(pMin * s);
+        t1 = (uint2)(pMax * s);
+        if ((t1.x - t0.x <= 1u && t1.y - t0.y <= 1u) || L + 1u >= _HiZLevelCount) break;
+        L++;
+    }
+    t1 = min(t1, info.xy - 1u);
+    t0 = min(t0, t1);
+    float f00 = _HiZPyramid[info.z + t0.y * info.x + t0.x];
+    float f10 = _HiZPyramid[info.z + t0.y * info.x + t1.x];
+    float f01 = _HiZPyramid[info.z + t1.y * info.x + t0.x];
+    float f11 = _HiZPyramid[info.z + t1.y * info.x + t1.x];
+    if (rev) return zNear < min(min(f00, f10), min(f01, f11));
+    return zNear > max(max(f00, f10), max(f01, f11));
+}
+
+bool InstanceOccluded(float3 wp, uint protoIdx, float2 scales)
+{
+    float2 pb = _ProtoBounds[protoIdx];
+    float3 up = normalize(wp - _SphereCenter);
+    return SphereOccluded(wp + up * (pb.x * scales.x), pb.y * max(scales.x, scales.y));
+}
+
+// Records the culling stats (CullingStatsProbe / Hi-Z count mode) and returns true when the
+// instance should be dropped. Called before the instance takes a bucket slot, so culled ones
+// cost no capacity. Shadow casters are emitted by the callers regardless (an occluded tree can
+// still throw a visible shadow), so only the visible draw is affected.
 bool CullInstance(uint bucketIdx, uint protoIdx, float3 wp, float2 scales)
 {
-    bool cullable = _PerInstanceCulling != 0u && _BucketCullable[bucketIdx] != 0u;
-    if (!cullable && _CullStatsEnabled == 0u) return false;
+    bool cullable = _BucketCullable[bucketIdx] != 0u;
+    bool frustumCull = _PerInstanceCulling != 0u && cullable;
+    bool hizCount = _HiZMode == 1u;
+    bool hizCull = _HiZMode == 2u && cullable;
+    if (!frustumCull && !hizCount && !hizCull && _CullStatsEnabled == 0u) return false;
     bool inView = InstanceInView(wp, protoIdx, scales);
     if (_CullStatsEnabled != 0u)
     {
         InterlockedAdd(_CullStats[bucketIdx * 2], 1u);
         if (!inView) InterlockedAdd(_CullStats[bucketIdx * 2 + 1], 1u);
     }
-    return cullable && !inView;
+    if (frustumCull && !inView) return true;
+    if (!inView || !(hizCount || hizCull)) return false;
+    bool occluded = InstanceOccluded(wp, protoIdx, scales);
+    if (hizCount)
+    {
+        InterlockedAdd(_CullStats[_HiZStatsBase + bucketIdx * 2], 1u);
+        if (occluded) InterlockedAdd(_CullStats[_HiZStatsBase + bucketIdx * 2 + 1], 1u);
+    }
+    return hizCull && occluded;
 }
 
 
@@ -1551,6 +1631,7 @@ void CSClearCounters(uint3 id : SV_DispatchThreadID)
     uint i = id.x;
     if (i < _NumBuckets) _AtomicCounters[1 + i] = 0;
     if (i < _NumBuckets && _CullStatsEnabled != 0) { _CullStats[i * 2] = 0; _CullStats[i * 2 + 1] = 0; }
+    if (i < _NumBuckets && _HiZMode == 1u) { _CullStats[_HiZStatsBase + i * 2] = 0; _CullStats[_HiZStatsBase + i * 2 + 1] = 0; }
     if (i < _NumShadowGroups) _AtomicCounters[_ShadowCounterBase + i] = 0;
     if (i == 0)
     {
@@ -1562,4 +1643,37 @@ void CSClearCounters(uint3 id : SV_DispatchThreadID)
         _AtomicCounters[4002] = 0;
         _AtomicCounters[4003] = 0;
     }
+}
+
+// ===== Hi-Z pyramid build (dispatched by HiZOcclusion's render pass after opaques) =====
+// Level 0 = farthest depth of each 2x2 depth-texture block; every further level halves (ceil).
+// With ceil sizes every source texel s lands in destination floor(s/2), so 2x2 clamped taps
+// cover everything. Parameters are prefixed _HZB so they never collide with the solver's.
+Texture2D<float> _HZBDepth;
+RWStructuredBuffer<float> _HZBPyramid;
+uint _HZBSrcW, _HZBSrcH, _HZBSrcOffset, _HZBDstW, _HZBDstH, _HZBDstOffset, _HZBReversed;
+
+float HZBFar(float a, float b) { return _HZBReversed != 0u ? min(a, b) : max(a, b); }
+
+[numthreads(8, 8, 1)]
+void CSHiZFromDepth(uint3 id : SV_DispatchThreadID)
+{
+    if (id.x >= _HZBDstW || id.y >= _HZBDstH) return;
+    uint x0 = min(id.x * 2u, _HZBSrcW - 1u), x1 = min(id.x * 2u + 1u, _HZBSrcW - 1u);
+    uint y0 = min(id.y * 2u, _HZBSrcH - 1u), y1 = min(id.y * 2u + 1u, _HZBSrcH - 1u);
+    float f = HZBFar(HZBFar(_HZBDepth.Load(int3(x0, y0, 0)), _HZBDepth.Load(int3(x1, y0, 0))),
+                     HZBFar(_HZBDepth.Load(int3(x0, y1, 0)), _HZBDepth.Load(int3(x1, y1, 0))));
+    _HZBPyramid[_HZBDstOffset + id.y * _HZBDstW + id.x] = f;
+}
+
+[numthreads(8, 8, 1)]
+void CSHiZDownsample(uint3 id : SV_DispatchThreadID)
+{
+    if (id.x >= _HZBDstW || id.y >= _HZBDstH) return;
+    uint x0 = min(id.x * 2u, _HZBSrcW - 1u), x1 = min(id.x * 2u + 1u, _HZBSrcW - 1u);
+    uint y0 = min(id.y * 2u, _HZBSrcH - 1u), y1 = min(id.y * 2u + 1u, _HZBSrcH - 1u);
+    uint r0 = _HZBSrcOffset + y0 * _HZBSrcW, r1 = _HZBSrcOffset + y1 * _HZBSrcW;
+    float f = HZBFar(HZBFar(_HZBPyramid[r0 + x0], _HZBPyramid[r0 + x1]),
+                     HZBFar(_HZBPyramid[r1 + x0], _HZBPyramid[r1 + x1]));
+    _HZBPyramid[_HZBDstOffset + id.y * _HZBDstW + id.x] = f;
 }

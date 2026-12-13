@@ -37,6 +37,12 @@ public class ChunkManager : MonoBehaviour
     [SerializeField] private Transform chunkPool;
     [SerializeField] private Material tempMat;
     [SerializeField] private Shader terrainShader;
+
+    [Header("Terrain Look (live in play mode)")]
+    [Tooltip("How visible the tiling-breakup noise on bare terrain is. 0 = off.")]
+    [SerializeField, Range(0f, 1f)] private float terrainNoiseStrength = 0.2f;
+    [Tooltip("Noise cells per metre (one blotch is about 1/scale metres wide).")]
+    [SerializeField, Min(0.001f)] private float terrainNoiseScale = 0.3f;
     [SerializeField] private bool enableTextureGeneration = true;
     [SerializeField] private bool shouldGenerateOuterChunks;
     [Tooltip("Index = LOD level, Value = max chunk distance at which that LOD is used. Must be sorted ascending. Beyond the last entry's distance, maxLOD is used.")]
@@ -275,6 +281,7 @@ public class ChunkManager : MonoBehaviour
             chunkMaterialManager = new ChunkMaterialManager();
             chunkMaterialManager.Init(textureStreamer,terrainShader);
             chunkMaterialManager.LoadUniformClassification();
+            ApplyTerrainLook();
         }
         else
         {
@@ -1850,6 +1857,26 @@ public class ChunkManager : MonoBehaviour
         return new ArraySegment<TreeDecoder.DecodedTreeInstance>(decodedTreeBuffer, 0, count);
     }
 #endif
+
+    private static readonly int Prop_AlbedoNoiseStrength = Shader.PropertyToID("_AlbedoNoiseStrength");
+    private static readonly int Prop_AlbedoNoiseScale    = Shader.PropertyToID("_AlbedoNoiseScale");
+
+    /// <summary>Pushes the Terrain Look settings into both shared terrain materials.</summary>
+    private void ApplyTerrainLook()
+    {
+        if (chunkMaterialManager == null) return;
+        foreach (var m in new[] { chunkMaterialManager.SharedMaterial, chunkMaterialManager.SharedBatchedMaterial })
+        {
+            if (m == null) continue;
+            m.SetFloat(Prop_AlbedoNoiseStrength, terrainNoiseStrength);
+            m.SetFloat(Prop_AlbedoNoiseScale, terrainNoiseScale);
+        }
+    }
+
+    private void OnValidate()
+    {
+        if (Application.isPlaying) ApplyTerrainLook();
+    }
 
     [ContextMenu("Reload All Outer Chunks")]
     private void ReloadAllOuterChunks()

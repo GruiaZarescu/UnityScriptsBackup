@@ -210,6 +210,17 @@ public class GpuCostProbe : MonoBehaviour
         Add("Terrain: unlit (no lighting)", () => SetKeyword("TERRAIN_PROBE_UNLIT", true), () => SetKeyword("TERRAIN_PROBE_UNLIT", false));
         Add("Terrain hidden", HideTerrain, ShowTerrain);
 
+        if (impostors != null)
+        {
+            var origHiZ = impostors.HiZ;
+            if (origHiZ != ImpostorRenderer.HiZMode.CountOnly)
+                Add("Hi-Z: count only (overhead)", () => impostors.HiZ = ImpostorRenderer.HiZMode.CountOnly, () => impostors.HiZ = origHiZ);
+            if (origHiZ != ImpostorRenderer.HiZMode.Cull)
+                Add("Hi-Z: cull", () => impostors.HiZ = ImpostorRenderer.HiZMode.Cull, () => impostors.HiZ = origHiZ);
+            if (origHiZ != ImpostorRenderer.HiZMode.Off)
+                Add("Hi-Z: off", () => impostors.HiZ = ImpostorRenderer.HiZMode.Off, () => impostors.HiZ = origHiZ);
+        }
+
         if (impostors != null && impEnableRendering != null && (bool)impEnableRendering.GetValue(impostors))
         {
             Add("Trees hidden", () => SetTrees(false), () => SetTrees(true));
@@ -246,7 +257,7 @@ public class GpuCostProbe : MonoBehaviour
             header.AppendLine($"[GpuCostProbe] {Screen.width}x{Screen.height}, cam altitude {p.magnitude:F0} m (|pos|), " +
                               $"terrain renderers {terrain.Count} (visible {visCount}, {visTris:N0} tris)");
             header.AppendLine($"  SSAO {(ssao != null ? ssao.isActive.ToString() : "n/a")}, sun shadows {(sun != null ? sun.shadows.ToString() : "n/a")}, " +
-                              $"HDR {(cam != null && cam.allowHDR)}, trees {(impostors != null ? "found" : "n/a")}");
+                              $"HDR {(cam != null && cam.allowHDR)}, trees {(impostors != null ? "found, Hi-Z " + impostors.HiZ : "n/a")}");
             Debug.Log(header.ToString() + "  running " + BuildSteps().Count + " steps, stand still...");
 
             var steps = BuildSteps();
