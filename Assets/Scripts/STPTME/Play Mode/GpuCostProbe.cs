@@ -58,6 +58,7 @@ public class GpuCostProbe : MonoBehaviour
     private ImpostorRenderer impostors;
     private FieldInfo impEnableRendering;
     private readonly List<Renderer> hiddenTerrain = new List<Renderer>();
+    private readonly List<KeyValuePair<Renderer, ShadowCastingMode>> terrainShadowModes = new List<KeyValuePair<Renderer, ShadowCastingMode>>();
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     private static void Bootstrap()
@@ -175,6 +176,24 @@ public class GpuCostProbe : MonoBehaviour
         hiddenTerrain.Clear();
     }
 
+    /// <summary>Terrain stops casting into the sun's shadow cascades (it still receives shadows).</summary>
+    private void TerrainShadowsOff()
+    {
+        terrainShadowModes.Clear();
+        foreach (var r in FindTerrainRenderers())
+        {
+            if (r.shadowCastingMode == ShadowCastingMode.Off) continue;
+            terrainShadowModes.Add(new KeyValuePair<Renderer, ShadowCastingMode>(r, r.shadowCastingMode));
+            r.shadowCastingMode = ShadowCastingMode.Off;
+        }
+    }
+
+    private void TerrainShadowsRestore()
+    {
+        foreach (var kv in terrainShadowModes) if (kv.Key != null) kv.Key.shadowCastingMode = kv.Value;
+        terrainShadowModes.Clear();
+    }
+
     private void SetTrees(bool on)
     {
         if (impostors != null && impEnableRendering != null) impEnableRendering.SetValue(impostors, on);
@@ -245,6 +264,7 @@ public class GpuCostProbe : MonoBehaviour
         Add("Terrain: 1 triplanar plane", () => SetKeyword("TERRAIN_PROBE_ONE_PLANE", true), () => SetKeyword("TERRAIN_PROBE_ONE_PLANE", false));
         Add("Terrain: no textures", () => SetKeyword("TERRAIN_PROBE_NO_TEX", true), () => SetKeyword("TERRAIN_PROBE_NO_TEX", false));
         Add("Terrain: unlit (no lighting)", () => SetKeyword("TERRAIN_PROBE_UNLIT", true), () => SetKeyword("TERRAIN_PROBE_UNLIT", false));
+        Add("Terrain: casts no shadows", TerrainShadowsOff, TerrainShadowsRestore);
         Add("Terrain hidden", HideTerrain, ShowTerrain);
 
         if (impostors != null)

@@ -499,12 +499,17 @@ StructuredBuffer<uint> _BucketCullable;
 uint _PerInstanceCulling;
 float4 _ShadowSweep;
 
-bool InstanceInView(float3 wp, uint protoIdx, float2 scales)
+// _BucketCullable bits: 1 = cullable (enough vertices), 2 = the bucket's VISIBLE draw casts the
+// shadow (mesh LOD0 without an instanced shadow group), so off-screen instances whose shadow can
+// fall into view must survive: only those get the sweep. Everything else casts through its
+// shadow-group copy (emitted whether or not the visible copy is culled) or not at all.
+bool InstanceInView(float3 wp, uint protoIdx, float2 scales, bool sweep)
 {
     float2 pb = _ProtoBounds[protoIdx];
     float3 up = normalize(wp - _SphereCenter);
-    float3 c = wp + up * (pb.x * scales.x) + _ShadowSweep.xyz;
-    float r = pb.y * max(scales.x, scales.y) + _ShadowSweep.w;
+    float4 sw = sweep ? _ShadowSweep : float4(0, 0, 0, 0);
+    float3 c = wp + up * (pb.x * scales.x) + sw.xyz;
+    float r = pb.y * max(scales.x, scales.y) + sw.w;
     return TestSphereFrustum(c, r);
 }
 
@@ -621,12 +626,13 @@ bool InstanceOccluded(float3 wp, uint protoIdx, float2 scales)
 // still throw a visible shadow), so only the visible draw is affected.
 bool CullInstance(uint bucketIdx, uint protoIdx, float3 wp, float2 scales)
 {
-    bool cullable = _BucketCullable[bucketIdx] != 0u;
+    uint bflags = _BucketCullable[bucketIdx];
+    bool cullable = (bflags & 1u) != 0u;
     bool frustumCull = _PerInstanceCulling != 0u && cullable;
     bool hizCount = _HiZMode == 1u;
     bool hizCull = _HiZMode == 2u && cullable;
     if (!frustumCull && !hizCount && !hizCull && _CullStatsEnabled == 0u) return false;
-    bool inView = InstanceInView(wp, protoIdx, scales);
+    bool inView = InstanceInView(wp, protoIdx, scales, (bflags & 2u) != 0u);
     if (_CullStatsEnabled != 0u)
     {
         InterlockedAdd(_CullStats[bucketIdx * 2], 1u);

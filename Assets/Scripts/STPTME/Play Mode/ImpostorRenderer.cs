@@ -561,9 +561,16 @@ public class ImpostorRenderer : MonoBehaviour
     /// (and rebound) when the threshold changes in the inspector.</summary>
     private void BuildBucketCullable()
     {
+        // bit 1: cullable; bit 2: the visible draw itself casts the shadow (needs the shadow sweep).
         var flags = new uint[Mathf.Max(bucketCount, 1)];
         for (int b = 0; b < bucketCount; b++)
-            flags[b] = buckets[b].mesh != null && buckets[b].mesh.vertexCount >= perInstanceCullMinVertices ? 1u : 0u;
+        {
+            var bk = buckets[b];
+            uint f = bk.mesh != null && bk.mesh.vertexCount >= perInstanceCullMinVertices ? 1u : 0u;
+            bool viaGroup = instancedShadowCasters && bk.protoIdx < protoHasShadowGroup.Length && protoHasShadowGroup[bk.protoIdx];
+            if (castShadows && bk.lod == 0 && !viaGroup) f |= 2u;
+            flags[b] = f;
+        }
         if (bucketCullableBuffer == null || bucketCullableBuffer.count != flags.Length)
         {
             bucketCullableBuffer?.Release();
@@ -574,12 +581,17 @@ public class ImpostorRenderer : MonoBehaviour
         }
         bucketCullableBuffer.SetData(flags);
         _builtCullMinVertices = perInstanceCullMinVertices;
+        _builtCullShadowKey = CullShadowKey;
     }
+
+    private int _builtCullShadowKey = -1;
+    private int CullShadowKey => (castShadows ? 1 : 0) | (instancedShadowCasters ? 2 : 0);
 
     /// <summary>Per frame: culling toggle and the shadow sweep (half of sunDirection · margin, and its length).</summary>
     private void UploadCullingParams()
     {
-        if (_builtCullMinVertices != perInstanceCullMinVertices && bucketCullableBuffer != null) BuildBucketCullable();
+        if ((_builtCullMinVertices != perInstanceCullMinVertices || _builtCullShadowKey != CullShadowKey) && bucketCullableBuffer != null)
+            BuildBucketCullable();
         impostorSolverCompute.SetInt("_PerInstanceCulling", perInstanceCulling ? 1 : 0);
         impostorSolverCompute.SetInt("_NumShadowGroups", shadowGroupCount);
         impostorSolverCompute.SetInt("_ShadowCounterBase", shadowCounterBase);
