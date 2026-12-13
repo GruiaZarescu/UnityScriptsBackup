@@ -378,7 +378,11 @@ public class ImpostorRenderer : MonoBehaviour
     private ChunkVisibilityData[] cpuChunkVisibilityCache;
 
     // -- Arena (read-write, GPU manages internally) --
-    private ComputeBuffer conflictGridArena;            // RWStructuredBuffer<uint> — slab arena
+    // Baked ground-cover conflicts (ConflictBake) — replace the old per-frame conflict grid arena.
+    private ComputeBuffer conflictBitsBuffer;           // StructuredBuffer<uint>: 1 = instance rejected
+    private ComputeBuffer conflictRangeBuffer;          // StructuredBuffer<uint2> per blotch: (bitStart, bitCount)
+    private bool conflictBitsActive;
+    public string ConflictBitsStatus { get; private set; } = "not loaded";
     private ComputeBuffer instanceOutputBuffer;         // RWStructuredBuffer<InstanceData>
     // -- Args buffer (structured + indirect, written by compute shader, consumed by DrawMeshInstancedIndirect) --
     private ComputeBuffer argsBuffer;                   // RWStructuredBuffer<uint> + IndirectArguments
@@ -964,11 +968,13 @@ public class ImpostorRenderer : MonoBehaviour
 
             BuildSlotPrototypes(allBlotches, blotchOffsets);
             TightenChunkBounds(chunkData, allBlotches, blotchOffsets);
+            LoadConflictBits(allBlotches);
         }
         else
         {
             globalBlotchBuffer = new ComputeBuffer(1, BLOTCH_STRIDE, ComputeBufferType.Structured);
             blotchOffsetBuffer = new ComputeBuffer(1, sizeof(uint) * 2, ComputeBufferType.Structured);
+            LoadConflictBits(null);
         }
 
         // ---- 2. Chunk visibility data ----
@@ -1043,10 +1049,7 @@ public class ImpostorRenderer : MonoBehaviour
             cellStartPosBuffer = new ComputeBuffer(1, sizeof(float) * 2, ComputeBufferType.Structured);
         }
 
-        // ---- 3. Conflict grid arena ----
-        int arenaSize = ConflictGridDefines.ArenaUints;
-        conflictGridArena = new ComputeBuffer(arenaSize, sizeof(uint),
-            ComputeBufferType.Structured);
+        // ---- 3. (Conflict grid arena removed: ground-cover conflicts are baked, see LoadConflictBits.) ----
 
         // ---- 4. Instance output buffer (re-allocated below after bucketCount is known) ----
 
@@ -2390,7 +2393,7 @@ public class ImpostorRenderer : MonoBehaviour
         // Expand kernel.
         impostorSolverCompute.SetBuffer(kernelExpand, ShaderIDs.ChunkVisibilityBuffer, chunkVisibilityBuffer);
         impostorSolverCompute.SetBuffer(kernelExpand, ShaderIDs.GlobalBlotchBuffer, globalBlotchBuffer);
-        impostorSolverCompute.SetBuffer(kernelExpand, ShaderIDs.ConflictGridArena, conflictGridArena);
+        BindConflictBits();
         impostorSolverCompute.SetBuffer(kernelExpand, ShaderIDs.VisibleChunkList, visibleChunkListBuffer);
          impostorSolverCompute.SetBuffer(kernelExpand, ShaderIDs.VisibilityCount, visibilityCountBuffer);
         impostorSolverCompute.SetBuffer(kernelExpand, ShaderIDs.InstanceOutputBuffer, instanceOutputBuffer);
@@ -2520,9 +2523,6 @@ public class ImpostorRenderer : MonoBehaviour
         impostorSolverCompute.SetInt(ShaderIDs.BucketCount, bucketCount);
         impostorSolverCompute.SetInt(ShaderIDs.MaxLodsPerBucket, MAX_LODS_PER_BUCKET);
         impostorSolverCompute.SetInt(ShaderIDs.MaxVisibleChunks, ConflictGridDefines.MaxVisibleChunks);
-        impostorSolverCompute.SetInt(ShaderIDs.ArenaUints, ConflictGridDefines.ArenaUints);
-        impostorSolverCompute.SetInt(ShaderIDs.SlabHeaderUints, ConflictGridDefines.SlabHeaderUints);
-        impostorSolverCompute.SetInt(ShaderIDs.CellsPerUint, ConflictGridDefines.CellsPerUint);
         impostorSolverCompute.SetInt(ShaderIDs.MinX, minX);
         impostorSolverCompute.SetInt(ShaderIDs.NumberOfChunks, numberOfChunks);
         impostorSolverCompute.SetInt(ShaderIDs.MapsPerFace, mapsPerRow);
@@ -2533,11 +2533,7 @@ public class ImpostorRenderer : MonoBehaviour
         impostorSolverCompute.SetFloat(ShaderIDs.HalfChunkLinearSize, halfChunkLinearSize);
         impostorSolverCompute.SetInt("_MaxDistanceBatches", MAX_DISTANCE_BATCHES);
         
-        int slabStrideUints = ConflictGridDefines.SlabHeaderUints +
-            (ConflictGridDefines.resolution * ConflictGridDefines.resolution + ConflictGridDefines.CellsPerUint - 1) / ConflictGridDefines.CellsPerUint;
-        impostorSolverCompute.SetInt(ShaderIDs.SlabStride, slabStrideUints);
         impostorSolverCompute.SetInt(ShaderIDs.NumBuckets, bucketCount);
-        impostorSolverCompute.SetInt(ShaderIDs.ConflictGridResolution, ConflictGridDefines.resolution);
 
         if (globalHeightmapArrays != null)
             BindGlobalHeightmapsToKernel(kernelExpand);
@@ -2613,7 +2609,8 @@ public class ImpostorRenderer : MonoBehaviour
     {
         globalBlotchBuffer?.Release();        globalBlotchBuffer = null;
         chunkVisibilityBuffer?.Release();     chunkVisibilityBuffer = null;
-        conflictGridArena?.Release();         conflictGridArena = null;
+        conflictBitsBuffer?.Release();        conflictBitsBuffer = null;
+        conflictRangeBuffer?.Release();       conflictRangeBuffer = null;
         instanceOutputBuffer?.Release();      instanceOutputBuffer = null;
         argsBuffer?.Release();                argsBuffer = null;
         visibleChunkListBuffer?.Release();    visibleChunkListBuffer = null;
@@ -2696,6 +2693,122 @@ public class ImpostorRenderer : MonoBehaviour
     }
 
     /// <summary>Reads the GPU's heightmap slice requests, hands them to the streamer, clears them.</summary>
+    // ===== Baked ground-cover conflicts =====
+
+    [Header("Baked ground-cover conflicts")]
+    [Tooltip("Apply the baked rejections (spacing + footprints) on every chunk LOD. Off = only chunk-LOD0 chunks " +
+             "at mesh LOD0, exactly where the old runtime conflict grid worked.")]
+    [SerializeField] private bool conflictBitsAllLODs = false;
+    private bool conflictBakeRunning;
+
+    private float ChunkSizeMeters => halfChunkLinearSize * 2f;
+
+    private ConflictBake.Layout BakeLayout() => new ConflictBake.Layout
+    {
+        chunkSize = ChunkSizeMeters, minX = minX, numChunks = numberOfChunks, mapsPerRow = mapsPerRow
+    };
+
+    /// <summary>Loads ConflictBits.bytes, checks it against the current blotches + registry and uploads it.
+    /// Stale / missing bits are an ERROR (ground cover then spawns without any conflict rejection).</summary>
+    private void LoadConflictBits(BlotchData[] blotches)
+    {
+        conflictBitsBuffer?.Release(); conflictBitsBuffer = null;
+        conflictRangeBuffer?.Release(); conflictRangeBuffer = null;
+        conflictBitsActive = false;
+
+        uint[] ranges = null;
+        ulong totalBits = 0;
+        string problem = null;
+        if (blotches == null || blotches.Length == 0) problem = "no blotches";
+        else
+        {
+            float dm0 = DensityMultiplierForLOD(0);
+            ranges = ConflictBake.BuildRanges(blotches, prototypeRegistry, dm0, out totalBits);
+            if (totalBits > 0)
+            {
+                ulong fp = ConflictBake.Fingerprint(blotches, prototypeRegistry, dm0, ChunkSizeMeters);
+                uint[] words = ConflictBake.Read(ConflictBake.FilePath, out ulong fileFp, out ulong fileBits, out string err);
+                if (words == null) problem = err;
+                else if (fileFp != fp || fileBits != totalBits)
+                    problem = "STALE: blotches, prototype conflict settings (clear radius, instanceAlways, conflict category, " +
+                              "auto thinning, LOD0 keep fraction), the forest mix palette or the LOD0 density multiplier changed since the bake";
+                else
+                {
+                    conflictBitsBuffer = new ComputeBuffer(Mathf.Max(1, words.Length), sizeof(uint));
+                    conflictBitsBuffer.SetData(words);
+                    conflictRangeBuffer = new ComputeBuffer(blotches.Length, sizeof(uint) * 2);
+                    conflictRangeBuffer.SetData(ranges);
+                    conflictBitsActive = true;
+                    ConflictBitsStatus = $"active: {totalBits:N0} candidate instances, {words.Length * 4 / 1048576f:F1} MB";
+                }
+            }
+            else problem = "no ground-cover cluster blotches";
+        }
+
+        if (!conflictBitsActive)
+        {
+            ConflictBitsStatus = "INACTIVE: " + problem;
+            if (problem != "no blotches" && problem != "no ground-cover cluster blotches")
+                Debug.LogError("[ConflictBits] Ground-cover conflict bits are NOT applied: " + problem + ". " +
+                    "Grass spawns without spacing or clearing around trunks/objects until you re-bake: enter play mode and run " +
+                    "ImpostorRenderer > 'Bake Conflict Bits' (context menu).");
+            conflictBitsBuffer = new ComputeBuffer(1, sizeof(uint));
+            conflictBitsBuffer.SetData(new uint[1]);
+            conflictRangeBuffer = new ComputeBuffer(1, sizeof(uint) * 2);
+            conflictRangeBuffer.SetData(new uint[] { ConflictBake.NoRange, 0u });
+        }
+        else Debug.Log("[ConflictBits] " + ConflictBitsStatus);
+        if (IsInitialized) BindConflictBits();
+    }
+
+    private void BindConflictBits()
+    {
+        if (impostorSolverCompute == null || kernelExpand < 0 || conflictBitsBuffer == null) return;
+        impostorSolverCompute.SetBuffer(kernelExpand, "_ConflictBits", conflictBitsBuffer);
+        impostorSolverCompute.SetBuffer(kernelExpand, "_ConflictBitRange", conflictRangeBuffer);
+        impostorSolverCompute.SetInt("_ConflictBitsMode", !conflictBitsActive ? 0 : (conflictBitsAllLODs ? 2 : 1));
+        MarkSolveDirty();
+    }
+
+    /// <summary>Bakes ground-cover conflicts for the loaded map (play mode): reads the blotches back from
+    /// the GPU (exact runtime order), bakes on worker threads, writes ConflictBits.bytes and applies it.</summary>
+    [ContextMenu("Bake Conflict Bits")]
+    public void BakeConflictBits()
+    {
+        if (!Application.isPlaying || globalBlotchBuffer == null) { Debug.LogError("[ConflictBits] Enter play mode first (the bake reads the loaded map)."); return; }
+        if (conflictBakeRunning) { Debug.LogWarning("[ConflictBits] A bake is already running."); return; }
+        StartCoroutine(BakeConflictBitsRoutine());
+    }
+
+    private IEnumerator BakeConflictBitsRoutine()
+    {
+        conflictBakeRunning = true;
+        var blotches = new BlotchData[globalBlotchBuffer.count];
+        globalBlotchBuffer.GetData(blotches);
+        float dm0 = DensityMultiplierForLOD(0);
+        uint[] ranges = ConflictBake.BuildRanges(blotches, prototypeRegistry, dm0, out ulong totalBits);
+        ulong fp = ConflictBake.Fingerprint(blotches, prototypeRegistry, dm0, ChunkSizeMeters);
+        var layout = BakeLayout();
+        var reg = prototypeRegistry;
+        float progress = 0f;
+        string report = null;
+        var sw = System.Diagnostics.Stopwatch.StartNew();
+        Debug.Log($"[ConflictBits] Baking {totalBits:N0} candidate instances on {System.Environment.ProcessorCount} threads...");
+        var task = System.Threading.Tasks.Task.Run(() =>
+            ConflictBake.Bake(blotches, reg, dm0, layout, ranges, totalBits, p => progress = p, out report));
+        float lastLog = Time.realtimeSinceStartup;
+        while (!task.IsCompleted)
+        {
+            if (Time.realtimeSinceStartup - lastLog > 5f) { lastLog = Time.realtimeSinceStartup; Debug.Log($"[ConflictBits] {progress * 100f:F0}%..."); }
+            yield return null;
+        }
+        conflictBakeRunning = false;
+        if (task.IsFaulted || task.IsCanceled) { Debug.LogError("[ConflictBits] Bake failed: " + task.Exception); yield break; }
+        ConflictBake.Write(ConflictBake.FilePath, fp, totalBits, task.Result);
+        Debug.Log($"[ConflictBits] Baked in {sw.Elapsed.TotalSeconds:F1} s: {report}. Written to {ConflictBake.FilePath}.");
+        LoadConflictBits(blotches);
+    }
+
     private void RequestHeightmapRequestReadback()
     {
         if (cullStatsBuffer == null || hmStreamer == null || hmReqPending > 2) return;

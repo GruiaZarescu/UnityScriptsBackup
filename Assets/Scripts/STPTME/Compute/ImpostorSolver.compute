@@ -100,7 +100,18 @@ StructuredBuffer<uint> _GlobalChunkRingBuffer;
 // Per prototype, MAX_BUCKET_LODS entries: first ring of each mesh LOD. Entry 0 == 0xFFFFFFFF
 // means the prototype has no chunkRingsPerLOD table -> mesh LOD = chunk LOD (legacy 1:1).
 StructuredBuffer<uint> _ProtoLODRings;
-RWStructuredBuffer<uint> _ConflictGridArena;
+// Baked ground-cover conflicts (ConflictBake.cs): bit = 1 -> instance rejected (spacing / footprint).
+// _ConflictBitRange[blotch] = (first bit, bit count), first bit 0xFFFFFFFF = not a candidate.
+StructuredBuffer<uint>  _ConflictBits;
+StructuredBuffer<uint2> _ConflictBitRange;
+uint _ConflictBitsMode;   // 0 = off (missing/stale bake), 1 = chunk-LOD0 + mesh LOD0 only, 2 = every LOD
+bool ConflictRejected(uint blotchIdx, uint inst)
+{
+    uint2 r = _ConflictBitRange[blotchIdx];
+    if (r.x == 0xFFFFFFFFu || inst >= r.y) return false;
+    uint bit = r.x + inst;
+    return ((_ConflictBits[bit >> 5] >> (bit & 31u)) & 1u) != 0u;
+}
 StructuredBuffer<uint> _BucketMap;
 
 // 24 bytes (was 32): the per-instance seed was never read by any shader, and the two scale
@@ -698,25 +709,6 @@ uint PackMeta(uint p, uint l, uint r, uint s)
 
 uint CellIdx(uint x, uint y, uint res) { return y * res + x; }
 
-bool TryClaim(RWStructuredBuffer<uint> arena, uint slab, uint ci, uint want)
-{
-    uint off = SLAB_HEADER + ci / CELLS_PER_UINT;
-    uint sh  = (ci % CELLS_PER_UINT) * BITS_PER_CELL;
-    uint addr = slab + off;
-    uint mask = 0xFu << (int)sh;
-    uint original;
-    uint oldVal = arena[addr];
-    [loop] for (int iter = 0; iter < 8; iter++)
-    {
-        uint cellVal = (oldVal >> (int)sh) & 0xFu;
-        if (cellVal >= want) return false;
-        uint newVal = (oldVal & ~mask) | ((want << (int)sh) & mask);
-        InterlockedCompareExchange(arena[addr], oldVal, newVal, original);
-        if (original == oldVal) return true;
-        oldVal = original;
-    }
-    return false;
-}
 
 static const float3 FACE_LOCAL_UP[6] = {
     float3(0,1,0), float3(0,-1,0), float3(-1,0,0), float3(1,0,0), float3(0,0,1), float3(0,0,-1)
@@ -1085,7 +1077,6 @@ void CSVisibility(uint3 id : SV_DispatchThreadID)
 // Distance-mode blotches are skipped here; they go through the
 // two-phase instance-parallel path below. Conflict grid preserved.
 // =================================================================
-groupshared uint gs_slab;
 
 // ---- Forest mix pick (mirrors ForestMixPalette.Pick / MixBlotchHash) ----
 uint MixBlotchHash(uint seedAndDensity, uint packedPos)
@@ -1157,27 +1148,11 @@ void CSExpandBlotches(uint3 gid : SV_GroupID, uint3 gtid : SV_GroupThreadID)
     uint storageSlot = 0;
     uint chunkLOD = 255;
     BlotchRange range = (BlotchRange)0;
-    uint res = _ConflictGridResolution;
-    uint cellsUints = 0;
 
     if (validChunk) { storageSlot = _VisibleChunkList[gid.x]; if (storageSlot == 0xFFFFFFFF) validChunk = false; }
     if (validChunk) { chunkLOD = _GlobalChunkLODBuffer[storageSlot]; if (chunkLOD == 255) validChunk = false; }
     if (validChunk) { range = _BlotchOffsetBuffer[storageSlot]; if (range.count == 0) validChunk = false; }
-    if (validChunk) { cellsUints = (res * res + CELLS_PER_UINT - 1) / CELLS_PER_UINT; }
 
-    if (validChunk && chunkLOD == 0)
-    {
-        gs_slab = gid.x * _SlabStride;
-        if (t == 0)
-        {
-            _ConflictGridArena[gs_slab + 0] = _TimeMS;
-            _ConflictGridArena[gs_slab + 1] = storageSlot;
-            _ConflictGridArena[gs_slab + 2] = cellsUints;
-            _ConflictGridArena[gs_slab + 3] = 0;
-        }
-        for (uint i = t; i < cellsUints; i += EXPAND_TILE)
-            _ConflictGridArena[gs_slab + SLAB_HEADER + i] = 0;
-    }
     // Tile count through groupshared + sync, so the loop below is provably uniform for the barriers.
     if (t == 0) gs_tiles = validChunk ? (range.count + EXPAND_TILE - 1) / EXPAND_TILE : 0u;
 
@@ -1278,7 +1253,6 @@ void CSExpandBlotches(uint3 gid : SV_GroupID, uint3 gtid : SV_GroupThreadID)
             float base_lx = (bl.packedPos & 0xFFFFu) / 65535.0;
             float base_lz = ((bl.packedPos >> 16) & 0xFFFFu) / 65535.0;
             float radius = UnpackBlotchRadius(bl.seedAndDensity);
-            uint conflict = UnpackConflict(bl.packedMeta);
             uint seed = bl.seedAndDensity & 0xFFFFu;
             uint hi = (seed << 16) | (inst & 0xFFFFu);
 
@@ -1314,16 +1288,9 @@ void CSExpandBlotches(uint3 gid : SV_GroupID, uint3 gtid : SV_GroupThreadID)
                                                          base_lx + uv_dx / uvToAngular, base_lz + uv_dz / uvToAngular);
             if (bubbleTest && InsidePrefabBubble(instanceDir)) continue;   // a prefab right now
 
-            // Conflict grid (chunk-LOD0 slab only; instanceAlways only — see the CPU bubble). Runs
-            // before the frustum test, so dedup doesn't change as the camera turns.
-            if (selLOD == 0 && chunkLOD == 0 && radius >= 0.001 && IsInstanceAlways(p))
-            {
-                float gridLX = saturate(base_lx + cos(ang) * dst / chunkWorldSize);
-                float gridLZ = saturate(base_lz + sin(ang) * dst / chunkWorldSize);
-                uint cxi = min((uint)max((int)(gridLX * res), 0), res - 1);
-                uint cyi = min((uint)max((int)(gridLZ * res), 0), res - 1);
-                if (!TryClaim(_ConflictGridArena, gs_slab, CellIdx(cxi, cyi, res), conflict)) continue;
-            }
+            // Baked ground-cover conflicts (spacing + footprints): one bit read, deterministic.
+            if (_ConflictBitsMode == 2u || (_ConflictBitsMode == 1u && selLOD == 0 && chunkLOD == 0))
+                if (ConflictRejected(gs_blotchIdx[j], inst)) continue;
 
             uint bucketIdx = _BucketMap[p * MAX_BUCKET_LODS + selLOD];
             // Debug: slot 0 = (chunkLOD, selectedLOD, bucketIdx, protoMaxLOD) for the traced prototype.

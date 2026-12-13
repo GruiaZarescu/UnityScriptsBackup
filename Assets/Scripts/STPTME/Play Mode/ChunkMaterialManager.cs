@@ -802,16 +802,18 @@ public class ChunkMaterialManager
     {
         normalTierWidths[tier]        = width;
         normalTierHeights[tier]       = height;
-        normalTierSliceCapacity[tier] = initialSliceCapacity;
+        int capacity = InitialCapacityFor(width * 2);   // normal tiles are half the splat resolution per tier
+        normalTierSliceCapacity[tier] = capacity;
 
-        Texture2DArray arr = new Texture2DArray(width, height, initialSliceCapacity,
+        Texture2DArray arr = new Texture2DArray(width, height, capacity,
             TextureFormat.RGB24, mipChain: false, linear: true);
         arr.filterMode = FilterMode.Bilinear;
         arr.wrapMode   = TextureWrapMode.Clamp;
         arr.name       = $"Normalmap_T{tier}";
+        DropCpuCopy(arr);
         normalArrays[tier] = arr;
 
-        for (int i = initialSliceCapacity - 1; i >= 0; i--)
+        for (int i = capacity - 1; i >= 0; i--)
             normalFreeSlices[tier].Push(i);
 
         normalStagingTextures[tier] = new Texture2D(width, height, TextureFormat.RGB24, mipChain: false, linear: true);
@@ -833,6 +835,7 @@ public class ChunkMaterialManager
         newArr.filterMode = FilterMode.Bilinear;
         newArr.wrapMode   = TextureWrapMode.Clamp;
         newArr.name       = $"Normalmap_T{tier}";
+        DropCpuCopy(newArr);
 
         for (int s = 0; s < oldCapacity; s++)
             Graphics.CopyTexture(oldArr, s, 0, newArr, s, 0);
@@ -1085,25 +1088,42 @@ public class ChunkMaterialManager
     /// Creates Texture2DArrays for one tier, initializes its free-list and staging texture.
     /// Called lazily on the first AllocateSlice for this tier.
     /// </summary>
+    /// <summary>Starting pool depth for a tier. High-resolution tiers only cover the few chunks
+    /// nearest the player (measured: 2 of 64 slots used at 514², 4 of 64 at 258²), so they start
+    /// small; every pool still doubles on demand.</summary>
+    private int InitialCapacityFor(int width)
+        => width >= 500 ? Mathf.Min(8, initialSliceCapacity)
+         : width >= 250 ? Mathf.Min(16, initialSliceCapacity)
+         : initialSliceCapacity;
+
+    /// <summary>Slices are written via staging + Graphics.CopyTexture, so the arrays need no CPU copy.</summary>
+    private static void DropCpuCopy(Texture2DArray arr)
+    {
+        if (SystemInfo.copyTextureSupport != UnityEngine.Rendering.CopyTextureSupport.None)
+            arr.Apply(false, true);
+    }
+
     private void CreateSplatmapArraysForTier(int tier, int width, int height)
     {
+        int capacity = InitialCapacityFor(width);
         tierWidths[tier]        = width;
         tierHeights[tier]       = height;
-        tierSliceCapacity[tier] = initialSliceCapacity;
+        tierSliceCapacity[tier] = capacity;
 
         splatmapArrays[tier] = new Texture2DArray[splatGroupCount];
         for (int g = 0; g < splatGroupCount; g++)
         {
-            Texture2DArray arr = new Texture2DArray(width, height, initialSliceCapacity,
+            Texture2DArray arr = new Texture2DArray(width, height, capacity,
                 TextureFormat.RGBA32, mipChain: false, linear: true);
             arr.filterMode = FilterMode.Bilinear;
             arr.wrapMode   = TextureWrapMode.Clamp; // splatmaps don't tile
             arr.name       = $"Splatmap_T{tier}_G{g}";
+            DropCpuCopy(arr);
             splatmapArrays[tier][g] = arr;
         }
 
         // Fill free-list (all slices available, push in reverse so lowest pops first)
-        for (int i = initialSliceCapacity - 1; i >= 0; i--)
+        for (int i = capacity - 1; i >= 0; i--)
             freeSlices[tier].Push(i);
 
         // Staging texture at this tier's resolution (reused for each slice upload)
@@ -1139,6 +1159,7 @@ public class ChunkMaterialManager
             newArr.filterMode = FilterMode.Bilinear;
             newArr.wrapMode   = TextureWrapMode.Clamp;
             newArr.name       = $"Splatmap_T{tier}_G{g}";
+            DropCpuCopy(newArr);
 
             // GPU-to-GPU copy of existing slices
             for (int s = 0; s < oldCapacity; s++)

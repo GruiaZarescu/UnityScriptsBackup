@@ -353,6 +353,12 @@ public class MapObjectPrototypeRegistry : ScriptableObject
                + "Grass allows canopies on top, trunks block everything.")]
         public byte conflictCategory = 4; // Default to Trunk (blocks all)
 
+        [Tooltip("Ground cover (instanceAlways prototypes) is not spawned within this radius (metres, x the blotch's " +
+                 "authored width) around every instance of this prototype: trunks, rocks, map objects. 0 = no clearing.\n" +
+                 "BAKED: run ImpostorRenderer > 'Bake Conflict Bits' (play mode) after changing it. Play start reports " +
+                 "an error while the bake is stale.")]
+        [Min(0f)] public float groundCoverClearRadius = 0f;
+
         // ── Size variability ────────────────────────────────────────────────
         [Header("Size Variability")]
         [Tooltip("Deterministic size variation per instance. Same seed = same size in both prefab and instanced pipelines.")]
@@ -616,6 +622,36 @@ public class MapObjectPrototypeRegistry : ScriptableObject
 #endif
 
 
+    private void WarnIfConflictInputsChanged()
+    {
+        if (entries == null) return;
+        var snap = new float[entries.Length * 5];
+        for (int i = 0; i < entries.Length; i++)
+        {
+            var e = entries[i];
+            if (e == null) continue;
+            snap[i * 5] = e.groundCoverClearRadius;
+            snap[i * 5 + 1] = e.instanceAlways ? 1f : 0f;
+            snap[i * 5 + 2] = e.conflictCategory;
+            snap[i * 5 + 3] = e.autoThinning ? 1f : 0f;
+            snap[i * 5 + 4] = e.lodKeepFractions != null && e.lodKeepFractions.Length > 0 ? e.lodKeepFractions[0] : 1f;
+        }
+        if (_conflictInputsSnapshot != null && _conflictInputsSnapshot.Length == snap.Length)
+        {
+            for (int i = 0; i < snap.Length; i++)
+            {
+                if (snap[i] == _conflictInputsSnapshot[i]) continue;
+                var e = entries[i / 5];
+                Debug.LogWarning($"[ConflictBits] '{e?.name}' changed a baked ground-cover input " +
+                    "(clear radius / instanceAlways / conflict category / auto thinning / LOD0 keep fraction). " +
+                    "Re-run ImpostorRenderer > 'Bake Conflict Bits' in play mode, or ground cover will use stale results " +
+                    "(play start will report it as an error until you do).");
+                break;
+            }
+        }
+        _conflictInputsSnapshot = snap;
+    }
+
     // ── Lookup ───────────────────────────────────────────────────────────
 
     /// <summary>
@@ -691,8 +727,13 @@ public class MapObjectPrototypeRegistry : ScriptableObject
         }
     }
 
+    // Snapshot of the baked-conflict inputs, to warn the moment one is edited in the inspector.
+    [System.NonSerialized] private float[] _conflictInputsSnapshot;
+
     private void OnValidate()
     {
+        WarnIfConflictInputsChanged();
+
         // Auto-populate names from source prefabs in editor
         if (entries != null)
         {

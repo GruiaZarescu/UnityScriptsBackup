@@ -344,6 +344,7 @@ public static class CellFileBaking
         CellBuildBuffer buffer,
         bool[] validChunks)
     {
+        ConflictBake.NotifyBlotchDataRewritten();
         string tempPath = outputPath + ".tmp";
 
         try
@@ -435,6 +436,7 @@ public static class CellFileBaking
         byte subdPow2,
         ushort chunksPerCellAxis)
     {
+        ConflictBake.NotifyBlotchDataRewritten();
         string tempPath = outputPath + ".tmp";
 
         try
