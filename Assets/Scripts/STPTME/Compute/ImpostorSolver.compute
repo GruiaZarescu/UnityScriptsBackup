@@ -1212,6 +1212,14 @@ void CSExpandBlotches(uint3 gid : SV_GroupID, uint3 gtid : SV_GroupThreadID)
                     cDist = _SphereRadius * atan2(length(cross(cDir, eyeDir)), dot(cDir, eyeDir));
                     if (useAuto) AutoKeepWidth(protoIdx, cDist, 1.0, false, autoKeep, autoWidth);
                 }
+                // Index-based density pruning (KeepInstanceByIndex, same as the distance path):
+                // only indices below ceil(ic * keep) can survive, so launch just those. Mixes pick
+                // the species (and its keep) per instance, so they launch everything.
+                if (!isMix)
+                {
+                    float keep = useAuto ? autoKeep : KeepFractionForLOD(protoIdx, selectedLOD);
+                    if (keep < 0.999) ic = min(ic, (uint)ceil(ic * keep));
+                }
                 info = (protoIdx & 0xFFFu) | ((selectedLOD & 0xFu) << 12)
                      | (isMix ? (1u << 16) : 0u) | (bubbleTest ? (1u << 17) : 0u) | (useAuto ? (1u << 18) : 0u);
             }
@@ -1275,10 +1283,17 @@ void CSExpandBlotches(uint3 gid : SV_GroupID, uint3 gtid : SV_GroupThreadID)
                 if (uAuto) AutoKeepWidth(p, gs_cDist[j], 1.0, false, aKeep, aWidth);
             }
 
-            // Per-LOD density pruning (lodKeepFractions). Same stable hash as the distance path,
-            // so thinning is nested and nothing flickers as chunks change LOD.
+            // Per-LOD density pruning (lodKeepFractions / auto thinning): index-based and nested,
+            // exactly like the distance path. Phase 1 already launched only ceil(ic * keep) instances
+            // of non-mix blotches; this decides the fractional last slot (and mix species).
             float keep = uAuto ? aKeep : KeepFractionForLOD(p, selLOD);
-            if (keep < 0.999 && (pcg_hash(hi + 0xBEEFu) / 4294967296.0) > keep) continue;
+            if (keep < 0.999)
+            {
+                float density = UnpackBlotchDensity(bl.seedAndDensity, bl.packedMeta);
+                float area = radius > 0.001 ? 3.14159 * radius * radius : 1.0;
+                uint icFull = radius < 0.001 ? 1u : min((uint)ceil(density * _DensityMultiplierPerLOD[min(chunkLOD, 7)] * area), MAX_BLOTCH_INST);
+                if (!KeepInstanceByIndex(inst, icFull, keep, hi)) continue;
+            }
 
             uint h1 = pcg_hash(hi); uint h2 = pcg_hash(h1 + 1);
             float ang = (h1 / 4294967296.0) * 6.283185;

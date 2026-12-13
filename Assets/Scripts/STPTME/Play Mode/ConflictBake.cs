@@ -32,7 +32,7 @@ using UnityEngine;
 public static class ConflictBake
 {
     public const uint FileMagic = 0x54494243u;   // "CBIT"
-    public const uint Version = 1;               // bump when the rules or instance math change
+    public const uint Version = 2;               // bump when the rules or instance math change (2: index-based pruning)
     public const int GridRes = 225;              // cells per chunk side (was ConflictGridDefines.resolution)
     public const int MaxBlotchInst = 4096;       // ImpostorSolver MAX_BLOTCH_INST
     public const uint NoRange = 0xFFFFFFFFu;
@@ -216,11 +216,17 @@ public static class ConflictBake
         pz = gcy + baseLz + dz;
     }
 
-    private static bool PrunedAtLOD0(in BlotchData b, uint inst, float keep0)
+    /// <summary>Mirror of ImpostorSolver KeepInstanceByIndex: instance i survives keep k iff
+    /// i &lt; count*k, the fractional last slot decided by a stable hash.</summary>
+    private static bool PrunedAtLOD0(in BlotchData b, uint inst, uint count, float keep0)
     {
         if (keep0 >= 0.999f) return false;
+        float target = count * keep0;
+        uint whole = (uint)target;
+        if (inst < whole) return false;
+        if (inst > whole) return true;
         uint hi = (b.Seed << 16) | (inst & 0xFFFFu);
-        return BlotchHash.PCGHash(hi + 0xBEEFu) / 4294967296.0 > keep0;
+        return !(BlotchHash.PCGHash(hi + 0xBEEFu) / 4294967296.0 < (target - whole));
     }
 
     /// <summary>Bakes the rejection bits. Heavy (hundreds of millions of instances): runs on worker
@@ -348,7 +354,7 @@ public static class ConflictBake
                         ulong catKey = (ulong)(15 - Math.Min(15, (int)b.ConflictCategory)) << 45;
                         for (uint inst = 0; inst < count; inst++)
                         {
-                            if (PrunedAtLOD0(b, inst, k0)) continue;
+                            if (PrunedAtLOD0(b, inst, count, k0)) continue;
                             InstancePos(b, gcx, gcy, inst, L.chunkSize, out float px, out float pz);
                             if ((int)Math.Floor(px) != tx || (int)Math.Floor(pz) != tz) continue;   // lands in another chunk
                             int cxI = Math.Min(GridRes - 1, (int)((px - tx) * GridRes));
