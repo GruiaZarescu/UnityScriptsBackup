@@ -20,6 +20,7 @@ public static class BlotchBaker
 {
     public const int BLOTCH_INSTANCE_SIZE = 20; // on-disk record incl. packedRotation (see CellFileBaking.GROUP_FLAG_BLOTCH_EXT)
     private static HashSet<int> _warnedMissingDefault = new HashSet<int>();
+    private static HashSet<int> _warnedMissingMix = new HashSet<int>();
 
     // Cached Unity-prototype-index -> registry-array-index map, one per registry instance.
     // Rebuilt lazily; invalidated whenever ResetBakeWarnings() is called (start of a bake run),
@@ -66,6 +67,7 @@ public static class BlotchBaker
     public static void ResetBakeWarnings()
     {
         _warnedMissingDefault.Clear();
+        _warnedMissingMix.Clear();
         _unityIndexCache.Clear(); // also refreshes the Unity-index mapping for this run
     }
 
@@ -236,6 +238,34 @@ public static class BlotchBaker
             }
 
 
+            // Forest mix: the tree carries the stand, the palette decides the species per instance.
+            // The conflict category comes from the mix's members (they all share one), not the carrier.
+            int mixToApply = -1;
+            if (hasOverride && blotchOverride.mix > 0)
+            {
+                int mi = blotchOverride.MixIndex;
+                var pal = prototypeRegistry.forestMixPalette;
+                int rep = pal != null && mi < pal.MixCount ? pal.Representative(mi) : -1;
+                var repEntry = prototypeRegistry.GetEntry(rep);
+                if (repEntry == null)
+                {
+                    if (_warnedMissingMix.Add(mi))
+                        Debug.LogWarning($"[BlotchBaker] Override uses forest mix {mi}, but the registry " +
+                            (pal == null ? "has no ForestMixPalette" : $"palette has no usable mix {mi} ({pal.MixCount} mixes)") +
+                            $" — baked as plain \"{proto.name}\".");
+                }
+                else
+                {
+                    if (_warnedMissingMix.Add(10000 + mi))
+                    {
+                        string problem = pal.Validate(mi, prototypeRegistry);
+                        if (problem != null) Debug.LogWarning($"[BlotchBaker] Forest mix '{pal.MixName(mi)}': {problem}");
+                    }
+                    mixToApply = mi;
+                    conflictCategory = repEntry.conflictCategory;
+                }
+            }
+
                 var blotch = new BlotchData(
                 chunkPacked: cellPacked,
                 face: face,
@@ -250,6 +280,7 @@ public static class BlotchBaker
                 authoredScale: authoredScale
             );
 
+            if (mixToApply >= 0) blotch.SetMixIndex(mixToApply);
             blotchList.Add(blotch);
         }
     }

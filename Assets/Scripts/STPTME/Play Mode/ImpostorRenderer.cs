@@ -104,11 +104,29 @@ public class ImpostorRenderer : MonoBehaviour
     // top of per-chunk culling). Read back every frame and summed here.
     private ComputeBuffer cullStatsBuffer;      // 2 uints per bucket
     private ComputeBuffer protoBoundsBuffer;    // float2 per prototype: (centre height, radius)
+    private ComputeBuffer mixHeadersBuffer;     // uint4 per forest mix: (entry offset, count, patchiness·65536, 0)
+    private ComputeBuffer mixEntriesBuffer;     // uint per member: proto | cumulative bound << 16
     private ulong[] cullEmittedSum, cullOutsideSum;
     private int cullStatsSamples;
     private int cullStatsPending;
     /// <summary>Turns the per-instance frustum counters on/off (costs a little GPU time while on).</summary>
     public bool CullStatsEnabled { get; set; }
+
+    [Header("Per-instance frustum culling")]
+    [Tooltip("Drops instances outside the camera frustum before they take a bucket slot (chunk-level culling " +
+             "alone keeps every instance of a partly visible chunk).")]
+    [SerializeField] private bool perInstanceCulling = true;
+    [Tooltip("Only meshes with at least this many vertices are tested: a 3-vertex billboard is cheaper to draw than to test.")]
+    [SerializeField, Min(0)] private int perInstanceCullMinVertices = 8;
+    [Tooltip("Test spheres (instances and chunks) are stretched this far (m) along the sun's direction, so objects " +
+             "just off screen still cast their shadows into view. 0 = plain frustum.")]
+    [SerializeField, Min(0f)] private float shadowCasterMargin = 20f;
+    [Tooltip("Directional light for the shadow margin. Empty = RenderSettings.sun, else the first directional light.")]
+    [SerializeField] private Light shadowLight;
+    private ComputeBuffer bucketCullableBuffer;   // uint per bucket: 1 = mesh has >= perInstanceCullMinVertices
+    private int _builtCullMinVertices = -1;
+    private float _nextLightSearch;
+    public bool PerInstanceCulling { get => perInstanceCulling; set => perInstanceCulling = value; }
     public int CullStatsSamples => cullStatsSamples;
 
     public void ResetCullStats()
@@ -443,6 +461,76 @@ public class ImpostorRenderer : MonoBehaviour
 
     private int _boundCubeProjection = -1;
 
+    /// <summary>Per bucket: 1 when its mesh has at least perInstanceCullMinVertices vertices. Rebuilt
+    /// (and rebound) when the threshold changes in the inspector.</summary>
+    private void BuildBucketCullable()
+    {
+        var flags = new uint[Mathf.Max(bucketCount, 1)];
+        for (int b = 0; b < bucketCount; b++)
+            flags[b] = buckets[b].mesh != null && buckets[b].mesh.vertexCount >= perInstanceCullMinVertices ? 1u : 0u;
+        if (bucketCullableBuffer == null || bucketCullableBuffer.count != flags.Length)
+        {
+            bucketCullableBuffer?.Release();
+            bucketCullableBuffer = new ComputeBuffer(flags.Length, sizeof(uint));
+            if (kernelExpand >= 0 && kernelGenerateDistance >= 0)
+                foreach (int k in new[] { kernelExpand, kernelGenerateDistance })
+                    impostorSolverCompute.SetBuffer(k, "_BucketCullable", bucketCullableBuffer);
+        }
+        bucketCullableBuffer.SetData(flags);
+        _builtCullMinVertices = perInstanceCullMinVertices;
+    }
+
+    /// <summary>Per frame: culling toggle and the shadow sweep (half of sunDirection · margin, and its length).</summary>
+    private void UploadCullingParams()
+    {
+        if (_builtCullMinVertices != perInstanceCullMinVertices && bucketCullableBuffer != null) BuildBucketCullable();
+        impostorSolverCompute.SetInt("_PerInstanceCulling", perInstanceCulling ? 1 : 0);
+
+        if ((shadowLight == null || shadowLight.type != LightType.Directional) && Time.unscaledTime >= _nextLightSearch)
+        {
+            _nextLightSearch = Time.unscaledTime + 2f;   // don't scan the scene every frame when there is none
+            shadowLight = RenderSettings.sun;
+            if (shadowLight == null)
+                foreach (var l in FindObjectsByType<Light>(FindObjectsSortMode.None))
+                    if (l.type == LightType.Directional && l.isActiveAndEnabled) { shadowLight = l; break; }
+        }
+        Vector4 sweep = Vector4.zero;
+        if (shadowLight != null && shadowLight.shadows != LightShadows.None && shadowCasterMargin > 0f)
+        {
+            Vector3 half = shadowLight.transform.forward * (shadowCasterMargin * 0.5f);
+            sweep = new Vector4(half.x, half.y, half.z, shadowCasterMargin * 0.5f);
+        }
+        impostorSolverCompute.SetVector("_ShadowSweep", sweep);
+    }
+
+    /// <summary>Uploads the registry's forest mix palette (ForestMixPalette.cs). Always creates the
+    /// buffers (1 dummy element without a palette) since the expand kernel binds them; _MixCount = 0
+    /// makes every mix blotch skip. Problems with a mix are logged once here.</summary>
+    private void BuildForestMixBuffers()
+    {
+        mixHeadersBuffer?.Release(); mixEntriesBuffer?.Release();
+        var pal = prototypeRegistry != null ? prototypeRegistry.forestMixPalette : null;
+        uint[] headers = { 0u, 0u, 0u, 0u }, entries = { 0u };
+        int mixCount = 0;
+        if (pal != null)
+        {
+            pal.MarkDirty();
+            pal.GetTables(out headers, out entries);
+            mixCount = pal.MixCount;
+            for (int m = 0; m < mixCount; m++)
+            {
+                string problem = pal.Validate(m, prototypeRegistry);
+                if (problem != null)
+                    Debug.LogWarning($"[ImpostorRenderer] Forest mix {m} '{pal.MixName(m)}' has problems (renders using its first member's per-blotch settings):\n{problem}");
+            }
+        }
+        mixHeadersBuffer = new ComputeBuffer(Mathf.Max(1, headers.Length / 4), sizeof(uint) * 4);
+        mixHeadersBuffer.SetData(headers);
+        mixEntriesBuffer = new ComputeBuffer(Mathf.Max(1, entries.Length), sizeof(uint));
+        mixEntriesBuffer.SetData(entries);
+        impostorSolverCompute.SetInt("_MixCount", mixCount);
+    }
+
     private void OnDestroy()
     {
         if (Instance == this) Instance = null;
@@ -740,6 +828,7 @@ public class ImpostorRenderer : MonoBehaviour
         }
         protoBoundsBuffer = new ComputeBuffer(protoBounds.Length, sizeof(float) * 2);
         protoBoundsBuffer.SetData(protoBounds);
+        BuildForestMixBuffers();
         // Sized from the prefix sum of per-bucket capacities, not bucketCount * flatCap — that
         // is the entire memory saving of per-LOD capacities.
         int instanceBufSize = Mathf.Max(totalInstanceCapacity, 1);
@@ -767,6 +856,7 @@ public class ImpostorRenderer : MonoBehaviour
         }
         bucketLimitsBuffer = new ComputeBuffer(Mathf.Max(bucketCount, 1) * 3, sizeof(uint), ComputeBufferType.Structured);
         bucketLimitsBuffer.SetData(bucketLimits);
+        BuildBucketCullable();
         argsBuffer = new ComputeBuffer(
             Mathf.Max(bucketCount, 1) * 5, sizeof(uint),
             ComputeBufferType.IndirectArguments | ComputeBufferType.Structured);
@@ -1003,6 +1093,7 @@ public class ImpostorRenderer : MonoBehaviour
         // Calling SetData here overwrites the GPU's data and causes a stall.
 
         impostorSolverCompute.SetInt("_CullStatsEnabled", CullStatsEnabled ? 1 : 0);
+        UploadCullingParams();
 
         // Clear (also zeroes the batch counter)
         int clearGroups = (bucketCount + 1 + 63) / 64;
@@ -1892,6 +1983,10 @@ public class ImpostorRenderer : MonoBehaviour
             impostorSolverCompute.SetBuffer(k, "_CullStats", cullStatsBuffer);
             impostorSolverCompute.SetBuffer(k, "_ProtoBounds", protoBoundsBuffer);
         }
+        foreach (int k in new[] { kernelExpand, kernelGenerateDistance })
+            impostorSolverCompute.SetBuffer(k, "_BucketCullable", bucketCullableBuffer);
+        impostorSolverCompute.SetBuffer(kernelExpand, "_MixHeaders", mixHeadersBuffer);
+        impostorSolverCompute.SetBuffer(kernelExpand, "_MixEntries", mixEntriesBuffer);
 
         // ---- Count kernel (Phase A) ----
         impostorSolverCompute.SetBuffer(kernelCountDistance, ShaderIDs.ChunkVisibilityBuffer, chunkVisibilityBuffer);
@@ -2073,6 +2168,9 @@ public class ImpostorRenderer : MonoBehaviour
         atomicCounters?.Release();            atomicCounters = null;
         cullStatsBuffer?.Release();           cullStatsBuffer = null;
         protoBoundsBuffer?.Release();         protoBoundsBuffer = null;
+        mixHeadersBuffer?.Release();          mixHeadersBuffer = null;
+        bucketCullableBuffer?.Release();      bucketCullableBuffer = null;
+        mixEntriesBuffer?.Release();          mixEntriesBuffer = null;
         bucketLimitsBuffer?.Release();        bucketLimitsBuffer = null;
         bucketMapBuffer?.Release();           bucketMapBuffer = null;
         blotchOffsetBuffer?.Release();        blotchOffsetBuffer = null;

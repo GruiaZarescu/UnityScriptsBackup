@@ -100,6 +100,19 @@ namespace CustomTypes
             return m | (v1 & MapObjectFlag);
         }
 
+        /// <summary>Turns this blotch into a forest-mix blotch: index field = mix, mix flag set (the
+        /// prototype it had is dropped; the mix's members decide the species per instance).</summary>
+        public void SetMixIndex(int mixIndex)
+        {
+            if (mixIndex < 0 || mixIndex >= MaxMixes)
+            {
+                Debug.LogError($"[BlotchData] mix index {mixIndex} outside 0..{MaxMixes - 1}.");
+                return;
+            }
+            packedMeta = (packedMeta & ~((IndexMask << IndexShift) | MixFlag))
+                       | MixFlag | (((uint)mixIndex & IndexMask) << IndexShift);
+        }
+
         /// <summary>Raw constructor: fields as stored on disk (packedMeta already v2). No re-quantization.</summary>
         public static BlotchData FromRaw(int chunkPacked, uint packedMeta, uint seedAndDensity, uint packedPos, uint packedRotation)
         {

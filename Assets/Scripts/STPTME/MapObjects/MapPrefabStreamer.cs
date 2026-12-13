@@ -114,12 +114,23 @@ namespace STPTME.MapObjects
                 chunkCounts.Clear();
                 foreach (var b in kv.Value)
                 {
-                    var entry = prototypeRegistry.GetEntry(b.PrototypeIndex);
+                    var entry = prototypeRegistry.GetEntry(prototypeRegistry.RepresentativePrototype(b));   // mixes: first member
                     if (entry?.sourcePrefab == null || (entry.shouldInstance && entry.instanceAlways)) continue;
                     // GPU-drawable without a bubble (no prefab is spawned for it at all): no pool.
                     if (entry.shouldInstance && entry.IsValid && !entry.UsesPrefabBubble) continue;
                     float r = b.RadiusMeters;
                     int n = r < 0.001f ? 1 : Mathf.Min(Mathf.CeilToInt(b.DensityPerSqM * densityMultiplierLOD0 * Mathf.PI * r * r), 4096);
+                    if (b.IsMix)
+                    {   // split exactly as the bubble will: species per instance
+                        for (uint i = 0; i < (uint)n; i++)
+                        {
+                            int pr = prototypeRegistry.ResolvePrototype(b, i);
+                            if (pr < 0) continue;
+                            chunkCounts.TryGetValue(pr, out int cm);
+                            chunkCounts[pr] = cm + 1;
+                        }
+                        continue;
+                    }
                     chunkCounts.TryGetValue(b.PrototypeIndex, out int c);
                     chunkCounts[b.PrototypeIndex] = c + n;
                 }

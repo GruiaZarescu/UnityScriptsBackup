@@ -58,6 +58,12 @@ public class ForestFillWindow : EditorWindow
         public List<string> textureGuids = new List<string>();   // allowed terrain layers (empty = any)
         public float textureThreshold = 0.5f;
         public float objectClearance = 0f;   // keep trees this far from placed map objects (0 = off)
+
+        // Forest mixes
+        public bool useMix = false;          // stands get a palette mix: species picked per tree at runtime
+        public string mixName = "";
+        public float probeCell = 50f;        // probe: cell size for the spatial dispersion index
+        public bool probeTreesOnly = true;   // probe: skip ground cover (instanceAlways prototypes)
     }
 
     private const string PrefKey = "STPTME.ForestFill.settings";
@@ -142,6 +148,7 @@ public class ForestFillWindow : EditorWindow
         if (protoNames.Length == 0) { EditorGUILayout.HelpBox("The terrains have no tree prototypes.", MessageType.Warning); EditorGUILayout.EndScrollView(); return; }
         S.unityProto = Mathf.Clamp(S.unityProto, 0, protoNames.Length - 1);
         S.unityProto = EditorGUILayout.Popup(new GUIContent("Prototype", "Unity terrain tree prototype (use your 'stand' prototypes)."), S.unityProto, protoNames);
+        MixGUI();
 
         // Blotches
         S.spacing = Mathf.Max(1f, EditorGUILayout.FloatField(new GUIContent("Stand spacing (m)",
@@ -212,6 +219,7 @@ public class ForestFillWindow : EditorWindow
             if (GUILayout.Button(new GUIContent("Verify overrides", "Counts this prototype's trees (whole planet) that the bake would find no override / default for."))) VerifyOverrides(atlas, false);
             if (GUILayout.Button(new GUIContent("Repair missing", "Writes overrides with the current stand settings for this prototype's trees that have none."))) VerifyOverrides(atlas, true);
         }
+        ProbeGUI(db, atlas);
         if (!string.IsNullOrEmpty(_report)) EditorGUILayout.HelpBox(_report, MessageType.Info);
         EditorGUILayout.EndScrollView();
     }
@@ -924,6 +932,9 @@ public class ForestFillWindow : EditorWindow
         if (!_previewValid || _dirs == null) return;
         var overrides = FindOverrideDatabase();
         if (overrides == null) { _report = "No BlotchOverrideDatabase asset found."; return; }
+        int mixIdx = CurrentMixIndex();
+        if (S.useMix && mixIdx < 0) { _report = "Forest mix is ticked but no mix is selected (or the registry has no palette)."; return; }
+        if (S.useMix && S.writeMode != 0) { _report = "Forest mixes are stored per tree: set 'Store radius/density as' to Per-tree overrides."; return; }
         var zone = db.zones.Find(z => z.name == S.zone && !db.IsLine(z));
         if (zone == null) return;
         var plane = new Plane(ZoneDatabase.Centroid(zone.points), atlas.sphereRadius + 1000f);
@@ -1016,6 +1027,7 @@ public class ForestFillWindow : EditorWindow
                         seedHash = CustomTypes.BlotchHash.PositionSeed(tr.position, tr.prototypeIndex),
                         radius = kv.Value.rd[k].x, density = kv.Value.rd[k].y,
                         height = S.heightScale, width = S.widthScale,
+                        mix = (short)(mixIdx + 1),
                     });
                 }
             }
@@ -1029,7 +1041,8 @@ public class ForestFillWindow : EditorWindow
             // trees with no override, which bake as radius 0 / density 0.
             if (undo) Undo.RecordObject(overrides, "Forest Fill overrides");
             overrides.SetOverridesBatch(entries);
-            EnsureFallbackDefault(overrides);
+            // No automatic prototype default any more: it silently turned every other tree of this
+            // prototype (hand-placed singles) into a stand. Lost overrides: use Verify / Repair.
         }
         else
         {
@@ -1077,17 +1090,6 @@ public class ForestFillWindow : EditorWindow
         return n;
     }
 
-    /// <summary>If this prototype has no default at all, give it the stand settings, so a tree that
-    /// ever loses its override bakes as a normal stand instead of radius 0 / density 0.</summary>
-    private void EnsureFallbackDefault(BlotchOverrideDatabase overrides)
-    {
-        int reg = RegistryIndexForUnityPrototype(S.unityProto);
-        if (reg < 0 || overrides.TryGetPrototypeDefault(reg, out _)) return;
-        float d = _perBlotchDensity > 0f ? _perBlotchDensity : BlotchStored(S.forestDensity / 3f);
-        overrides.SetPrototypeDefault(reg, S.radius, d);
-        _report += $"\nPrototype had no default: set it to radius {S.radius:F1} m, density {d:F4} as a fallback.";
-    }
-
     /// <summary>Checks every tree of the chosen prototype (whole planet) for an override or a prototype
     /// default — exactly the bake's lookup (face, container grid, position seed). Repair writes
     /// overrides with the current stand settings for the trees that have neither.</summary>
@@ -1127,6 +1129,7 @@ public class ForestFillWindow : EditorWindow
                         face = (FaceId)f, terrainGridX = gx, terrainGridY = gy, seedHash = seed,
                         radius = S.radius, density = _perBlotchDensity > 0f ? _perBlotchDensity : BlotchStored(S.forestDensity / 3f),
                         height = S.heightScale, width = S.widthScale,
+                        mix = (short)(CurrentMixIndex() + 1),
                     });
                 }
             }
@@ -1144,7 +1147,7 @@ public class ForestFillWindow : EditorWindow
         sb.Append(".\n");
         sb.Append(reg < 0 ? "No registry entry for this Unity prototype — the bake skips these trees entirely.\n"
                  : hasDefault ? "The prototype has a default, so trees without an override bake with it.\n"
-                 : "The prototype has NO default: trees without an override bake as radius 0 / density 0.\n");
+                 : "The prototype has NO default: trees without an override bake as single trees (radius 0).\n");
         if (repair && missing.Count > 0)
         {
             overrides.SetOverridesBatch(missing);
@@ -1173,6 +1176,23 @@ public class ForestFillWindow : EditorWindow
         return null;
     }
 
+    /// <summary>The registry the bake uses (MeshSaver.prototypeRegistryForBake), else the first one found.</summary>
+    private static MapObjectPrototypeRegistry BakeRegistry()
+    {
+        var ms = FindFirstObjectByType<MeshSaver>();
+        if (ms != null)
+        {
+            var p = new SerializedObject(ms).FindProperty("prototypeRegistryForBake");
+            if (p != null && p.objectReferenceValue is MapObjectPrototypeRegistry bakeReg) return bakeReg;
+        }
+        foreach (var g in AssetDatabase.FindAssets("t:MapObjectPrototypeRegistry"))
+        {
+            var reg = AssetDatabase.LoadAssetAtPath<MapObjectPrototypeRegistry>(AssetDatabase.GUIDToAssetPath(g));
+            if (reg != null) return reg;
+        }
+        return null;
+    }
+
     private static int RegistryIndexForUnityPrototype(int unityIdx)
     {
         var ms = FindFirstObjectByType<MeshSaver>();
@@ -1194,6 +1214,269 @@ public class ForestFillWindow : EditorWindow
                 if (reg.entries[i] != null && reg.entries[i].unityTerrainPrototypeIndex == unityIdx) return i;
         }
         return -1;
+    }
+
+    // ═══════════════════════════════ forest mixes ═══════════════════════════════
+
+    private void MixGUI()
+    {
+        S.useMix = EditorGUILayout.Toggle(new GUIContent("Forest mix",
+            "Each stand picks its species per tree from a palette mix at runtime (90% fir / 10% dark fir, ...). " +
+            "Costs no more than a single-species forest."), S.useMix);
+        if (!S.useMix) return;
+        var reg = BakeRegistry();
+        if (reg == null) { EditorGUILayout.HelpBox("No MapObjectPrototypeRegistry found.", MessageType.Warning); return; }
+        var pal = reg.forestMixPalette;
+        if (pal == null)
+        {
+            EditorGUILayout.HelpBox($"The registry '{reg.name}' has no Forest Mix Palette.", MessageType.Warning);
+            if (GUILayout.Button("Create palette and assign it to the registry")) CreatePalette(reg);
+            return;
+        }
+        if (pal.MixCount == 0)
+        {
+            EditorGUILayout.HelpBox("The palette has no mixes yet: add some in its inspector, or Probe a zone and 'Create mix from result'.", MessageType.Info);
+            if (GUILayout.Button("Select palette")) Selection.activeObject = pal;
+            return;
+        }
+        var labels = new string[pal.MixCount];
+        for (int i = 0; i < labels.Length; i++) labels[i] = $"{i}: {pal.MixName(i)}";
+        int cur = Mathf.Max(0, pal.FindMix(S.mixName));
+        using (new EditorGUILayout.HorizontalScope())
+        {
+            cur = EditorGUILayout.Popup("  Mix", cur, labels);
+            if (GUILayout.Button("Select", GUILayout.Width(52))) Selection.activeObject = pal;
+        }
+        S.mixName = pal.MixName(cur);
+
+        var sb = new System.Text.StringBuilder();
+        var shares = new List<KeyValuePair<int, float>>(pal.Shares(cur));
+        shares.Sort((a, b) => b.Value.CompareTo(a.Value));
+        foreach (var kv in shares)
+        {
+            var e = reg.GetEntry(kv.Key);
+            sb.Append($"{(e != null ? e.name : "#" + kv.Key)} {kv.Value * 100f:F0}%   ");
+        }
+        sb.Append($"\npatchiness {pal.mixes[cur].patchiness:F2}. The prototype above only carries the stands in the terrain; " +
+                  "pick one of the mix's species so the editor view looks right.");
+        EditorGUILayout.HelpBox(sb.ToString(), MessageType.None);
+        string problem = pal.Validate(cur, reg);
+        if (problem != null) EditorGUILayout.HelpBox(problem, MessageType.Warning);
+        if (S.writeMode != 0) EditorGUILayout.HelpBox("Mixes are stored per tree: set 'Store radius/density as' to Per-tree overrides.", MessageType.Warning);
+    }
+
+    /// <summary>Selected mix index, or -1 (mix off, no palette, or name not found).</summary>
+    private int CurrentMixIndex()
+    {
+        if (!S.useMix) return -1;
+        var pal = BakeRegistry()?.forestMixPalette;
+        return pal != null ? pal.FindMix(S.mixName) : -1;
+    }
+
+    private static CustomTypes.ForestMixPalette CreatePalette(MapObjectPrototypeRegistry reg)
+    {
+        string dir = System.IO.Path.GetDirectoryName(AssetDatabase.GetAssetPath(reg));
+        if (string.IsNullOrEmpty(dir)) dir = "Assets";
+        string path = AssetDatabase.GenerateUniqueAssetPath(dir.Replace('\\', '/') + "/ForestMixPalette.asset");
+        var pal = CreateInstance<CustomTypes.ForestMixPalette>();
+        AssetDatabase.CreateAsset(pal, path);
+        Undo.RecordObject(reg, "Assign forest mix palette");
+        reg.forestMixPalette = pal;
+        EditorUtility.SetDirty(reg);
+        AssetDatabase.SaveAssets();
+        Debug.Log($"[ForestFill] Created {path} and assigned it to registry '{reg.name}'.");
+        return pal;
+    }
+
+    // ═══════════════════════════════ probe ═══════════════════════════════
+
+    // last probe: expanded instances per registry prototype, suggested patchiness
+    private Dictionary<int, double> _probeCounts;
+    private float _probePatch;
+    private string _probeZone;
+
+    private void ProbeGUI(ZoneDatabase db, CubeSphereAtlas atlas)
+    {
+        EditorGUILayout.Space();
+        EditorGUILayout.LabelField("Probe (measures the existing trees in the fill zone)", EditorStyles.boldLabel);
+        S.probeCell = Mathf.Clamp(EditorGUILayout.FloatField(new GUIContent("Probe cell (m)",
+            "Cell size for the dispersion index: species shares are compared cell by cell. " +
+            "A few stands per cell works best (50 m for 12 m stands)."), S.probeCell), 5f, 1000f);
+        S.probeTreesOnly = EditorGUILayout.Toggle(new GUIContent("Skip ground cover", "Ignore instanceAlways prototypes (grass, flowers, pebbles)."), S.probeTreesOnly);
+        using (new EditorGUILayout.HorizontalScope())
+        {
+            if (GUILayout.Button(new GUIContent("Probe zone", "Species shares (weighted by expanded tree count), Shannon evenness " +
+                "and the spatial dispersion index of the trees already in the fill zone (minus excluded zones)."))) Probe(db, atlas);
+            using (new EditorGUI.DisabledScope(_probeCounts == null || _probeCounts.Count == 0))
+                if (GUILayout.Button(new GUIContent("Create mix from result", "Adds a palette mix with the measured shares and suggested patchiness, and selects it."))) CreateMixFromProbe();
+        }
+    }
+
+    private void Probe(ZoneDatabase db, CubeSphereAtlas atlas)
+    {
+        var sw = Stopwatch.StartNew();
+        _probeCounts = null;
+        var zone = db.zones.Find(z => z.name == S.zone && !db.IsLine(z));
+        if (zone == null) { _report = "Zone not found."; return; }
+        var plane = new Plane(ZoneDatabase.Centroid(zone.points), atlas.sphereRadius + 1000f);
+        if (!TryPoly(plane, zone.points, out var area)) { _report = "Zone is too large to project (over ~80° across)."; return; }
+        var holes = new List<Poly>();
+        foreach (var n in S.exclude)
+        {
+            var z = db.zones.Find(q => q.name == n && !db.IsLine(q) && q.points.Count >= 3);
+            if (z != null && TryPoly(plane, z.points, out var h)) holes.Add(h);
+        }
+        var reg = BakeRegistry();
+        if (reg == null || reg.entries == null) { _report = "No MapObjectPrototypeRegistry found."; return; }
+        var overrides = FindOverrideDatabase();
+        var pal = reg.forestMixPalette;
+        var unityToReg = new Dictionary<int, int>();
+        for (int i = 0; i < reg.entries.Length; i++)
+            if (reg.entries[i] != null && reg.entries[i].unityTerrainPrototypeIndex >= 0) unityToReg[reg.entries[i].unityTerrainPrototypeIndex] = i;
+
+        var gridMin = new Vector2[6]; var tileSize = new float[6];
+        for (int f = 0; f < 6; f++)
+        {
+            if (!atlas.faces[f].valid) continue;
+            float mx = float.MaxValue, mz = float.MaxValue;
+            foreach (var t in atlas.faces[f].terrains) { var p = t.GetPosition(); mx = Mathf.Min(mx, p.x); mz = Mathf.Min(mz, p.z); }
+            gridMin[f] = new Vector2(mx, mz);
+            tileSize[f] = atlas.faces[f].terrains[0].terrainData.size.x;
+        }
+
+        // Each tree's blotch expanded like the runtime does (count = ceil(density·πr²), radius 0 = 1 tree,
+        // density multiplier 1); mix stands split per tree with the real pick, so patch blotches count as
+        // one species. Instances are binned by their stand's centre cell.
+        float cell = S.probeCell;
+        var total = new Dictionary<int, double>();
+        var cells = new Dictionary<long, Dictionary<int, double>>();
+        int stands = 0, mixStands = 0;
+        double instances = 0;
+        foreach (var (t, f) in TerrainsNear(atlas, plane, area.bounds))
+        {
+            var td = t.terrainData; Vector3 tp = t.GetPosition(), sz = td.size;
+            sbyte gx = (sbyte)Mathf.RoundToInt((tp.x - gridMin[f].x) / tileSize[f]);
+            sbyte gy = (sbyte)Mathf.RoundToInt((tp.z - gridMin[f].y) / tileSize[f]);
+            foreach (var tr in td.treeInstances)
+            {
+                if (!unityToReg.TryGetValue(tr.prototypeIndex, out int ri)) continue;
+                var e = reg.entries[ri];
+                if (S.probeTreesOnly && e.instanceAlways) continue;
+                var d = atlas.FlatToDir(f, tp.x + tr.position.x * sz.x, tp.z + tr.position.z * sz.z);
+                if (!plane.Project(d, out var p) || !area.Contains(p)) continue;
+                bool inHole = false;
+                foreach (var h in holes) if (h.Contains(p)) { inHole = true; break; }
+                if (inHole) continue;
+
+                uint seed = CustomTypes.BlotchHash.PositionSeed(tr.position, tr.prototypeIndex);
+                float r = 0f, dens = 0f; int mix = -1;
+                if (overrides != null && overrides.TryGetOverride((FaceId)f, gx, gy, seed, out var ov)) { r = ov.radius; dens = ov.density; mix = ov.MixIndex; }
+                else if (overrides != null && overrides.TryGetPrototypeDefault(ri, out var pd)) { r = pd.radius; dens = pd.density; }
+                int n = r < 0.001f ? 1 : Mathf.Clamp(Mathf.CeilToInt(dens * Mathf.PI * r * r), 0, 4096);
+                if (n == 0) continue;
+
+                long key = ((long)Mathf.FloorToInt(p.x / cell) << 32) ^ (uint)Mathf.FloorToInt(p.y / cell);
+                if (!cells.TryGetValue(key, out var cd)) cells[key] = cd = new Dictionary<int, double>();
+                void Add(int proto, double c)
+                {
+                    total.TryGetValue(proto, out double a); total[proto] = a + c;
+                    cd.TryGetValue(proto, out double b); cd[proto] = b + c;
+                }
+                if (mix >= 0 && pal != null && pal.Representative(mix) >= 0)
+                {
+                    // The bake's packedPos isn't known here; hash on the seed alone (same statistics).
+                    uint hb = CustomTypes.ForestMixPalette.MixBlotchHash(seed, 0u);
+                    for (uint i = 0; i < (uint)n; i++) { int sp = pal.Pick(mix, hb, i); if (sp >= 0) Add(sp, 1); }
+                    mixStands++;
+                }
+                else Add(ri, n);
+                stands++; instances += n;
+            }
+        }
+        if (instances <= 0) { _report = $"Probe '{S.zone}': no trees found in the zone."; return; }
+
+        // Shares, Shannon evenness.
+        var shares = new List<KeyValuePair<int, double>>();
+        foreach (var kv in total) shares.Add(new KeyValuePair<int, double>(kv.Key, kv.Value / instances));
+        shares.Sort((a, b) => b.Value.CompareTo(a.Value));
+        double H = 0; foreach (var s in shares) if (s.Value > 0) H -= s.Value * Math.Log(s.Value);
+        int species = shares.Count;
+        double J = species > 1 ? H / Math.Log(species) : 1.0;
+
+        // Dispersion index: observed variance of per-cell species shares over what random per-tree
+        // mixing gives (p(1-p)/n per cell). ~1 random, > 1 patchy, < 1 more even than random.
+        double num = 0, den = 0; int usedCells = 0;
+        foreach (var cd in cells.Values)
+        {
+            double nc = 0; foreach (var v in cd.Values) nc += v;
+            if (nc < 2) continue;
+            usedCells++;
+            foreach (var s in shares)
+            {
+                cd.TryGetValue(s.Key, out double c);
+                double x = c / nc, pS = s.Value;
+                num += (x - pS) * (x - pS);
+                den += pS * (1 - pS) / nc;
+            }
+        }
+        double D = den > 0 ? num / den : double.NaN;
+        // A mix blotch with patchiness q of m trees gives D ≈ q·m (golden-ratio blotches add ~0), so
+        // q ≈ D / m reproduces the measured clumping.
+        double m = instances / Math.Max(1, stands);
+        _probePatch = double.IsNaN(D) ? 0f : Mathf.Clamp01((float)(D / Math.Max(1.0, m)));
+        _probeCounts = total; _probeZone = S.zone;
+
+        var sb = new System.Text.StringBuilder();
+        sb.Append($"Probe '{S.zone}': {stands:N0} stands ({mixStands:N0} mixed), {instances:N0} trees, {species} species, {sw.ElapsedMilliseconds} ms\n");
+        // Density: trees over the zone minus excluded zones (at sea level, before any sea / slope /
+        // texture filtering, so it reads a little low where the zone has water or bare rock).
+        double zoneM2 = area.Area();
+        foreach (var h in holes) zoneM2 -= h.Area();
+        if (zoneM2 > 1) sb.Append($"Forest density ≈ {instances / zoneM2:F3} trees/m² over {zoneM2 / 1e6:F2} km² " +
+                                  $"(use it as 'Forest density' to replicate; mixes store only species and patchiness).\n");
+        foreach (var s in shares)
+        {
+            var e = reg.GetEntry(s.Key);
+            sb.Append($"  {(e != null ? e.name : "#" + s.Key),-28} {s.Value * 100.0,6:F1}%   ({total[s.Key]:N0})\n");
+        }
+        sb.Append($"Shannon H = {H:F3}, evenness J = {(species > 1 ? J.ToString("F3") : "—")} (1 = all species equally common)\n");
+        sb.Append(double.IsNaN(D) ? "Dispersion: not enough trees per cell.\n"
+            : $"Dispersion index D = {D:F2} over {usedCells:N0} cells of {cell:F0} m " +
+              $"({(D < 0.8 ? "more even than random" : D <= 1.25 ? "about random" : "patchy")}).\n");
+        sb.Append($"Suggested patchiness ≈ {_probePatch:F2} (D / {m:F1} trees per stand).");
+        _report = sb.ToString();
+    }
+
+    private void CreateMixFromProbe()
+    {
+        if (_probeCounts == null || _probeCounts.Count == 0) return;
+        var reg = BakeRegistry();
+        if (reg == null) { _report = "No MapObjectPrototypeRegistry found."; return; }
+        var pal = reg.forestMixPalette != null ? reg.forestMixPalette : CreatePalette(reg);
+        double sum = 0; foreach (var v in _probeCounts.Values) sum += v;
+        var list = new List<KeyValuePair<int, double>>(_probeCounts);
+        list.Sort((a, b) => b.Value.CompareTo(a.Value));
+
+        string baseName = $"Probe {_probeZone}", name = baseName;
+        for (int k = 2; pal.FindMix(name) >= 0; k++) name = $"{baseName} ({k})";
+        var mix = new CustomTypes.ForestMixPalette.Mix { name = name, patchiness = _probePatch };
+        foreach (var kv in list)
+        {
+            float w = (float)(kv.Value / sum);
+            if (w < 0.005f) continue;   // drop strays under 0.5%
+            if (mix.members.Count >= CustomTypes.ForestMixPalette.MaxMembers) break;
+            mix.members.Add(new CustomTypes.ForestMixPalette.Member { prototypeIndex = kv.Key, weight = Mathf.Round(w * 1000f) / 1000f });
+        }
+        Undo.RecordObject(pal, "Create forest mix");
+        pal.mixes.Add(mix);
+        pal.MarkDirty();
+        EditorUtility.SetDirty(pal);
+        AssetDatabase.SaveAssetIfDirty(pal);
+        S.useMix = true; S.mixName = name;
+        EditorPrefs.SetString(PrefKey, JsonUtility.ToJson(S));
+        string problem = pal.Validate(pal.MixCount - 1, reg);
+        _report += $"\n\nCreated mix '{name}' ({mix.members.Count} members, patchiness {mix.patchiness:F2}) and selected it." +
+                   (problem != null ? "\nWarning: " + problem : "");
     }
 
     // ═══════════════════════════════ scene preview ═══════════════════════════════

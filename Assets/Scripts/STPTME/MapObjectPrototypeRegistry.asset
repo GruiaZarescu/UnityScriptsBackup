@@ -7805,6 +7805,7 @@ MonoBehaviour:
     autoMaxWidth: 12
     fadePastMaxWidth: 1
     slopeAlign: 0
+  forestMixPalette: {fileID: 11400000, guid: 563dcd16b6daf6940b323c2b8e230e94, type: 2}
   canopyPalette:
   - {r: 0.18, g: 0.32, b: 0.12, a: 1}
   - {r: 0.3, g: 0.42, b: 0.18, a: 1}

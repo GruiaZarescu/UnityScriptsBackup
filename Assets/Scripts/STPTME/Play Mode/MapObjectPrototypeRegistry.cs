@@ -592,6 +592,10 @@ public class MapObjectPrototypeRegistry : ScriptableObject
     [Tooltip("One entry per prototype index. Index in this array = prototypeIndex from baked data.")]
     public MapObjectPrototypeEntry[] entries;
 
+    [Tooltip("Forest mix palette: blotches with the mix flag pick their species per tree from these mixes. " +
+             "Members index into the entries above.")]
+    public CustomTypes.ForestMixPalette forestMixPalette;
+
 #if UNITY_EDITOR
     /// <summary>
     /// Resizes every entry's submeshMaterialsPerLOD to match each LOD mesh's REAL subMeshCount,

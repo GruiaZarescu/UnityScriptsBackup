@@ -27,8 +27,12 @@ public class BlotchOverrideDatabase : ScriptableObject
         /// Read through HeightScale/WidthScale.</summary>
         public float height;
         public float width;
+        /// <summary>Forest mix: palette index + 1 (0 = none, the tree's own prototype). With a mix the
+        /// tree's blotch picks its species per instance from the registry's ForestMixPalette.</summary>
+        public short mix;
         public float HeightScale => height > 0f ? height : 1f;
         public float WidthScale => width > 0f ? width : 1f;
+        public int MixIndex => mix - 1;
     }
 
     [System.Serializable]

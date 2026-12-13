@@ -76,12 +76,19 @@ namespace STPTME.MapObjects
             {
                 foreach (var blotch in terrainBlotches)
                 {
-                    var entry = registry.GetEntry(blotch.PrototypeIndex);
+                    // Mix blotches: checked through the mix's first member (members agree on the
+                    // per-blotch settings; the GPU / prefab bubble pick the species per instance).
+                    int repProto = registry.RepresentativePrototype(blotch);
+                    var entry = registry.GetEntry(repProto);
                     if (entry == null)
                     {
-                        if (warnedMissingEntry.Add(blotch.PrototypeIndex))
-                            Debug.LogWarning($"[MapContentOrchestrator] Terrain blotch references " +
-                                $"prototypeIndex={blotch.PrototypeIndex}, which has no registry entry. Dropped.");
+                        int warnKey = blotch.IsMix ? -1 - blotch.MixIndex : blotch.PrototypeIndex;
+                        if (warnedMissingEntry.Add(warnKey))
+                            Debug.LogWarning(blotch.IsMix
+                                ? $"[MapContentOrchestrator] Terrain blotch uses forest mix {blotch.MixIndex}, which the " +
+                                  $"registry's palette doesn't have (or it has no members / no palette is assigned). Dropped."
+                                : $"[MapContentOrchestrator] Terrain blotch references " +
+                                  $"prototypeIndex={blotch.PrototypeIndex}, which has no registry entry. Dropped.");
                         droppedNoEntry++;
                         continue;
                     }
@@ -89,9 +96,9 @@ namespace STPTME.MapObjects
                     if (BlobConverter.IsCluster(blotch) && !entry.instanceAlways)
                     {
                         float expected = blotch.DensityPerSqM * Mathf.PI * blotch.RadiusMeters * blotch.RadiusMeters;
-                        if (expected > 200f && warnedClusterMisconfig.Add(blotch.PrototypeIndex))
+                        if (expected > 200f && warnedClusterMisconfig.Add(repProto))
                             Debug.LogWarning(
-                                $"[MapContentOrchestrator] Prototype '{entry.name}' (index {blotch.PrototypeIndex}) is a prefab " +
+                                $"[MapContentOrchestrator] Prototype '{entry.name}' (index {repProto}) is a prefab " +
                                 $"prototype (instanceAlways=false) with cluster blotches of ~{expected:F0} instances each " +
                                 $"(radius={blotch.RadiusMeters:F2}m, density={blotch.DensityPerSqM:F3}/m²). Each instance becomes a " +
                                 $"prefab near the player — if this is grass/flowers, set instanceAlways=true. " +

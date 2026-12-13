@@ -81,6 +81,7 @@ namespace STPTME.MapObjects
             public List<Vector2> tmpLocal = new List<Vector2>();
             public List<int> tmpBlob = new List<int>();
             public List<ushort> tmpInst = new List<ushort>();
+            public List<int> tmpProto = new List<int>();
 
             // Instances (SoA)
             public int count;
@@ -88,6 +89,7 @@ namespace STPTME.MapObjects
             public Vector2[] local;        // chunk-local metres, for the height sample at spawn
             public int[] blob;
             public ushort[] inst;
+            public int[] proto;            // per instance: the blotch's prototype, or the species a forest mix picked
             public GameObject[] live;
 
             // 2D grid in the tangent plane at boundCenter (CSR)
@@ -188,7 +190,7 @@ namespace STPTME.MapObjects
             foreach (var b in TerrainBlotchIndex.GetBlobsForChunk(packed, face))
             {
                 if (b.IsMapObject) continue;
-                var e = prototypeRegistry.GetEntry(b.PrototypeIndex);
+                var e = prototypeRegistry.GetEntry(prototypeRegistry.RepresentativePrototype(b));   // mixes: first member
                 if (e == null || !e.UsesPrefabBubble) continue;
                 if (eligible == null) eligible = new List<BlotchData>();
                 eligible.Add(b);
@@ -291,6 +293,8 @@ namespace STPTME.MapObjects
                     b.GetLocalPosition(_chunkSize, out float bx, out float bz);
                     for (uint i = 0; i < (uint)n; i++)
                     {
+                        int pr = prototypeRegistry.ResolvePrototype(b, i);   // same species the GPU picks
+                        if (pr < 0) continue;
                         float lx = bx, lz = bz;
                         if (radius >= 0.001f)
                         {
@@ -303,6 +307,7 @@ namespace STPTME.MapObjects
                         c.tmpLocal.Add(new Vector2(lx, lz));
                         c.tmpBlob.Add(c.nextBlob);
                         c.tmpInst.Add((ushort)i);
+                        c.tmpProto.Add(pr);
                     }
                     c.nextBlob++;
                 }
@@ -321,8 +326,9 @@ namespace STPTME.MapObjects
             c.local = c.tmpLocal.ToArray();
             c.blob = c.tmpBlob.ToArray();
             c.inst = c.tmpInst.ToArray();
+            c.proto = c.tmpProto.ToArray();
             c.live = new GameObject[c.count];
-            c.tmpPos = null; c.tmpLocal = null; c.tmpBlob = null; c.tmpInst = null;
+            c.tmpPos = null; c.tmpLocal = null; c.tmpBlob = null; c.tmpInst = null; c.tmpProto = null;
             c.expanded = true;
 
             // Tangent frame at the chunk centre.
@@ -413,7 +419,7 @@ namespace STPTME.MapObjects
                 var go = SpawnInstance(cm, c, it.idx);
                 if (go == null) continue;
                 c.live[it.idx] = go;
-                _live.Add(new Live { chunk = c, idx = it.idx, proto = c.blobs[c.blob[it.idx]].PrototypeIndex });
+                _live.Add(new Live { chunk = c, idx = it.idx, proto = c.proto[it.idx] });
             }
         }
 
@@ -422,7 +428,8 @@ namespace STPTME.MapObjects
         private GameObject SpawnInstance(ChunkManager cm, ChunkData c, int i)
         {
             var b = c.blobs[c.blob[i]];
-            var entry = prototypeRegistry.GetEntry(b.PrototypeIndex);
+            int proto = c.proto[i];
+            var entry = prototypeRegistry.GetEntry(proto);
             if (entry == null) return null;
             uint inst = c.inst[i];
             bool cluster = b.RadiusMeters >= 0.001f;
@@ -436,7 +443,7 @@ namespace STPTME.MapObjects
             uint rotQ = cluster ? BlotchHash.InstanceRotQ(b, inst) : BlotchHash.InstanceRotQ(b);
             Quaternion rot = MapObjectToBlotchConversion.InstanceWorldRotation(worldPos, _sphereCenter, rotQ);
 
-            return prefabStreamer.SpawnBubbleObject(b.PrototypeIndex, worldPos, rot, scales.x, scales.y,
+            return prefabStreamer.SpawnBubbleObject(proto, worldPos, rot, scales.x, scales.y,
                 cluster ? sizeSeed : b.Seed);
         }
 

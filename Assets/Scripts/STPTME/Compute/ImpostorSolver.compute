@@ -465,14 +465,38 @@ bool TestSphereFrustum(float3 center, float radius)
     return true;
 }
 
-void RecordCullStats(uint bucketIdx, uint protoIdx, float3 wp, float2 scales)
+// ---- Per-instance frustum culling (iteration 5) ----
+// _BucketCullable[b] = 1 when the bucket's mesh has enough vertices for the test to pay off
+// (perInstanceCullMinVertices; 3-vertex billboards are cheaper to draw than to test).
+// _ShadowSweep: xyz = half the shadow sweep (light travel direction · margin / 2), w = its length.
+// Every test sphere is stretched along the light by the margin, so a tree just off screen whose
+// shadow falls into view survives. Also applied to the chunk test in CSVisibility.
+StructuredBuffer<uint> _BucketCullable;
+uint _PerInstanceCulling;
+float4 _ShadowSweep;
+
+bool InstanceInView(float3 wp, uint protoIdx, float2 scales)
 {
     float2 pb = _ProtoBounds[protoIdx];
     float3 up = normalize(wp - _SphereCenter);
-    float3 c = wp + up * (pb.x * scales.x);
-    float r = pb.y * max(scales.x, scales.y);
-    InterlockedAdd(_CullStats[bucketIdx * 2], 1u);
-    if (!TestSphereFrustum(c, r)) InterlockedAdd(_CullStats[bucketIdx * 2 + 1], 1u);
+    float3 c = wp + up * (pb.x * scales.x) + _ShadowSweep.xyz;
+    float r = pb.y * max(scales.x, scales.y) + _ShadowSweep.w;
+    return TestSphereFrustum(c, r);
+}
+
+// Records the culling stats (CullingStatsProbe) and returns true when the instance should be
+// dropped. Called before the instance takes a bucket slot, so culled ones cost no capacity.
+bool CullInstance(uint bucketIdx, uint protoIdx, float3 wp, float2 scales)
+{
+    bool cullable = _PerInstanceCulling != 0u && _BucketCullable[bucketIdx] != 0u;
+    if (!cullable && _CullStatsEnabled == 0u) return false;
+    bool inView = InstanceInView(wp, protoIdx, scales);
+    if (_CullStatsEnabled != 0u)
+    {
+        InterlockedAdd(_CullStats[bucketIdx * 2], 1u);
+        if (!inView) InterlockedAdd(_CullStats[bucketIdx * 2 + 1], 1u);
+    }
+    return cullable && !inView;
 }
 
 
@@ -497,6 +521,14 @@ uint UnpackFace(uint m)     { return m & BLOTCH_FACE_MASK; }
 uint UnpackProto(uint m)    { return (m >> BLOTCH_INDEX_SHIFT) & BLOTCH_INDEX_MASK; } // prototype index (mix blotches: mix index)
 uint UnpackConflict(uint m) { return (m >> BLOTCH_CONFLICT_SHIFT) & BLOTCH_CONFLICT_MASK; }
 bool IsMixBlotch(uint m)    { return (m & BLOTCH_MIX_FLAG) != 0; }
+
+// ---- Forest mixes (ForestMixPalette.cs) ----
+// _MixHeaders[mix] = (entry offset, member count, patchiness·65536, 0); _MixEntries = proto | cumulative
+// bound << 16. Integer-only pick so the CPU (prefab bubble) gets exactly the same species.
+StructuredBuffer<uint4> _MixHeaders;
+StructuredBuffer<uint>  _MixEntries;
+uint _MixCount;
+#define MIX_GOLDEN_STEP 40503u   // 0.6180339887 * 65536
 bool IsInstanceAlways(uint protoIdx) { return (_ProtoFlags[protoIdx] & 2u) != 0; }
 
 // ---- Prefab bubble (PrefabBubble.cs) ----
@@ -817,7 +849,10 @@ float3 TerrainPointOffset(uint face, int chunkPacked, uint storageSlot, float ba
 // uphill side underground). Returns 0 = stays radial.
 float SlopeLean(uint protoIdx, float widthMul)
 {
-    return max(_ProtoAutoParams2[protoIdx].y, saturate(1.0 - 1.0 / max(widthMul, 1.0)));
+    // Trees and objects stay upright unless their prototype asks for slopeAlign (fences, logs...).
+    // Only ground cover (instanceAlways) also leans when auto thinning widens it.
+    float widen = IsInstanceAlways(protoIdx) ? saturate(1.0 - 1.0 / max(widthMul, 1.0)) : 0.0;
+    return max(_ProtoAutoParams2[protoIdx].y, widen);
 }
 
 // Lean + footprint lift for one instance. Only runs for instances that lean (slopeAlign > 0 or
@@ -836,19 +871,27 @@ uint ComputeUpAndLift(float lean, inout float3 wp, uint face, int chunkPacked, u
     float3 radial = normalize(wp - _SphereCenter);
     float stepM = clamp(0.5 * _ProtoAutoParams[protoIdx].x * widthMul, 0.5, 4.0);
     float e = stepM / _SphereRadius;
-    float3 pXp = TerrainPointOffset(face, chunkPacked, storageSlot, base_lx, base_lz, uv_dx, uv_dz,  e, 0.0, chunkLOD, protoIdx);
-    float3 pXm = TerrainPointOffset(face, chunkPacked, storageSlot, base_lx, base_lz, uv_dx, uv_dz, -e, 0.0, chunkLOD, protoIdx);
-    float3 pZp = TerrainPointOffset(face, chunkPacked, storageSlot, base_lx, base_lz, uv_dx, uv_dz, 0.0,  e, chunkLOD, protoIdx);
-    float3 pZm = TerrainPointOffset(face, chunkPacked, storageSlot, base_lx, base_lz, uv_dx, uv_dz, 0.0, -e, chunkLOD, protoIdx);
 
-    float3 n = cross(pZp - pZm, pXp - pXm);
+    // Four ground samples (+x, -x, +z, -z) in ONE loop, so the heavy height-sampling code is compiled
+    // once instead of inlined four times (that was most of CSExpandBlotches' register pressure).
+    // Rise is measured along the radial (lean is small; the 0.5 m cap makes the difference moot).
+    float3 dX = float3(0, 0, 0), dZ = float3(0, 0, 0);
+    float rise = 0.0;
+    [loop] for (uint k = 0; k < 4u; k++)
+    {
+        float sgn = (k & 1u) != 0u ? -1.0 : 1.0;
+        float de = k < 2u ? sgn * e : 0.0;
+        float dn = k < 2u ? 0.0 : sgn * e;
+        float3 pk = TerrainPointOffset(face, chunkPacked, storageSlot, base_lx, base_lz, uv_dx, uv_dz, de, dn, chunkLOD, protoIdx);
+        if (k < 2u) dX += sgn * pk; else dZ += sgn * pk;
+        rise = max(rise, dot(pk - wp, radial));
+    }
+
+    float3 n = cross(dZ, dX);
     float len = length(n);
     n = len < 1e-8 ? radial : n / len;
     if (dot(n, radial) < 0.0) n = -n;
     float3 up = normalize(lerp(radial, n, lean));
-
-    float rise = max(max(dot(pXp - wp, up), dot(pXm - wp, up)),
-                     max(dot(pZp - wp, up), dot(pZm - wp, up)));
     wp += up * clamp(rise, 0.0, 0.5);
     return PackUnitOct(up);
 }
@@ -874,7 +917,7 @@ void CSVisibility(uint3 id : SV_DispatchThreadID)
     float3 center; float radius;
     BuildChunkSphere(c, center, radius);
     if (!TestChunkHorizon(c, pn, cosP, sinP)) return;
-    if (!TestSphereFrustum(center, radius)) return;
+    if (!TestSphereFrustum(center + _ShadowSweep.xyz, radius + _ShadowSweep.w)) return;
     float distToChunkSurface = length(center - _CameraPos) - radius;
     if (distToChunkSurface > _ImpostorCullDistance) return;
 
@@ -890,7 +933,68 @@ void CSVisibility(uint3 id : SV_DispatchThreadID)
 // =================================================================
 groupshared uint gs_slab;
 
-[numthreads(256, 1, 1)]
+// ---- Forest mix pick (mirrors ForestMixPalette.Pick / MixBlotchHash) ----
+uint MixBlotchHash(uint seedAndDensity, uint packedPos)
+{
+    return pcg_hash((seedAndDensity & 0xFFFFu) ^ pcg_hash(packedPos ^ 0x9E3779B9u));
+}
+// First member: decides the per-blotch gates (members agree on them; validated in the editor).
+uint MixRepresentative(uint mixIdx)
+{
+    if (mixIdx >= _MixCount) return 0xFFFFFFFFu;
+    uint4 h = _MixHeaders[mixIdx];
+    return h.y == 0u ? 0xFFFFFFFFu : (_MixEntries[h.x] & 0xFFFFu);
+}
+// Species of instance `inst`: one species for the whole blotch on patch blotches, otherwise the
+// golden-ratio sequence through the cumulative weights. Caller guarantees mixIdx < _MixCount.
+uint MixPick(uint mixIdx, uint hb, uint inst)
+{
+    uint4 h = _MixHeaders[mixIdx];
+    uint u = (hb & 0xFFFFu) < h.z ? (hb >> 16) : (((hb >> 16) + inst * MIX_GOLDEN_STEP) & 0xFFFFu);
+    uint last = h.y - 1u;
+    [loop] for (uint i = 0; i < h.y; i++)
+    {
+        uint e = _MixEntries[h.x + i];
+        if (u < (e >> 16) || i == last) return e & 0xFFFFu;
+    }
+    return 0xFFFFFFFFu;
+}
+
+// Mesh LOD for a prototype on a chunk: per-prototype ring table if present, otherwise chunk LOD 1:1.
+uint SelectMeshLOD(uint protoIdx, uint chunkLOD, uint storageSlot)
+{
+    uint maxProtoLOD = _ProtoMaxLODs[protoIdx];
+    uint ringBase    = protoIdx * MAX_BUCKET_LODS;
+    uint meshLOD     = chunkLOD;
+    if (_ProtoLODRings[ringBase] != 0xFFFFFFFFu)
+    {
+        uint ring = _GlobalChunkRingBuffer[storageSlot];
+        meshLOD = 0;
+        // Table is non-decreasing (validated on the CPU); unused tail entries are
+        // 0xFFFFFFFF and never match, so the scan stops at the table's real length.
+        [loop] for (uint li = 1; li <= maxProtoLOD && li < MAX_BUCKET_LODS; li++)
+        {
+            if (ring >= _ProtoLODRings[ringBase + li]) meshLOD = li;
+            else break;
+        }
+    }
+    return min(meshLOD, maxProtoLOD);
+}
+
+// Blotches are processed in tiles of EXPAND_TILE. Phase 1: one thread per blotch runs the per-blotch gates
+// and writes its instance count and state to groupshared. Phase 2: the tile's instances are spread
+// over all the group's threads (prefix sum + binary search) — a 400-tree stand no longer runs on one
+// thread while the others idle, and each thread only carries one instance's state.
+#define EXPAND_TILE 128   // 128 threads: the per-instance path needs > 64 registers, and 256 × 64 is the D3D11 occupancy budget
+groupshared uint  gs_prefix[EXPAND_TILE];     // inclusive prefix sum of instance counts
+groupshared uint  gs_blotchIdx[EXPAND_TILE];
+groupshared uint  gs_info[EXPAND_TILE];       // proto 0-11 | selectedLOD 12-15 | isMix 16 | bubbleTest 17 | useAuto 18
+groupshared float gs_cDist[EXPAND_TILE];
+groupshared float gs_autoKeep[EXPAND_TILE];
+groupshared float gs_autoWidth[EXPAND_TILE];
+groupshared uint  gs_tiles;
+
+[numthreads(EXPAND_TILE, 1, 1)]
 void CSExpandBlotches(uint3 gid : SV_GroupID, uint3 gtid : SV_GroupThreadID)
 {
     uint t = gtid.x;
@@ -917,171 +1021,185 @@ void CSExpandBlotches(uint3 gid : SV_GroupID, uint3 gtid : SV_GroupThreadID)
             _ConflictGridArena[gs_slab + 2] = cellsUints;
             _ConflictGridArena[gs_slab + 3] = 0;
         }
-        for (uint i = t; i < cellsUints; i += 256)
+        for (uint i = t; i < cellsUints; i += EXPAND_TILE)
             _ConflictGridArena[gs_slab + SLAB_HEADER + i] = 0;
     }
+    // Tile count through groupshared + sync, so the loop below is provably uniform for the barriers.
+    if (t == 0) gs_tiles = validChunk ? (range.count + EXPAND_TILE - 1) / EXPAND_TILE : 0u;
 
     GroupMemoryBarrierWithGroupSync();
 
-    if (validChunk)
+    uint tiles = gs_tiles;
+    float dm = _DensityMultiplierPerLOD[min(chunkLOD, 7)];
+    uint rangeEnd = range.start + range.count;
+
+    [loop] for (uint tile = 0; tile < tiles; tile++)
     {
-        for (uint bi = range.start + t; bi < range.start + range.count; bi += 256)
+        // ---------- Phase 1: one blotch per thread ----------
+        uint bi = range.start + tile * EXPAND_TILE + t;
+        uint ic = 0u, info = 0u;
+        float cDist = 0.0, autoKeep = 1.0, autoWidth = 1.0;
+        if (bi < rangeEnd)
         {
             BlotchData bl = _GlobalBlotchBuffer[bi];
-            if (IsMixBlotch(bl.packedMeta)) continue; // forest mixes: per-instance species pick not wired yet
+            // Forest mixes: per-blotch gates use the mix's first member (members agree on mode /
+            // instanceAlways / bubble / conflict); the species is picked per instance in phase 2.
+            bool isMix = IsMixBlotch(bl.packedMeta);
             uint protoIdx = UnpackProto(bl.packedMeta);
-
+            if (isMix) protoIdx = MixRepresentative(protoIdx);
+            bool ok = protoIdx != 0xFFFFFFFFu;
             // Distance-mode blotches are handled by the two-phase path.
-            if (_ProtoLODModeBuffer[protoIdx] == 1u) continue;
+            if (ok && _ProtoLODModeBuffer[protoIdx] == 1u) ok = false;
+            // Chunk-LOD0: map objects are GameObjects; bubble prototypes are drawn outside the
+            // player's prefab bubble (tested per instance).
+            if (ok && chunkLOD == 0 && SkipOnLOD0Chunk(bl, protoIdx)) ok = false;
+            if (ok)
+            {
+                bool bubbleTest = chunkLOD == 0 && UsesPrefabBubble(protoIdx) && _PrefabBubble.w > 0.0;
+                float radius  = UnpackBlotchRadius(bl.seedAndDensity);
+                float density = UnpackBlotchDensity(bl.seedAndDensity, bl.packedMeta);
+                float area = radius > 0.001 ? 3.14159 * radius * radius : 1.0;
+                ic = radius < 0.001 ? 1 : min((uint)ceil(density * dm * area), MAX_BLOTCH_INST);
 
-            // Chunk-LOD0: map objects are GameObjects; bubble prototypes are drawn here outside the
-            // player's prefab bubble (per instance, below). Everything else as before.
-            if (chunkLOD == 0 && SkipOnLOD0Chunk(bl, protoIdx)) continue;
-            bool bubbleTest = chunkLOD == 0 && UsesPrefabBubble(protoIdx) && _PrefabBubble.w > 0.0;
+                // Mesh LOD: per-prototype ring table if present, otherwise chunk LOD 1:1.
+                uint selectedLOD = SelectMeshLOD(protoIdx, chunkLOD, storageSlot);
 
-            ChunkVisibilityData vis = _ChunkVisibilityBuffer[storageSlot];
+                // Auto thinning in chunk-ring mode, keyed to the blotch centre's SURFACE distance
+                // (chunk-ring mode picks LOD / prefab-vs-instance by ring on the sphere).
+                bool useAuto = AutoThinEnabled(protoIdx);
+                if (useAuto || isMix)
+                {
+                    uint face = UnpackFace(bl.packedMeta);
+                    float base_lx = (bl.packedPos & 0xFFFFu) / 65535.0;
+                    float base_lz = ((bl.packedPos >> 16) & 0xFFFFu) / 65535.0;
+                    float3 cDir = ComputeExactInstanceDir(face, bl.chunkPacked, storageSlot, base_lx, base_lz);
+                    float3 eyeDir = normalize(_EyePos - _SphereCenter);
+                    cDist = _SphereRadius * atan2(length(cross(cDir, eyeDir)), dot(cDir, eyeDir));
+                    if (useAuto) AutoKeepWidth(protoIdx, cDist, 1.0, false, autoKeep, autoWidth);
+                }
+                info = (protoIdx & 0xFFFu) | ((selectedLOD & 0xFu) << 12)
+                     | (isMix ? (1u << 16) : 0u) | (bubbleTest ? (1u << 17) : 0u) | (useAuto ? (1u << 18) : 0u);
+            }
+        }
+        gs_prefix[t] = ic;
+        gs_blotchIdx[t] = bi;
+        gs_info[t] = info;
+        gs_cDist[t] = cDist;
+        gs_autoKeep[t] = autoKeep;
+        gs_autoWidth[t] = autoWidth;
+        GroupMemoryBarrierWithGroupSync();
+
+        // Inclusive scan (Hillis-Steele, log2(EXPAND_TILE) steps).
+        [unroll] for (uint off = 1; off < EXPAND_TILE; off <<= 1)
+        {
+            uint v = t >= off ? gs_prefix[t - off] : 0u;
+            GroupMemoryBarrierWithGroupSync();
+            gs_prefix[t] += v;
+            GroupMemoryBarrierWithGroupSync();
+        }
+        uint total = gs_prefix[EXPAND_TILE - 1];
+
+        // ---------- Phase 2: one instance per thread ----------
+        [loop] for (uint k = t; k < total; k += EXPAND_TILE)
+        {
+            // Which blotch of the tile: first j with prefix[j] > k.
+            uint lo = 0u, hiJ = EXPAND_TILE - 1;
+            [loop] while (lo < hiJ)
+            {
+                uint mid = (lo + hiJ) >> 1;
+                if (gs_prefix[mid] > k) hiJ = mid; else lo = mid + 1u;
+            }
+            uint j = lo;
+            uint inst = k - (j == 0u ? 0u : gs_prefix[j - 1u]);
+
+            uint jInfo = gs_info[j];
+            BlotchData bl = _GlobalBlotchBuffer[gs_blotchIdx[j]];
+            uint protoIdx   = jInfo & 0xFFFu;
+            uint selectedLOD = (jInfo >> 12) & 0xFu;
+            bool isMix      = (jInfo & (1u << 16)) != 0u;
+            bool bubbleTest = (jInfo & (1u << 17)) != 0u;
+            bool useAuto    = (jInfo & (1u << 18)) != 0u;
+
             uint face = UnpackFace(bl.packedMeta);
             float base_lx = (bl.packedPos & 0xFFFFu) / 65535.0;
             float base_lz = ((bl.packedPos >> 16) & 0xFFFFu) / 65535.0;
-
-            float dm = _DensityMultiplierPerLOD[min(chunkLOD, 7)];
-
-            float radius   = UnpackBlotchRadius(bl.seedAndDensity);   // per-blotch, no longer per-prototype
-            float density  = UnpackBlotchDensity(bl.seedAndDensity, bl.packedMeta);  // per-blotch, no longer per-prototype
+            float radius = UnpackBlotchRadius(bl.seedAndDensity);
             uint conflict = UnpackConflict(bl.packedMeta);
             uint seed = bl.seedAndDensity & 0xFFFFu;
-            float area = radius > 0.001 ? 3.14159 * radius * radius : 1.0;
-            uint ic = radius < 0.001 ? 1 : min((uint)ceil(density * dm * area), MAX_BLOTCH_INST);
+            uint hi = (seed << 16) | (inst & 0xFFFFu);
 
-            // Mesh LOD: per-prototype ring table if present, otherwise chunk LOD 1:1.
-            // Everything describing the terrain chunk (height sampling, dm above, the
-            // conflict grid below) keeps using the real chunkLOD.
-            uint maxProtoLOD = _ProtoMaxLODs[protoIdx];
-            uint ringBase    = protoIdx * MAX_BUCKET_LODS;
-            uint meshLOD     = chunkLOD;
-            if (_ProtoLODRings[ringBase] != 0xFFFFFFFFu)
+            // Species of this instance (mix blotches) and its per-prototype state.
+            uint p = protoIdx; uint selLOD = selectedLOD;
+            bool uAuto = useAuto; float aKeep = gs_autoKeep[j], aWidth = gs_autoWidth[j];
+            if (isMix)
             {
-                uint ring = _GlobalChunkRingBuffer[storageSlot];
-                meshLOD = 0;
-                // Table is non-decreasing (validated on the CPU); unused tail entries are
-                // 0xFFFFFFFF and never match, so the scan stops at the table's real length.
-                [loop] for (uint li = 1; li <= maxProtoLOD && li < MAX_BUCKET_LODS; li++)
-                {
-                    if (ring >= _ProtoLODRings[ringBase + li]) meshLOD = li;
-                    else break;
-                }
-            }
-            uint selectedLOD = min(meshLOD, maxProtoLOD);
-
-            // Auto thinning in chunk-ring mode: keyed to the blotch centre's distance (blotches are
-            // small next to the distances where thinning kicks in). Falls back to the stepped
-            // per-LOD tables when the prototype has auto thinning off.
-            bool useAuto = AutoThinEnabled(protoIdx);
-            float autoKeep = 1.0, autoWidth = 1.0;
-            if (useAuto)
-            {
-                float3 cDir = ComputeExactInstanceDir(face, bl.chunkPacked, storageSlot, base_lx, base_lz);
-                // SURFACE (great-circle) distance, not 3D: chunk-ring mode picks mesh LOD / prefab-vs-
-                // instance by ring on the sphere, so thinning must be measured the same way. With 3D
-                // distance, flying high made the first instanced ring very wide right next to un-thinned
-                // prefabs in the player's own chunks. atan2(|cross|, dot) stays precise at small angles.
-                float3 eyeDir = normalize(_EyePos - _SphereCenter);
-                float  cDist  = _SphereRadius * atan2(length(cross(cDir, eyeDir)), dot(cDir, eyeDir));
-                AutoKeepWidth(protoIdx, cDist, 1.0, false, autoKeep, autoWidth);
+                p = MixPick(UnpackProto(bl.packedMeta), MixBlotchHash(bl.seedAndDensity, bl.packedPos), inst);
+                if (p == 0xFFFFFFFFu) continue;
+                selLOD = SelectMeshLOD(p, chunkLOD, storageSlot);
+                uAuto = AutoThinEnabled(p);
+                aKeep = 1.0; aWidth = 1.0;
+                if (uAuto) AutoKeepWidth(p, gs_cDist[j], 1.0, false, aKeep, aWidth);
             }
 
-            [loop] for (uint inst = 0; inst < ic; inst++)
+            // Per-LOD density pruning (lodKeepFractions). Same stable hash as the distance path,
+            // so thinning is nested and nothing flickers as chunks change LOD.
+            float keep = uAuto ? aKeep : KeepFractionForLOD(p, selLOD);
+            if (keep < 0.999 && (pcg_hash(hi + 0xBEEFu) / 4294967296.0) > keep) continue;
+
+            uint h1 = pcg_hash(hi); uint h2 = pcg_hash(h1 + 1);
+            float ang = (h1 / 4294967296.0) * 6.283185;
+            float dst = radius < 0.001 ? 0.0 : sqrt(h2 / 4294967296.0) * radius;
+
+            float angularDst = dst / _SphereRadius;
+            float uv_dx = cos(ang) * angularDst;
+            float uv_dz = sin(ang) * angularDst;
+
+            float chunkWorldSize = _HalfChunkLinearSize * 2.0;
+            float uvToAngular = chunkWorldSize / _SphereRadius;
+            float3 instanceDir = ComputeExactInstanceDir(face, bl.chunkPacked, storageSlot,
+                                                         base_lx + uv_dx / uvToAngular, base_lz + uv_dz / uvToAngular);
+            if (bubbleTest && InsidePrefabBubble(instanceDir)) continue;   // a prefab right now
+
+            // Conflict grid (chunk-LOD0 slab only; instanceAlways only — see the CPU bubble). Runs
+            // before the frustum test, so dedup doesn't change as the camera turns.
+            if (selLOD == 0 && chunkLOD == 0 && radius >= 0.001 && IsInstanceAlways(p))
             {
-                uint hi = (seed << 16) | (inst & 0xFFFFu);
-
-                // Per-LOD density pruning (lodKeepFractions). Same stable hash as the distance
-                // path, so thinning is nested: a tree kept at 0.5 is also kept at 0.7, and
-                // nothing flickers as chunks change LOD.
-                float keep = useAuto ? autoKeep : KeepFractionForLOD(protoIdx, selectedLOD);
-                if (keep < 0.999 && (pcg_hash(hi + 0xBEEFu) / 4294967296.0) > keep) continue;
-
-                uint h1 = pcg_hash(hi); uint h2 = pcg_hash(h1 + 1);
-                float ang = (h1 / 4294967296.0) * 6.283185;
-                float dst = radius < 0.001 ? 0.0 : sqrt(h2 / 4294967296.0) * radius;
-
-                float angularDst = dst / _SphereRadius;
-                float uv_dx = cos(ang) * angularDst;
-                float uv_dz = sin(ang) * angularDst;
-
-                float chunkWorldSize_local = _HalfChunkLinearSize * 2.0;
-                float uvToAngular_local = chunkWorldSize_local / _SphereRadius;
-                float dispLX = base_lx + uv_dx / uvToAngular_local;
-                float dispLZ = base_lz + uv_dz / uvToAngular_local;
-                float3 instanceDir = ComputeExactInstanceDir(face, bl.chunkPacked, storageSlot, dispLX, dispLZ);
-                if (bubbleTest && InsidePrefabBubble(instanceDir)) continue;   // a prefab right now
-                float3 wp = BlotchWorldPosDir(instanceDir, face, base_lx, base_lz, uv_dx, uv_dz,
-                                            chunkLOD, storageSlot, protoIdx, bl.chunkPacked);
-
-                bool wonClaim = true;
-                // The conflict-grid slab is only allocated for chunk-LOD0 chunks, so the claim must be
-                // gated on the CHUNK's LOD as well — a ring table can put mesh LOD0 on a chunk-LOD1+
-                // chunk, which has no slab (those instances simply skip deduplication).
-                // instanceAlways only: bubble prototypes never deduplicated before (they were prefabs
-                // at LOD0, and LOD1+ has no grid), and the CPU bubble doesn't either, so they must
-                // not start losing instances here.
-                if (selectedLOD == 0 && chunkLOD == 0 && radius >= 0.001 && IsInstanceAlways(protoIdx))
-                {
-                    float chunkWorldSize = _HalfChunkLinearSize * 2.0;
-                    float scatterUVx = cos(ang) * dst / chunkWorldSize;
-                    float scatterUVz = sin(ang) * dst / chunkWorldSize;
-                    float gridLX = saturate(base_lx + scatterUVx);
-                    float gridLZ = saturate(base_lz + scatterUVz);
-                    uint cxi = min((uint)max((int)(gridLX * res), 0), res - 1);
-                    uint cyi = min((uint)max((int)(gridLZ * res), 0), res - 1);
-                    wonClaim = TryClaim(_ConflictGridArena, gs_slab, CellIdx(cxi, cyi, res), conflict);
-                }
-
-                if (wonClaim)
-                {
-                    uint rotQ = ResolveRotQ(bl, (h1 >> 24) & 0xFFu);
-                    uint bucketIdx = _BucketMap[protoIdx * MAX_BUCKET_LODS + selectedLOD];
-
-                    // Traces the kernelExpand (chunk-LOD) bucket lookup for a chosen prototype.
-                    // Reuses the existing _DebugTraceOutputBuffer (normally written by
-                    // CSGenerateDistanceInstances) since both kernels already have it bound —
-                    // slot 0 = (chunkLOD, selectedLOD, bucketIdx, protoMaxLOD). Exists because
-                    // bucket-building and _ProtoMaxLODs both verified correct via C#-side logs,
-                    // and chunkLOD itself verified correct via wireframe inspection, yet nothing
-                    // renders past LOD1 for any non-instanceAlways prototype — meaning either
-                    // selectedLOD never actually reaches what chunkLOD alone would suggest, or
-                    // the _BucketMap lookup fails (returns 0xFFFFFFFF) for a genuinely correct
-                    // selectedLOD, and this is the only place that can distinguish the two.
-                    if (protoIdx == _DebugTraceProtoIdx)
-                    {
-                        _DebugTraceOutputBuffer[0] = uint4(
-                            chunkLOD, selectedLOD, bucketIdx, _ProtoMaxLODs[protoIdx]);
-                    }
-
-                    if (bucketIdx != 0xFFFFFFFF)
-                    {
-                        if (_CullStatsEnabled != 0)
-                            RecordCullStats(bucketIdx, protoIdx, wp, ComputeSizeScales(protoIdx, hi) * BlotchAuthoredScales(bl));
-                        uint perBucketSlot;
-                        InterlockedAdd(_AtomicCounters[1 + bucketIdx], 1, perBucketSlot);
-                        if (perBucketSlot < BucketCapacity(bucketIdx))
-                        {
-                            float2 scales = ComputeSizeScales(protoIdx, hi) * BlotchAuthoredScales(bl);
-                            float wMulC = useAuto ? autoWidth : WidthMultiplierForLOD(protoIdx, selectedLOD);
-                            scales.y *= wMulC;   // width only, never height
-                            uint packedUp = ComputeUpAndLift(SlopeLean(protoIdx, wMulC), wp, face, bl.chunkPacked, storageSlot,
-                                                             base_lx, base_lz, uv_dx, uv_dz, chunkLOD, protoIdx, wMulC);
-                            uint globalSlot = BucketOffset(bucketIdx) + perBucketSlot;
-                            _InstanceOutputBuffer[globalSlot].worldPos = wp;
-                            _InstanceOutputBuffer[globalSlot].packedUp = packedUp;
-                            _InstanceOutputBuffer[globalSlot].packedMeta = PackMeta(protoIdx, selectedLOD, rotQ, 128);
-                            _InstanceOutputBuffer[globalSlot].seed = pcg_hash(hi + 9999);
-                            _InstanceOutputBuffer[globalSlot].heightScale = scales.x;
-                            _InstanceOutputBuffer[globalSlot].widthScale = scales.y;
-                        }
-                    }
-                }
+                float gridLX = saturate(base_lx + cos(ang) * dst / chunkWorldSize);
+                float gridLZ = saturate(base_lz + sin(ang) * dst / chunkWorldSize);
+                uint cxi = min((uint)max((int)(gridLX * res), 0), res - 1);
+                uint cyi = min((uint)max((int)(gridLZ * res), 0), res - 1);
+                if (!TryClaim(_ConflictGridArena, gs_slab, CellIdx(cxi, cyi, res), conflict)) continue;
             }
+
+            uint bucketIdx = _BucketMap[p * MAX_BUCKET_LODS + selLOD];
+            // Debug: slot 0 = (chunkLOD, selectedLOD, bucketIdx, protoMaxLOD) for the traced prototype.
+            if (p == (uint)_DebugTraceProtoIdx)
+                _DebugTraceOutputBuffer[0] = uint4(chunkLOD, selLOD, bucketIdx, _ProtoMaxLODs[p]);
+            if (bucketIdx == 0xFFFFFFFF) continue;
+
+            float2 scales = ComputeSizeScales(p, hi) * BlotchAuthoredScales(bl);
+            float wMulC = uAuto ? aWidth : WidthMultiplierForLOD(p, selLOD);
+            scales.y *= wMulC;   // width only, never height
+            float3 wp = BlotchWorldPosDir(instanceDir, face, base_lx, base_lz, uv_dx, uv_dz,
+                                          chunkLOD, storageSlot, p, bl.chunkPacked);
+            if (CullInstance(bucketIdx, p, wp, scales)) continue;
+
+            uint perBucketSlot;
+            InterlockedAdd(_AtomicCounters[1 + bucketIdx], 1, perBucketSlot);
+            if (perBucketSlot >= BucketCapacity(bucketIdx)) continue;
+
+            uint rotQ = ResolveRotQ(bl, (h1 >> 24) & 0xFFu);
+            uint packedUp = ComputeUpAndLift(SlopeLean(p, wMulC), wp, face, bl.chunkPacked, storageSlot,
+                                             base_lx, base_lz, uv_dx, uv_dz, chunkLOD, p, wMulC);
+            uint globalSlot = BucketOffset(bucketIdx) + perBucketSlot;
+            _InstanceOutputBuffer[globalSlot].worldPos = wp;
+            _InstanceOutputBuffer[globalSlot].packedUp = packedUp;
+            _InstanceOutputBuffer[globalSlot].packedMeta = PackMeta(p, selLOD, rotQ, 128);
+            _InstanceOutputBuffer[globalSlot].seed = pcg_hash(hi + 9999);
+            _InstanceOutputBuffer[globalSlot].heightScale = scales.x;
+            _InstanceOutputBuffer[globalSlot].widthScale = scales.y;
         }
+        GroupMemoryBarrierWithGroupSync();   // the next tile overwrites groupshared
     }
 }
 
@@ -1175,7 +1293,7 @@ void CSCountDistanceBlotches(uint3 gid : SV_GroupID, uint3 gtid : SV_GroupThread
         // pattern (valid ordering for non-negative floats). A blind overwrite here previously
         // showed whichever thread happened to run last, which could hide a genuinely close,
         // misbehaving blotch behind repeated logging of distant, correctly-working ones.
-        if (protoIdx == _DebugTraceProtoIdx)
+        if (protoIdx == (uint)_DebugTraceProtoIdx)
         {
             uint distBits = asuint(centerDist);
             uint prevMin;
@@ -1299,7 +1417,7 @@ void CSGenerateDistanceInstances(uint3 gid : SV_GroupID, uint3 gtid : SV_GroupTh
     // Targeted trace for debugging a specific prototype's instance-level flicker. Logs the
     // exact distance estimate and outcome for one blotch's first few instances, so a survive/cull
     // flip between two frames can be compared directly instead of inferred from symptoms.
-    if (protoIdx == _DebugTraceProtoIdx && inst < 3)
+    if (protoIdx == (uint)_DebugTraceProtoIdx && inst < 3)
     {
         // Note: instDist uses a COARSE per-chunk heightmap sample (coarseAlt), not the
         // instance's real height — if this estimate sits near a lodDistancesVariable threshold,
@@ -1330,15 +1448,13 @@ void CSGenerateDistanceInstances(uint3 gid : SV_GroupID, uint3 gtid : SV_GroupTh
     uint rotQ = ResolveRotQ(bl, (h1 >> 24) & 0xFFu);
     uint bucketIdx = _BucketMap[protoIdx * MAX_BUCKET_LODS + selectedLOD];
     if (bucketIdx == 0xFFFFFFFF) return;
-    if (_CullStatsEnabled != 0)
-        RecordCullStats(bucketIdx, protoIdx, wp, ComputeSizeScales(protoIdx, hi) * BlotchAuthoredScales(bl));
+    float2 scales = ComputeSizeScales(protoIdx, hi) * BlotchAuthoredScales(bl);
+    scales.y *= bandWidthMul;   // width only — height is never scaled by LOD (bands past the last mesh get their own width)
+    if (CullInstance(bucketIdx, protoIdx, wp, scales)) return;
 
     uint perBucketSlot;
     InterlockedAdd(_AtomicCounters[1 + bucketIdx], 1, perBucketSlot);
     if (perBucketSlot >= BucketCapacity(bucketIdx)) return;
-
-    float2 scales = ComputeSizeScales(protoIdx, hi) * BlotchAuthoredScales(bl);
-    scales.y *= bandWidthMul;   // width only — height is never scaled by LOD (bands past the last mesh get their own width)
     uint packedUp = ComputeUpAndLift(SlopeLean(protoIdx, bandWidthMul), wp, face, bl.chunkPacked, storageSlot,
                                      base_lx, base_lz, uv_dx, uv_dz, chunkLOD, protoIdx, bandWidthMul);
     uint globalSlot = BucketOffset(bucketIdx) + perBucketSlot;
