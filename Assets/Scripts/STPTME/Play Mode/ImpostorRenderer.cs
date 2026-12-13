@@ -146,6 +146,32 @@ public class ImpostorRenderer : MonoBehaviour
     private bool[] protoHasShadowGroup = new bool[0];
     private MaterialPropertyBlock shadowDrawProps;
     public bool InstancedShadowCasters { get => instancedShadowCasters; set => instancedShadowCasters = value; }
+
+    [Header("Static-camera gate / empty buckets")]
+    [Tooltip("Skip the whole GPU solve (visibility, expansion, args) when the camera, player, prefab bubble, sun " +
+             "and every chunk input are unchanged since the last solve; last frame's instances are drawn again.")]
+    [SerializeField] private bool skipSolveWhenStatic = true;
+    [Tooltip("Safety net: re-solve at least this often (s) even when nothing seems to have changed.")]
+    [SerializeField, Min(0.1f)] private float staticResolveInterval = 2f;
+    [Tooltip("Don't submit draws (or shadow draws) for prototypes that no loaded chunk contains.")]
+    [SerializeField] private bool skipAbsentPrototypes = true;
+    private int _solveVersion, _solvedVersion = -1;
+    private Vector3 _solvedCamPos, _solvedPlayerPos;
+    private Quaternion _solvedCamRot;
+    private float _solvedFov, _solvedAspect, _solvedPlayerAlt, _solvedShadowRange, _lastSolveTime;
+    private Vector4 _solvedBubble, _solvedSweep, _currentSweep;
+    private int _solvedSettingsHash;
+    /// <summary>Frames whose GPU solve was skipped by the static-camera gate (diagnostics).</summary>
+    public int SolvesSkipped { get; private set; }
+    /// <summary>Indirect draws submitted last frame (main + shadow).</summary>
+    public int LastDrawCalls { get; private set; }
+    // Prototypes present in each loaded chunk (mix members included) and how many loaded chunks hold each.
+    private Dictionary<int, int[]> slotPrototypes;
+    private int[] protoActiveChunks = new int[0];
+
+    /// <summary>Anything that changes what the GPU solve would produce calls this.</summary>
+    private void MarkSolveDirty() { _solveVersion++; }
+    private void OnValidate() { _solveVersion++; }
     public int CullStatsSamples => cullStatsSamples;
 
     public void ResetCullStats()
@@ -225,6 +251,7 @@ public class ImpostorRenderer : MonoBehaviour
     /// this sets each face's metres-per-unit scale. Called by ChunkManager before any dispatch.</summary>
     public void SetFaceMaxHeights(float[] perFace)
     {
+        MarkSolveDirty();
         for (int f = 0; f < 8; f++)
         {
             float v = (perFace != null && f < perFace.Length) ? perFace[f] : 0f;
@@ -525,7 +552,151 @@ public class ImpostorRenderer : MonoBehaviour
             sweep = new Vector4(half.x, half.y, half.z, shadowCasterMargin * 0.5f);
         }
         impostorSolverCompute.SetVector("_ShadowSweep", sweep);
+        _currentSweep = sweep;
     }
+
+    private int SettingsHash()
+    {
+        unchecked
+        {
+            int h = perInstanceCulling ? 1 : 0;
+            h = h * 31 + perInstanceCullMinVertices;
+            h = h * 31 + (instancedShadowCasters ? 1 : 0);
+            h = h * 31 + (castShadows ? 1 : 0);
+            h = h * 31 + shadowProxyLOD;
+            h = h * 31 + (CullStatsEnabled ? 1 : 0);
+            return h;
+        }
+    }
+
+    /// <summary>True when the GPU solve must run this frame (see skipSolveWhenStatic).</summary>
+    private bool NeedsSolve()
+    {
+        if (_solvedVersion != _solveVersion) return true;
+        if (CullStatsEnabled || debugScaleProtoIndex >= 0) return true;              // measurement / debug want every frame
+        if (Time.unscaledTime - _lastSolveTime >= staticResolveInterval) return true;
+        Camera cam = GetActiveCamera();
+        if (cam == null) return true;
+        var t = cam.transform;
+        if ((t.position - _solvedCamPos).sqrMagnitude > 1e-6f) return true;
+        if (Quaternion.Angle(t.rotation, _solvedCamRot) > 0.01f) return true;
+        if (cam.fieldOfView != _solvedFov || cam.aspect != _solvedAspect) return true;
+        if ((lastPlayerPosition - _solvedPlayerPos).sqrMagnitude > 1e-6f || lastPlayerAltitude != _solvedPlayerAlt) return true;
+        if (_prefabBubble != _solvedBubble || _currentSweep != _solvedSweep) return true;
+        if (ShadowRange() != _solvedShadowRange || SettingsHash() != _solvedSettingsHash) return true;
+        return false;
+    }
+
+    private void RecordSolveState()
+    {
+        Camera cam = GetActiveCamera();
+        if (cam != null)
+        {
+            _solvedCamPos = cam.transform.position; _solvedCamRot = cam.transform.rotation;
+            _solvedFov = cam.fieldOfView; _solvedAspect = cam.aspect;
+        }
+        _solvedPlayerPos = lastPlayerPosition; _solvedPlayerAlt = lastPlayerAltitude;
+        _solvedBubble = _prefabBubble; _solvedSweep = _currentSweep;
+        _solvedShadowRange = ShadowRange(); _solvedSettingsHash = SettingsHash();
+        _solvedVersion = _solveVersion;
+        _lastSolveTime = Time.unscaledTime;
+    }
+
+    /// <summary>Per-chunk prototype sets (from the uploaded blotches; forest mixes add all their members),
+    /// for skipAbsentPrototypes. Built once in Initialize; SetChunkLOD keeps protoActiveChunks current.</summary>
+    private void BuildSlotPrototypes(BlotchData[] sortedBlotches, BlotchRange[] ranges)
+    {
+        int protoCount = prototypeRegistry != null && prototypeRegistry.entries != null ? prototypeRegistry.entries.Length : 0;
+        protoActiveChunks = new int[protoCount];
+        slotPrototypes = new Dictionary<int, int[]>();
+        if (sortedBlotches == null || ranges == null) return;
+        var pal = prototypeRegistry != null ? prototypeRegistry.forestMixPalette : null;
+        var set = new HashSet<int>();
+        for (int slot = 0; slot < ranges.Length; slot++)
+        {
+            var r = ranges[slot];
+            if (r.count == 0) continue;
+            set.Clear();
+            for (uint i = r.start; i < r.start + r.count; i++)
+            {
+                var b = sortedBlotches[i];
+                if (!b.IsMix) { set.Add(b.PrototypeIndex); continue; }
+                if (pal != null) foreach (var kv in pal.Shares(b.MixIndex)) set.Add(kv.Key);
+            }
+            var arr = new int[set.Count]; set.CopyTo(arr);
+            slotPrototypes[slot] = arr;
+        }
+    }
+
+    private void UpdateProtoActive(int storageSlot, int delta)
+    {
+        if (slotPrototypes == null || !slotPrototypes.TryGetValue(storageSlot, out var protos)) return;
+        foreach (int p in protos) if (p >= 0 && p < protoActiveChunks.Length) protoActiveChunks[p] += delta;
+    }
+
+    /// <summary>
+    /// Replaces the flat VisibilitySystem.TREE_MARGIN (+50 m on every chunk) in the GPU's copy of the
+    /// chunk bounds with the tallest object really in the chunk: LOD mesh top × max size variation ×
+    /// the blotch's authored height + height offsets (+1 m). Chunks without blotches get no margin.
+    /// Tighter spheres reject more chunks in CSVisibility (frustum and horizon). The CPU VisibilitySystem
+    /// (terrain chunks, prefabs) keeps its own margin.
+    /// </summary>
+    private void TightenChunkBounds(ChunkVisibilityData[] chunkData, BlotchData[] sortedBlotches, BlotchRange[] ranges)
+    {
+        if (chunkData == null || ranges == null || prototypeRegistry?.entries == null) return;
+        var entries = prototypeRegistry.entries;
+        var protoTop = new float[entries.Length];
+        for (int p = 0; p < entries.Length; p++)
+        {
+            var e = entries[p];
+            if (e == null || e.lodMeshes == null) continue;
+            float meshTop = 0f;
+            foreach (var m in e.lodMeshes) if (m != null) meshTop = Mathf.Max(meshTop, m.bounds.max.y);
+            var sv = e.sizeVariability;
+            float maxH = sv != null && sv.enabled
+                ? (sv.mode == SizeVariabilityMode.Uniform ? sv.maxUniformScale : sv.maxHeightScale) : 1f;
+            protoTop[p] = meshTop * maxH + e.heightOffset + Mathf.Max(0f, e.lod1PlusHeightOffset);
+        }
+        var pal = prototypeRegistry.forestMixPalette;
+        float R = sphereRadius;
+        double savedSum = 0; int tightened = 0;
+        int n = Mathf.Min(chunkData.Length, ranges.Length);
+        for (int slot = 0; slot < n; slot++)
+        {
+            ref var c = ref chunkData[slot];
+            float terrainMin = c.boundCenterAlt - c.boundHalfH;
+            float effMax = c.boundCenterAlt + c.boundHalfH;
+            float terrainMax = effMax - VisibilitySystem.TREE_MARGIN;
+            float objTop = 0f;
+            var r = ranges[slot];
+            for (uint i = r.start; i < r.start + r.count; i++)
+            {
+                var b = sortedBlotches[i];
+                float authored = Mathf.Max(0.01f, b.AuthoredScale.x);
+                if (!b.IsMix)
+                {
+                    int p = b.PrototypeIndex;
+                    if (p >= 0 && p < protoTop.Length) objTop = Mathf.Max(objTop, protoTop[p] * authored);
+                }
+                else if (pal != null)
+                    foreach (var kv in pal.Shares(b.MixIndex))
+                        if (kv.Key >= 0 && kv.Key < protoTop.Length) objTop = Mathf.Max(objTop, protoTop[kv.Key] * authored);
+            }
+            float newMax = terrainMax + (r.count > 0 ? objTop + 1f : 0f);
+            if (newMax >= effMax) continue;   // never loosen
+            savedSum += effMax - newMax; tightened++;
+            c.boundCenterAlt = 0.5f * (terrainMin + newMax);
+            c.boundHalfH = 0.5f * (newMax - terrainMin);
+            float cosC = R / (R + newMax);
+            c.cosThetaC = cosC;
+            c.sinThetaC = Mathf.Sqrt(Mathf.Max(0f, 1f - cosC * cosC));
+        }
+        Debug.Log($"[ImpostorRenderer] Chunk bounds: {tightened:N0} of {n:N0} chunks tightened from the flat " +
+                  $"+{VisibilitySystem.TREE_MARGIN:F0} m margin, by {(tightened > 0 ? savedSum / tightened : 0):F1} m on average.");
+    }
+
+    private bool ProtoAbsent(int protoIdx) =>
+        skipAbsentPrototypes && slotPrototypes != null && protoIdx >= 0 && protoIdx < protoActiveChunks.Length && protoActiveChunks[protoIdx] <= 0;
 
     /// <summary>Uploads the registry's forest mix palette (ForestMixPalette.cs). Always creates the
     /// buffers (1 dummy element without a palette) since the expand kernel binds them; _MixCount = 0
@@ -732,6 +903,9 @@ public class ImpostorRenderer : MonoBehaviour
             // Upload offset lookup map
             blotchOffsetBuffer = new ComputeBuffer(totalStorageSlots, sizeof(uint) * 2, ComputeBufferType.Structured);
             blotchOffsetBuffer.SetData(blotchOffsets);
+
+            BuildSlotPrototypes(allBlotches, blotchOffsets);
+            TightenChunkBounds(chunkData, allBlotches, blotchOffsets);
         }
         else
         {
@@ -1122,6 +1296,15 @@ public class ImpostorRenderer : MonoBehaviour
         impostorSolverCompute.SetInt("_CullStatsEnabled", CullStatsEnabled ? 1 : 0);
         UploadCullingParams();
 
+        // Static-camera gate: nothing that feeds the solve has changed -> redraw last frame's instances.
+        if (skipSolveWhenStatic && !NeedsSolve())
+        {
+            SolvesSkipped++;
+            DrawIndirect();
+            return;
+        }
+        RecordSolveState();
+
         // Clear (also zeroes the batch counter)
         int clearGroups = (Mathf.Max(bucketCount + 1, shadowGroupCount) + 63) / 64;
         impostorSolverCompute.Dispatch(kernelClear, clearGroups, 1, 1);
@@ -1272,12 +1455,14 @@ public class ImpostorRenderer : MonoBehaviour
         if (cpuChunkWidthRatio[storageSlot] == r) return; // avoid redundant uploads
         cpuChunkWidthRatio[storageSlot] = r;
         chunkWidthRatioBuffer.SetData(cpuChunkWidthRatio, storageSlot, storageSlot, 1);   // one entry, not 221k
+        MarkSolveDirty();
     }
 
     public void SetActiveLOD0Heightmap(int storageSlot, ushort[,] heights, float maxHeight, int xOffset, int yOffset, int width, int height)
     {
         if (slotToSliceMap.TryGetValue(storageSlot, out int existingSlice))
             return;
+        MarkSolveDirty();
 
         int slice;
         if (freeSlices.Count > 0)
@@ -1372,6 +1557,7 @@ public class ImpostorRenderer : MonoBehaviour
         {
             slotToSliceMap.Remove(storageSlot);
             freeSlices.Enqueue(slice);
+            MarkSolveDirty();
             cpuActiveLOD0SliceMap[storageSlot] = 0xFFFFFFFF;
             cpuActiveLOD0ResolutionMap[storageSlot] = new Vector2Int(0, 0);
             activeLOD0SliceMap.SetData(cpuActiveLOD0SliceMap, storageSlot, storageSlot, 1);
@@ -1419,11 +1605,14 @@ public class ImpostorRenderer : MonoBehaviour
             drawProps.SetVector("_CameraPos", cam.transform.position);
 
         var shadowMode = castShadows ? ShadowCastingMode.On : ShadowCastingMode.Off;
+        int drawCalls = 0;
 
         for (int i = 0; i < bucketCount; i++)
         {
             ref var bucket = ref buckets[i];
             if (bucket.mesh == null || bucket.material == null) continue;
+            if (ProtoAbsent(bucket.protoIdx)) continue;   // no loaded chunk holds this prototype: zero instances
+            drawCalls++;
 
             drawProps.SetFloat("_InstanceOffset", bucket.instanceOffset);
 
@@ -1442,14 +1631,15 @@ public class ImpostorRenderer : MonoBehaviour
                 LightProbeUsage.CustomProvided);   // SH comes from drawProps (see ambientSH above)
         }
 
-        DrawShadowCasters(cam);
+        LastDrawCalls = drawCalls + DrawShadowCasters(cam);
     }
 
     /// <summary>Shadow-only draws of the near LOD0 instances (see BuildShadowGroups). Bounds are the
     /// shadow range around the camera, so URP can skip cascades that don't reach them.</summary>
-    private void DrawShadowCasters(Camera cam)
+    private int DrawShadowCasters(Camera cam)
     {
-        if (!castShadows || !instancedShadowCasters || shadowDraws.Length == 0 || cam == null || instanceOutputBuffer == null) return;
+        if (!castShadows || !instancedShadowCasters || shadowDraws.Length == 0 || cam == null || instanceOutputBuffer == null) return 0;
+        int n = 0;
         if (shadowDrawProps == null) shadowDrawProps = new MaterialPropertyBlock();
         shadowDrawProps.Clear();
         shadowDrawProps.SetBuffer(ShaderIDs.InstanceOutputBuffer, instanceOutputBuffer);
@@ -1466,6 +1656,8 @@ public class ImpostorRenderer : MonoBehaviour
         {
             ref var bk = ref buckets[shadowDraws[d].bucket];
             if (bk.mesh == null || bk.material == null) continue;
+            if (ProtoAbsent(bk.protoIdx)) continue;
+            n++;
             shadowDrawProps.SetFloat("_InstanceOffset", shadowDraws[d].offset);
             Graphics.DrawMeshInstancedIndirect(
                 bk.mesh, 0, bk.material, bounds,
@@ -1473,6 +1665,7 @@ public class ImpostorRenderer : MonoBehaviour
                 shadowDrawProps, ShadowCastingMode.ShadowsOnly, false, 0, null,
                 LightProbeUsage.CustomProvided);
         }
+        return n;
     }
 
     /// <summary>URP main-light shadow distance + margin (m).</summary>
@@ -1586,6 +1779,7 @@ public class ImpostorRenderer : MonoBehaviour
     /// </summary>
     public void SetGlobalHeightmaps(Texture2DArray[] heightmapArrays, int[] gridSizePerLOD)
     {
+        MarkSolveDirty();
         globalHeightmapArrays = heightmapArrays;
         terrainGridSizePerLOD = gridSizePerLOD;
 
@@ -1627,8 +1821,12 @@ public class ImpostorRenderer : MonoBehaviour
         {
             if (cpuChunkLODs[storageSlot] != lod)
             {
+                uint old = cpuChunkLODs[storageSlot];
+                if (old == 255 && lod != 255) UpdateProtoActive(storageSlot, +1);
+                else if (old != 255 && lod == 255) UpdateProtoActive(storageSlot, -1);
                 cpuChunkLODs[storageSlot] = lod;
                 lodsDirty = true;
+                MarkSolveDirty();
             }
         }
         else
@@ -1652,6 +1850,7 @@ public class ImpostorRenderer : MonoBehaviour
         {
             cpuChunkRings[storageSlot] = r;
             ringsDirty = true;
+            MarkSolveDirty();
         }
     }
 
