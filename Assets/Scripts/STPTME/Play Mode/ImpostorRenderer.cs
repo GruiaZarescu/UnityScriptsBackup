@@ -127,6 +127,25 @@ public class ImpostorRenderer : MonoBehaviour
     private int _builtCullMinVertices = -1;
     private float _nextLightSearch;
     public bool PerInstanceCulling { get => perInstanceCulling; set => perInstanceCulling = value; }
+
+    [Header("Instanced shadows")]
+    [Tooltip("Mesh-LOD0 instances within the URP shadow distance (+ margin) go to a separate shadow-caster list " +
+             "drawn shadow-only with a cheaper proxy LOD; the visible LOD0 draws cast no shadows. Off = old " +
+             "behaviour (every LOD0 instance casts, at full detail, into every cascade).")]
+    [SerializeField] private bool instancedShadowCasters = true;
+    [Tooltip("Default mesh LOD for the shadow casters (per prototype: shadowProxyLODOverride). Clamped below the billboard LOD.")]
+    [SerializeField, Min(0)] private int shadowProxyLOD = 2;
+    [Tooltip("Casters this far (m) beyond the URP shadow distance are kept, so shadows reaching back into range don't pop.")]
+    [SerializeField, Min(0f)] private float shadowRangeMargin = 15f;
+    private ComputeBuffer shadowGroupOfProtoBuffer, shadowGroupLimitsBuffer, shadowArgsBuffer, shadowDrawGroupBuffer;
+    private int shadowSlotsTotal;     // caster slots reserved at the end of instanceOutputBuffer
+    private int shadowCounterBase;    // first shadow-group counter in atomicCounters
+    private struct ShadowDraw { public int bucket; public int group; public int offset; }
+    private ShadowDraw[] shadowDraws = new ShadowDraw[0];
+    private int shadowGroupCount;
+    private bool[] protoHasShadowGroup = new bool[0];
+    private MaterialPropertyBlock shadowDrawProps;
+    public bool InstancedShadowCasters { get => instancedShadowCasters; set => instancedShadowCasters = value; }
     public int CullStatsSamples => cullStatsSamples;
 
     public void ResetCullStats()
@@ -155,7 +174,7 @@ public class ImpostorRenderer : MonoBehaviour
         var bk = buckets[b];
         protoIdx = bk.protoIdx; lod = bk.lod;
         vertsPerInstance = bk.mesh != null ? bk.mesh.vertexCount : 0;
-        castsShadows = bk.shadowMode != ShadowCastingMode.Off;
+        castsShadows = castShadows && bk.lod == 0;   // what DrawIndirect actually does (bk.shadowMode is ignored there)
         var e = prototypeRegistry != null ? prototypeRegistry.GetEntry(bk.protoIdx) : null;
         distanceMode = e != null && e.useDistanceLOD;
         label = $"{(e != null ? e.name : "?")} LOD{bk.lod}";
@@ -485,6 +504,11 @@ public class ImpostorRenderer : MonoBehaviour
     {
         if (_builtCullMinVertices != perInstanceCullMinVertices && bucketCullableBuffer != null) BuildBucketCullable();
         impostorSolverCompute.SetInt("_PerInstanceCulling", perInstanceCulling ? 1 : 0);
+        impostorSolverCompute.SetInt("_NumShadowGroups", shadowGroupCount);
+        impostorSolverCompute.SetInt("_ShadowCounterBase", shadowCounterBase);
+        impostorSolverCompute.SetInt("_NumShadowDraws", shadowDraws.Length);
+        float sr = castShadows && instancedShadowCasters && shadowGroupCount > 0 ? ShadowRange() : 0f;
+        impostorSolverCompute.SetFloat("_ShadowRange2", sr * sr);
 
         if ((shadowLight == null || shadowLight.type != LightType.Directional) && Time.unscaledTime >= _nextLightSearch)
         {
@@ -805,8 +829,10 @@ public class ImpostorRenderer : MonoBehaviour
         // ---- 7. Atomic counters ----
         // Must match MAX_BUCKET_LODS in the compute shader (16) for correct bucket indexing.
         int maxBucketsTotal = ConflictGridDefines.MaxBuckets * MAX_LODS_PER_BUCKET;
+        // + one counter per shadow group (at most one per prototype), after the bucket counters.
+        shadowCounterBase = 1 + maxBucketsTotal;
         atomicCounters = new ComputeBuffer(
-            1 + maxBucketsTotal,
+            1 + maxBucketsTotal + BlotchData.MaxPrototypes,
             sizeof(uint), ComputeBufferType.Structured);
 
         // ---- 6. Args buffer ----
@@ -831,7 +857,8 @@ public class ImpostorRenderer : MonoBehaviour
         BuildForestMixBuffers();
         // Sized from the prefix sum of per-bucket capacities, not bucketCount * flatCap — that
         // is the entire memory saving of per-LOD capacities.
-        int instanceBufSize = Mathf.Max(totalInstanceCapacity, 1);
+        BuildShadowGroups();   // reserves the caster region after the buckets (totalInstanceCapacity + ...)
+        int instanceBufSize = Mathf.Max(totalInstanceCapacity + shadowSlotsTotal, 1);
         instanceOutputBuffer = new ComputeBuffer(
         Mathf.Max(instanceBufSize, 1024), INSTANCE_STRIDE, ComputeBufferType.Structured);
 
@@ -1096,7 +1123,7 @@ public class ImpostorRenderer : MonoBehaviour
         UploadCullingParams();
 
         // Clear (also zeroes the batch counter)
-        int clearGroups = (bucketCount + 1 + 63) / 64;
+        int clearGroups = (Mathf.Max(bucketCount + 1, shadowGroupCount) + 63) / 64;
         impostorSolverCompute.Dispatch(kernelClear, clearGroups, 1, 1);
 
         // Visibility
@@ -1139,7 +1166,7 @@ public class ImpostorRenderer : MonoBehaviour
         // Fill draw args
         if (bucketCount > 0)
         {
-            int aGroups = (bucketCount + 63) / 64;
+            int aGroups = (Mathf.Max(bucketCount, shadowDraws.Length) + 63) / 64;
             impostorSolverCompute.Dispatch(kernelFillArgs, aGroups, 1, 1);
         }
 
@@ -1400,8 +1427,10 @@ public class ImpostorRenderer : MonoBehaviour
 
             drawProps.SetFloat("_InstanceOffset", bucket.instanceOffset);
 
-            // LOD0 casts shadows; LOD1+ impostors don't (major shadow-pass savings).
-            var bucketShadowMode = (castShadows && bucket.lod == 0)
+            // LOD0 casts shadows; LOD1+ impostors don't. With instanced shadow casters on, prototypes that
+            // have a shadow group cast through it instead (near instances only, proxy LOD).
+            bool viaShadowGroup = instancedShadowCasters && bucket.protoIdx < protoHasShadowGroup.Length && protoHasShadowGroup[bucket.protoIdx];
+            var bucketShadowMode = (castShadows && bucket.lod == 0 && !viaShadowGroup)
                 ? ShadowCastingMode.On
                 : ShadowCastingMode.Off;
 
@@ -1412,6 +1441,133 @@ public class ImpostorRenderer : MonoBehaviour
                 drawProps, bucketShadowMode, bucket.receiveShadows, 0, null,
                 LightProbeUsage.CustomProvided);   // SH comes from drawProps (see ambientSH above)
         }
+
+        DrawShadowCasters(cam);
+    }
+
+    /// <summary>Shadow-only draws of the near LOD0 instances (see BuildShadowGroups). Bounds are the
+    /// shadow range around the camera, so URP can skip cascades that don't reach them.</summary>
+    private void DrawShadowCasters(Camera cam)
+    {
+        if (!castShadows || !instancedShadowCasters || shadowDraws.Length == 0 || cam == null || instanceOutputBuffer == null) return;
+        if (shadowDrawProps == null) shadowDrawProps = new MaterialPropertyBlock();
+        shadowDrawProps.Clear();
+        shadowDrawProps.SetBuffer(ShaderIDs.InstanceOutputBuffer, instanceOutputBuffer);
+        if (prototypeScalesBuffer != null) shadowDrawProps.SetBuffer("_PrototypeScales", prototypeScalesBuffer);
+        if (protoBillboardStartBuffer != null) shadowDrawProps.SetBuffer("_ProtoBillboardStartLODs", protoBillboardStartBuffer);
+        if (protoColorParamsBuffer != null) shadowDrawProps.SetBuffer("_ProtoColorParamsBuffer", protoColorParamsBuffer);
+        shadowDrawProps.SetVector("_SphereCenter", sphereCenter);
+        shadowDrawProps.SetVector("_CameraPos", cam.transform.position);
+        shadowDrawProps.CopySHCoefficientArraysFrom(ambientSH);
+
+        float range = ShadowRange() + 50f;   // + tall objects
+        var bounds = new Bounds(cam.transform.position, Vector3.one * (2f * range));
+        for (int d = 0; d < shadowDraws.Length; d++)
+        {
+            ref var bk = ref buckets[shadowDraws[d].bucket];
+            if (bk.mesh == null || bk.material == null) continue;
+            shadowDrawProps.SetFloat("_InstanceOffset", shadowDraws[d].offset);
+            Graphics.DrawMeshInstancedIndirect(
+                bk.mesh, 0, bk.material, bounds,
+                shadowArgsBuffer, d * 5 * sizeof(uint),
+                shadowDrawProps, ShadowCastingMode.ShadowsOnly, false, 0, null,
+                LightProbeUsage.CustomProvided);
+        }
+    }
+
+    /// <summary>URP main-light shadow distance + margin (m).</summary>
+    private float ShadowRange()
+    {
+        var urp = (QualitySettings.renderPipeline != null ? QualitySettings.renderPipeline : GraphicsSettings.currentRenderPipeline)
+                  as UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset;
+        float dist = urp != null ? urp.shadowDistance : QualitySettings.shadowDistance;
+        return dist + shadowRangeMargin;
+    }
+
+    /// <summary>One shadow group per prototype that has mesh-LOD0 buckets: its own region at the end of
+    /// instanceOutputBuffer (2 × the LOD0 capacity, 1024..16384) and one shadow-only draw per submesh of
+    /// its proxy LOD (renderer default or the prototype's override, below the billboard LOD). Ground cover
+    /// (instanceAlways) gets no group unless its shadowProxyLODOverride is set: tens of thousands of grass
+    /// casters within the shadow range cost far more than the shadows add. Call before instanceOutputBuffer
+    /// is allocated (it reserves shadowSlotsTotal at its end).</summary>
+    private void BuildShadowGroups()
+    {
+        ReleaseShadowBuffers();
+        int protoCount = prototypeRegistry != null && prototypeRegistry.entries != null ? prototypeRegistry.entries.Length : 0;
+        var groupOfProto = new uint[Mathf.Max(1, protoCount)];
+        for (int i = 0; i < groupOfProto.Length; i++) groupOfProto[i] = 0xFFFFFFFFu;
+        protoHasShadowGroup = new bool[protoCount];
+        var limits = new List<uint>();
+        var draws = new List<ShadowDraw>();
+        int running = 0;
+        var report = new System.Text.StringBuilder("[ImpostorRenderer] Instanced shadow groups:\n");
+        for (int p = 0; p < protoCount; p++)
+        {
+            var e = prototypeRegistry.entries[p];
+            if (e == null || e.noInstancedShadows || e.lodMeshes == null || e.lodMeshes.Length == 0) continue;
+            if (e.instanceAlways && e.shadowProxyLODOverride <= 0) continue;   // ground cover: opt-in only
+            int lod0Cap = -1;
+            for (int b = 0; b < bucketCount; b++)
+                if (buckets[b].protoIdx == p && buckets[b].lod == 0) { lod0Cap = buckets[b].instanceCapacity; break; }
+            if (lod0Cap < 0) continue;   // no mesh-LOD0 bucket: nothing ever casts
+
+            int maxLOD = e.lodMeshes.Length - 1;
+            int below = Mathf.Min(maxLOD, e.GetBillboardStartLOD() == int.MaxValue ? maxLOD : e.GetBillboardStartLOD() - 1);
+            int proxy = e.shadowProxyLODOverride > 0 ? e.shadowProxyLODOverride - 1 : shadowProxyLOD;
+            proxy = Mathf.Clamp(proxy, 0, Mathf.Max(0, below));
+            var proxyBuckets = new List<int>();
+            for (int b = 0; b < bucketCount; b++)
+                if (buckets[b].protoIdx == p && buckets[b].lod == proxy) proxyBuckets.Add(b);
+            if (proxyBuckets.Count == 0)
+            {
+                proxy = 0;
+                for (int b = 0; b < bucketCount; b++)
+                    if (buckets[b].protoIdx == p && buckets[b].lod == 0) proxyBuckets.Add(b);
+            }
+
+            int g = limits.Count / 2;
+            int cap = Mathf.Clamp(lod0Cap * 2, 1024, 16384);
+            int offset = totalInstanceCapacity + running;
+            limits.Add((uint)cap); limits.Add((uint)offset);
+            foreach (int b in proxyBuckets) draws.Add(new ShadowDraw { bucket = b, group = g, offset = offset });
+            running += cap;
+            groupOfProto[p] = (uint)g;
+            protoHasShadowGroup[p] = true;
+            report.AppendLine($"  [{p}] '{e.name}': proxy LOD{proxy} ({proxyBuckets.Count} submesh draw(s)), capacity {cap}");
+        }
+        shadowGroupCount = limits.Count / 2;
+        shadowDraws = draws.ToArray();
+        shadowSlotsTotal = running;
+
+        shadowGroupOfProtoBuffer = new ComputeBuffer(groupOfProto.Length, sizeof(uint));
+        shadowGroupOfProtoBuffer.SetData(groupOfProto);
+        if (limits.Count == 0) { limits.Add(0); limits.Add(0); }
+        shadowGroupLimitsBuffer = new ComputeBuffer(limits.Count / 2, sizeof(uint) * 2);
+        shadowGroupLimitsBuffer.SetData(limits.ToArray());
+        var drawGroup = new uint[Mathf.Max(1, shadowDraws.Length)];
+        var args = new uint[Mathf.Max(1, shadowDraws.Length) * 5];
+        for (int d = 0; d < shadowDraws.Length; d++)
+        {
+            drawGroup[d] = (uint)shadowDraws[d].group;
+            ref var bk = ref buckets[shadowDraws[d].bucket];
+            args[d * 5 + 0] = (uint)bk.indexCount;
+            args[d * 5 + 2] = (uint)bk.startIndex;
+            args[d * 5 + 3] = (uint)bk.baseVertex;
+        }
+        shadowDrawGroupBuffer = new ComputeBuffer(drawGroup.Length, sizeof(uint));
+        shadowDrawGroupBuffer.SetData(drawGroup);
+        shadowArgsBuffer = new ComputeBuffer(args.Length, sizeof(uint), ComputeBufferType.IndirectArguments | ComputeBufferType.Structured);
+        shadowArgsBuffer.SetData(args);
+        report.Append($"  {shadowGroupCount} groups, {shadowDraws.Length} draws, {running:N0} caster slots ({running * 32 / 1024f / 1024f:F1} MB).");
+        Debug.Log(report.ToString());
+    }
+
+    private void ReleaseShadowBuffers()
+    {
+        shadowGroupOfProtoBuffer?.Release(); shadowGroupOfProtoBuffer = null;
+        shadowGroupLimitsBuffer?.Release();  shadowGroupLimitsBuffer = null;
+        shadowArgsBuffer?.Release();         shadowArgsBuffer = null;
+        shadowDrawGroupBuffer?.Release();    shadowDrawGroupBuffer = null;
     }
 
     /// <summary>Legacy single-array entry point, kept for any external caller that hasn't moved
@@ -1984,7 +2140,14 @@ public class ImpostorRenderer : MonoBehaviour
             impostorSolverCompute.SetBuffer(k, "_ProtoBounds", protoBoundsBuffer);
         }
         foreach (int k in new[] { kernelExpand, kernelGenerateDistance })
+        {
             impostorSolverCompute.SetBuffer(k, "_BucketCullable", bucketCullableBuffer);
+            impostorSolverCompute.SetBuffer(k, "_ShadowGroupOfProto", shadowGroupOfProtoBuffer);
+            impostorSolverCompute.SetBuffer(k, "_ShadowGroupLimits", shadowGroupLimitsBuffer);
+        }
+        impostorSolverCompute.SetBuffer(kernelFillArgs, "_ShadowGroupLimits", shadowGroupLimitsBuffer);
+        impostorSolverCompute.SetBuffer(kernelFillArgs, "_ShadowArgs", shadowArgsBuffer);
+        impostorSolverCompute.SetBuffer(kernelFillArgs, "_ShadowDrawGroup", shadowDrawGroupBuffer);
         impostorSolverCompute.SetBuffer(kernelExpand, "_MixHeaders", mixHeadersBuffer);
         impostorSolverCompute.SetBuffer(kernelExpand, "_MixEntries", mixEntriesBuffer);
 
@@ -2170,6 +2333,7 @@ public class ImpostorRenderer : MonoBehaviour
         protoBoundsBuffer?.Release();         protoBoundsBuffer = null;
         mixHeadersBuffer?.Release();          mixHeadersBuffer = null;
         bucketCullableBuffer?.Release();      bucketCullableBuffer = null;
+        ReleaseShadowBuffers();
         mixEntriesBuffer?.Release();          mixEntriesBuffer = null;
         bucketLimitsBuffer?.Release();        bucketLimitsBuffer = null;
         bucketMapBuffer?.Release();           bucketMapBuffer = null;

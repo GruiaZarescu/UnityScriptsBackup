@@ -484,6 +484,45 @@ bool InstanceInView(float3 wp, uint protoIdx, float2 scales)
     return TestSphereFrustum(c, r);
 }
 
+// ---- Instanced shadow casters ----
+// Mesh-LOD0 instances within the shadow range (URP shadow distance + margin, from the eye) are ALSO
+// written to their prototype's shadow group, visible or not. The renderer draws each group
+// shadow-only with a cheaper proxy LOD and tight bounds; the visible LOD0 draws cast no shadows.
+// Before this, every LOD0 instance of the whole LOD0 ring went into all 4 cascades at full detail.
+StructuredBuffer<uint>  _ShadowGroupOfProto;   // per prototype: group, or 0xFFFFFFFF = none
+StructuredBuffer<uint2> _ShadowGroupLimits;    // per group: (capacity, offset in _InstanceOutputBuffer, past the buckets)
+// Counters live in _AtomicCounters[_ShadowCounterBase + group] and casters in a reserved region at
+// the end of _InstanceOutputBuffer: D3D11 allows only 8 UAVs per kernel.
+uint _ShadowCounterBase;
+RWStructuredBuffer<uint> _ShadowArgs;          // 5 uints per shadow draw
+StructuredBuffer<uint>  _ShadowDrawGroup;      // per shadow draw: its group
+uint _NumShadowGroups;
+uint _NumShadowDraws;
+float _ShadowRange2;                           // (range)², 0 = instanced shadows off
+
+uint ShadowGroupFor(uint protoIdx, uint meshLOD, float3 wp)
+{
+    if (meshLOD != 0u || _ShadowRange2 <= 0.0) return 0xFFFFFFFFu;
+    float3 d = wp - _EyePos;
+    if (dot(d, d) > _ShadowRange2) return 0xFFFFFFFFu;
+    return _ShadowGroupOfProto[protoIdx];
+}
+
+void EmitShadowCaster(uint g, float3 wp, uint packedUp, uint packedMeta, uint seed, float2 scales)
+{
+    uint slot;
+    InterlockedAdd(_AtomicCounters[_ShadowCounterBase + g], 1u, slot);
+    uint2 lim = _ShadowGroupLimits[g];
+    if (slot >= lim.x) return;
+    uint gsl = lim.y + slot;
+    _InstanceOutputBuffer[gsl].worldPos = wp;
+    _InstanceOutputBuffer[gsl].packedUp = packedUp;
+    _InstanceOutputBuffer[gsl].packedMeta = packedMeta;
+    _InstanceOutputBuffer[gsl].seed = seed;
+    _InstanceOutputBuffer[gsl].heightScale = scales.x;
+    _InstanceOutputBuffer[gsl].widthScale = scales.y;
+}
+
 // Records the culling stats (CullingStatsProbe) and returns true when the instance should be
 // dropped. Called before the instance takes a bucket slot, so culled ones cost no capacity.
 bool CullInstance(uint bucketIdx, uint protoIdx, float3 wp, float2 scales)
@@ -1182,20 +1221,27 @@ void CSExpandBlotches(uint3 gid : SV_GroupID, uint3 gtid : SV_GroupThreadID)
             scales.y *= wMulC;   // width only, never height
             float3 wp = BlotchWorldPosDir(instanceDir, face, base_lx, base_lz, uv_dx, uv_dz,
                                           chunkLOD, storageSlot, p, bl.chunkPacked);
-            if (CullInstance(bucketIdx, p, wp, scales)) continue;
+            uint shadowG = ShadowGroupFor(p, selLOD, wp);
+            bool culled = CullInstance(bucketIdx, p, wp, scales);
+            if (culled && shadowG == 0xFFFFFFFFu) continue;   // not visible, casts no needed shadow
+
+            uint rotQ = ResolveRotQ(bl, (h1 >> 24) & 0xFFu);
+            uint packedUp = ComputeUpAndLift(SlopeLean(p, wMulC), wp, face, bl.chunkPacked, storageSlot,
+                                             base_lx, base_lz, uv_dx, uv_dz, chunkLOD, p, wMulC);
+            uint meta = PackMeta(p, selLOD, rotQ, 128);
+            uint iseed = pcg_hash(hi + 9999);
+            if (shadowG != 0xFFFFFFFFu) EmitShadowCaster(shadowG, wp, packedUp, meta, iseed, scales);
+            if (culled) continue;
 
             uint perBucketSlot;
             InterlockedAdd(_AtomicCounters[1 + bucketIdx], 1, perBucketSlot);
             if (perBucketSlot >= BucketCapacity(bucketIdx)) continue;
 
-            uint rotQ = ResolveRotQ(bl, (h1 >> 24) & 0xFFu);
-            uint packedUp = ComputeUpAndLift(SlopeLean(p, wMulC), wp, face, bl.chunkPacked, storageSlot,
-                                             base_lx, base_lz, uv_dx, uv_dz, chunkLOD, p, wMulC);
             uint globalSlot = BucketOffset(bucketIdx) + perBucketSlot;
             _InstanceOutputBuffer[globalSlot].worldPos = wp;
             _InstanceOutputBuffer[globalSlot].packedUp = packedUp;
-            _InstanceOutputBuffer[globalSlot].packedMeta = PackMeta(p, selLOD, rotQ, 128);
-            _InstanceOutputBuffer[globalSlot].seed = pcg_hash(hi + 9999);
+            _InstanceOutputBuffer[globalSlot].packedMeta = meta;
+            _InstanceOutputBuffer[globalSlot].seed = iseed;
             _InstanceOutputBuffer[globalSlot].heightScale = scales.x;
             _InstanceOutputBuffer[globalSlot].widthScale = scales.y;
         }
@@ -1450,18 +1496,25 @@ void CSGenerateDistanceInstances(uint3 gid : SV_GroupID, uint3 gtid : SV_GroupTh
     if (bucketIdx == 0xFFFFFFFF) return;
     float2 scales = ComputeSizeScales(protoIdx, hi) * BlotchAuthoredScales(bl);
     scales.y *= bandWidthMul;   // width only — height is never scaled by LOD (bands past the last mesh get their own width)
-    if (CullInstance(bucketIdx, protoIdx, wp, scales)) return;
+    uint shadowG = ShadowGroupFor(protoIdx, selectedLOD, wp);
+    bool culled = CullInstance(bucketIdx, protoIdx, wp, scales);
+    if (culled && shadowG == 0xFFFFFFFFu) return;
+
+    uint packedUp = ComputeUpAndLift(SlopeLean(protoIdx, bandWidthMul), wp, face, bl.chunkPacked, storageSlot,
+                                     base_lx, base_lz, uv_dx, uv_dz, chunkLOD, protoIdx, bandWidthMul);
+    uint meta = PackMeta(protoIdx, selectedLOD, rotQ, 128);
+    uint iseed = pcg_hash(hi + 9999);
+    if (shadowG != 0xFFFFFFFFu) EmitShadowCaster(shadowG, wp, packedUp, meta, iseed, scales);
+    if (culled) return;
 
     uint perBucketSlot;
     InterlockedAdd(_AtomicCounters[1 + bucketIdx], 1, perBucketSlot);
     if (perBucketSlot >= BucketCapacity(bucketIdx)) return;
-    uint packedUp = ComputeUpAndLift(SlopeLean(protoIdx, bandWidthMul), wp, face, bl.chunkPacked, storageSlot,
-                                     base_lx, base_lz, uv_dx, uv_dz, chunkLOD, protoIdx, bandWidthMul);
     uint globalSlot = BucketOffset(bucketIdx) + perBucketSlot;
     _InstanceOutputBuffer[globalSlot].worldPos = wp;
     _InstanceOutputBuffer[globalSlot].packedUp = packedUp;
-    _InstanceOutputBuffer[globalSlot].packedMeta = PackMeta(protoIdx, selectedLOD, rotQ, 128);
-    _InstanceOutputBuffer[globalSlot].seed = pcg_hash(hi + 9999);
+    _InstanceOutputBuffer[globalSlot].packedMeta = meta;
+    _InstanceOutputBuffer[globalSlot].seed = iseed;
     _InstanceOutputBuffer[globalSlot].heightScale = scales.x;
     _InstanceOutputBuffer[globalSlot].widthScale = scales.y;
 }
@@ -1473,12 +1526,20 @@ void CSGenerateDistanceInstances(uint3 gid : SV_GroupID, uint3 gtid : SV_GroupTh
 void CSFillArgs(uint3 id : SV_DispatchThreadID)
 {
     uint b = id.x;
-    if (b >= _NumBuckets) return;
-    // Count comes from the group source, not b: extra submesh buckets never have instances
-    // written to their own counter, so using b directly draws zero for every submesh past the first.
-    uint src = BucketCountSource(b);
-    _ArgsBuffer[b * 5 + 1] = min(_AtomicCounters[1 + src], BucketCapacity(b));
-    _ArgsBuffer[b * 5 + 4] = 0;
+    if (b < _NumBuckets)
+    {
+        // Count comes from the group source, not b: extra submesh buckets never have instances
+        // written to their own counter, so using b directly draws zero for every submesh past the first.
+        uint src = BucketCountSource(b);
+        _ArgsBuffer[b * 5 + 1] = min(_AtomicCounters[1 + src], BucketCapacity(b));
+        _ArgsBuffer[b * 5 + 4] = 0;
+    }
+    if (b < _NumShadowDraws)
+    {
+        uint g = _ShadowDrawGroup[b];
+        _ShadowArgs[b * 5 + 1] = min(_AtomicCounters[_ShadowCounterBase + g], _ShadowGroupLimits[g].x);
+        _ShadowArgs[b * 5 + 4] = 0;
+    }
 }
 
 // =================================================================
@@ -1490,6 +1551,7 @@ void CSClearCounters(uint3 id : SV_DispatchThreadID)
     uint i = id.x;
     if (i < _NumBuckets) _AtomicCounters[1 + i] = 0;
     if (i < _NumBuckets && _CullStatsEnabled != 0) { _CullStats[i * 2] = 0; _CullStats[i * 2 + 1] = 0; }
+    if (i < _NumShadowGroups) _AtomicCounters[_ShadowCounterBase + i] = 0;
     if (i == 0)
     {
         _VisibilityCount[0] = 0;

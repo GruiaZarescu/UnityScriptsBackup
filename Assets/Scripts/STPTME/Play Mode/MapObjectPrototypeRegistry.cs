@@ -518,10 +518,17 @@ public class MapObjectPrototypeRegistry : ScriptableObject
         public bool fadePastMaxWidth = true;
 
         [Tooltip("How much instances lean with the ground slope instead of standing along the planet's " +
-                 "radius. 0 = upright (trees, posts), 1 = perpendicular to the ground. Instances widened " +
-                 "by auto thinning always lean at least (1 - 1/width) on top of this, because a wide, short " +
-                 "instance standing upright on a hill sinks its uphill side underground.")]
+                 "radius. 0 = upright (trees, posts), 1 = perpendicular to the ground. Ground cover " +
+                 "(instanceAlways) widened by auto thinning also leans at least (1 - 1/width), because a wide, " +
+                 "short instance standing upright on a hill sinks its uphill side underground. Trees and objects don't.")]
         [Range(0f, 1f)] public float slopeAlign = 0f;
+
+        [Header("Instanced shadows")]
+        [Tooltip("Mesh LOD used to draw this prototype's instanced shadow casters (near LOD0 instances). " +
+                 "0 = the ImpostorRenderer's default; n = LOD n-1 (1 = full-detail LOD0). Clamped below the billboard LOD.")]
+        [Min(0)] public int shadowProxyLODOverride = 0;
+        [Tooltip("Instanced copies of this prototype cast no shadows at all (prefabs still do).")]
+        public bool noInstancedShadows = false;
 
         /// <summary>
         /// Returns canopy mask settings for this prototype at the given chunk LOD.
