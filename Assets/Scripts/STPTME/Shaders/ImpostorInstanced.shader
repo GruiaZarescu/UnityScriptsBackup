@@ -150,14 +150,12 @@ Shader "Custom/ImpostorInstanced_URP"
 
             // ── Instance buffer & per-proto buffers ───────────────────────────
 
-            struct InstanceData
+            struct InstanceData   // 24 bytes; must match ImpostorSolver.compute
             {
                 float3 worldPos;
-                float  heightScale;
                 uint   packedMeta;
-                uint   seed;
-                float  widthScale;
-                uint   packedUp;   // instance up, 16:16 octahedral; 0 = planet radial (see ImpostorSolver ComputePackedUp)
+                uint   packedScales; // f16 heightScale (low) | f16 widthScale (high)
+                uint   packedUp;     // instance up, 16:16 octahedral; 0 = planet radial (see ImpostorSolver ComputePackedUp)
             };
 
             // Instance "up": the planet radial, or leaned toward the ground normal by the solver
@@ -196,9 +194,9 @@ Shader "Custom/ImpostorInstanced_URP"
 
                 float3 baseScale  = _PrototypeScales[protoIdx];
                 float3 finalScale = float3(
-                    baseScale.x * inst.widthScale,
-                    baseScale.y * inst.heightScale,
-                    baseScale.z * inst.widthScale
+                    baseScale.x * f16tof32(inst.packedScales >> 16),
+                    baseScale.y * f16tof32(inst.packedScales & 0xFFFF),
+                    baseScale.z * f16tof32(inst.packedScales >> 16)
                 );
 
                 // ── Surface tangent frame (sphere orientation) ──
@@ -453,14 +451,12 @@ Shader "Custom/ImpostorInstanced_URP"
                 float  _CBPad3;
             CBUFFER_END
 
-            struct InstanceData
+            struct InstanceData   // 24 bytes; must match ImpostorSolver.compute
             {
                 float3 worldPos;
-                float  heightScale;
                 uint   packedMeta;
-                uint   seed;
-                float  widthScale;
-                uint   packedUp;   // instance up, 16:16 octahedral; 0 = planet radial (see ImpostorSolver ComputePackedUp)
+                uint   packedScales; // f16 heightScale (low) | f16 widthScale (high)
+                uint   packedUp;     // instance up, 16:16 octahedral; 0 = planet radial (see ImpostorSolver ComputePackedUp)
             };
 
             // Instance "up": the planet radial, or leaned toward the ground normal by the solver
@@ -494,9 +490,9 @@ Shader "Custom/ImpostorInstanced_URP"
 
                 float3 baseScale  = _PrototypeScales[protoIdx];
                 float3 finalScale = float3(
-                    baseScale.x * inst.widthScale,
-                    baseScale.y * inst.heightScale,
-                    baseScale.z * inst.widthScale
+                    baseScale.x * f16tof32(inst.packedScales >> 16),
+                    baseScale.y * f16tof32(inst.packedScales & 0xFFFF),
+                    baseScale.z * f16tof32(inst.packedScales >> 16)
                 );
 
                 float3 dir      = DecodeInstanceUp(inst.packedUp, normalize(inst.worldPos - _SphereCenter));

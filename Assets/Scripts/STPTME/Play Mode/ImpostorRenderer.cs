@@ -347,7 +347,7 @@ public class ImpostorRenderer : MonoBehaviour
     /// <summary>Total slots across all buckets (prefix-sum end). Set by BuildBuckets.</summary>
     private int totalInstanceCapacity;
     private const int BLOTCH_STRIDE = 20; // BlotchData is 20 bytes (added packedRotation for explicit-yaw objects)
-    private const int INSTANCE_STRIDE = 32; // InstanceData is 32 bytes on GPU
+    private const int INSTANCE_STRIDE = 24; // InstanceData is 24 bytes on GPU (pos, packedMeta, f16x2 scales, packedUp)
     [Tooltip("Upper bound for any one bucket's instance capacity (32 B each). Anything above is clamped with an error.")]
     [SerializeField] private int maxInstancesPerBucket = 1_000_000;
     private const int LOD0_HM_RES = 128;//CHUNKS HAVE VARIABLE RESOLUTION, so we'll need to make this variable at some point pehaps. A chunk can either be 64 or 128 
@@ -520,6 +520,20 @@ public class ImpostorRenderer : MonoBehaviour
     private Texture2DArray[] globalHeightmapArrays; // index 0 = LOD1, index i = LOD(i+1)
     private int[] terrainGridSizePerLOD;
     private ComputeBuffer terrainGridSizeBuffer; // uploaded so the shader can pick the right grid math per chunkLOD
+
+    // ===== Streamed LOD1/LOD2 global heightmaps (GlobalHeightmapStreamer) =====
+    private GlobalHeightmapStreamer hmStreamer;
+    private ComputeBuffer hmDummySlotMap;
+    private int hmReqBase, hmReqCount;            // request flags region in _CullStats (0 count = disabled)
+    private uint[] hmReqZeros;
+    private int hmReqPending;
+    private float hmReqLastTime;
+    /// <summary>ChunkManager hands over the streamer before Initialize(); chunk-LOD changes feed it.</summary>
+    public void SetHeightmapStreamer(GlobalHeightmapStreamer streamer)
+    {
+        hmStreamer = streamer;
+        MarkSolveDirty();
+    }
 
     public void PrepareFrame(Vector3 playerPosition, float playerAltitude)
     {
@@ -1057,9 +1071,14 @@ public class ImpostorRenderer : MonoBehaviour
         bucketCount = BuildBuckets();
 
         // Culling measurement buffers (always bound; only written while CullStatsEnabled).
-        // [0, 2B): frustum stats; [2B, 4B): Hi-Z count-mode stats (tested, occluded) per bucket.
-        cullStatsBuffer = new ComputeBuffer(Mathf.Max(bucketCount, 1) * 4, sizeof(uint));
-        cullStatsBuffer.SetData(new uint[Mathf.Max(bucketCount, 1) * 4]);
+        // [0, 2B): frustum stats; [2B, 4B): Hi-Z count-mode stats (tested, occluded) per bucket;
+        // [4B, 4B + 2*slices): heightmap slice requests (GPU sampled a streamed level that wasn't resident).
+        hmReqBase = Mathf.Max(bucketCount, 1) * 4;
+        hmReqCount = hmStreamer != null ? GlobalHeightmapStreamer.Levels * hmStreamer.TotalSlices : 0;
+        hmReqZeros = new uint[Mathf.Max(hmReqCount, 1)];
+        cullStatsBuffer = new ComputeBuffer(hmReqBase + hmReqCount, sizeof(uint));
+        cullStatsBuffer.SetData(new uint[hmReqBase + hmReqCount]);
+        impostorSolverCompute.SetInt("_HMReqBase", hmReqCount > 0 ? hmReqBase : 0);
         var protoBounds = new Vector2[Mathf.Max(prototypeRegistry.entries.Length, 1)];
         for (int i = 0; i < prototypeRegistry.entries.Length; i++)
         {
@@ -1341,6 +1360,7 @@ public class ImpostorRenderer : MonoBehaviour
         impostorSolverCompute.SetInt("_CullStatsEnabled", CullStatsEnabled ? 1 : 0);
         UploadCullingParams();
         UploadHiZParams();
+        if (hmStreamer != null && hmStreamer.FlushSlotMap()) MarkSolveDirty();   // a slice became resident / was evicted
 
         // Static-camera gate: nothing that feeds the solve has changed -> redraw last frame's instances.
         if (skipSolveWhenStatic && !NeedsSolve())
@@ -1391,6 +1411,7 @@ public class ImpostorRenderer : MonoBehaviour
 
         // (A debug readback of instance slot 0 every 60 frames used to live here; its result was unused.)
         if (CullStatsEnabled) RequestCullStatsReadback();
+        if (hmReqCount > 0 && Time.unscaledTime - hmReqLastTime > 0.2f) RequestHeightmapRequestReadback();
         if (_hizActiveMode == (int)HiZMode.CountOnly) RequestHiZStatsReadback();
         if (DrawStatsEnabled) RequestDrawStatsReadback();
         if (hiZMode == HiZMode.CountOnly && Time.unscaledTime - hizLogStart >= 2f)
@@ -1864,6 +1885,22 @@ public class ImpostorRenderer : MonoBehaviour
             impostorSolverCompute.SetBuffer(kernel, "_TerrainGridSizePerLOD", terrainGridSizeBuffer);
         impostorSolverCompute.SetInt("_GlobalHeightmapLODCount", globalHeightmapArrays.Length);
 
+        // LOD1/LOD2 arrays are slot pools when streamed: the GPU maps slice -> slot through this.
+        if (hmStreamer != null && hmStreamer.SlotMap != null)
+        {
+            impostorSolverCompute.SetBuffer(kernel, "_GlobalHMSlotMap", hmStreamer.SlotMap);
+            impostorSolverCompute.SetInt("_GlobalHMTotalSlices", hmStreamer.TotalSlices);
+            impostorSolverCompute.SetInt("_GlobalHMStreamedLevels", GlobalHeightmapStreamer.Levels);
+        }
+        else
+        {
+            if (hmDummySlotMap == null) { hmDummySlotMap = new ComputeBuffer(1, sizeof(uint)); hmDummySlotMap.SetData(new uint[] { 0xFFFFFFFFu }); }
+            impostorSolverCompute.SetBuffer(kernel, "_GlobalHMSlotMap", hmDummySlotMap);
+            impostorSolverCompute.SetInt("_GlobalHMTotalSlices", 0);
+            impostorSolverCompute.SetInt("_GlobalHMStreamedLevels", 0);
+        }
+        impostorSolverCompute.SetInt("_HMReqBase", hmReqCount > 0 ? hmReqBase : 0);
+
         if (globalHeightmapArrays.Length > 0 && terrainGridSizePerLOD != null && terrainGridSizePerLOD.Length > 0)
             impostorSolverCompute.SetInt("_TerrainGridSize", terrainGridSizePerLOD[0]);
     }
@@ -1875,6 +1912,7 @@ public class ImpostorRenderer : MonoBehaviour
             if (cpuChunkLODs[storageSlot] != lod)
             {
                 uint old = cpuChunkLODs[storageSlot];
+                hmStreamer?.OnChunkLODChanged(storageSlot, (int)old, lod);
                 if (old == 255 && lod != 255) UpdateProtoActive(storageSlot, +1);
                 else if (old != 255 && lod == 255) UpdateProtoActive(storageSlot, -1);
                 cpuChunkLODs[storageSlot] = lod;
@@ -2622,6 +2660,7 @@ public class ImpostorRenderer : MonoBehaviour
         debugBlotchTraceBuffer?.Release();       debugBlotchTraceBuffer = null;
         debugChunkTraceBuffer?.Release();        debugChunkTraceBuffer = null;
         terrainGridSizeBuffer?.Release();        terrainGridSizeBuffer = null;
+        hmDummySlotMap?.Release();               hmDummySlotMap = null;
         cellStartPosBuffer?.Release(); cellStartPosBuffer = null;
         chunkWidthRatioBuffer?.Release(); chunkWidthRatioBuffer = null;
     }
@@ -2654,6 +2693,23 @@ public class ImpostorRenderer : MonoBehaviour
             impostorSolverCompute.SetBuffer(k, "_HiZPyramid", pyr);
             impostorSolverCompute.SetBuffer(k, "_HiZLevelInfo", info);
         }
+    }
+
+    /// <summary>Reads the GPU's heightmap slice requests, hands them to the streamer, clears them.</summary>
+    private void RequestHeightmapRequestReadback()
+    {
+        if (cullStatsBuffer == null || hmStreamer == null || hmReqPending > 2) return;
+        hmReqLastTime = Time.unscaledTime;
+        hmReqPending++;
+        var streamer = hmStreamer;
+        AsyncGPUReadback.Request(cullStatsBuffer, hmReqCount * sizeof(uint), hmReqBase * sizeof(uint), req =>
+        {
+            hmReqPending--;
+            if (req.hasError || streamer != hmStreamer) return;
+            streamer.OnGpuRequests(req.GetData<uint>());
+        });
+        // Queued after the readback copy on the GPU timeline, so nothing between is lost.
+        cullStatsBuffer.SetData(hmReqZeros, 0, hmReqBase, hmReqCount);
     }
 
     private void RequestDrawStatsReadback()
@@ -3156,18 +3212,18 @@ public class ImpostorRenderer : MonoBehaviour
         {
             if (req.hasError) { Debug.LogError("[ScaleDebug] Readback error."); return; }
             var d = req.GetData<uint>();
-            if (d.Length < 8) return;
+            if (d.Length < 6) return;
 
-            // InstanceData: worldPos(3f), heightScale(f), packedMeta(u), seed(u), widthScale(f), pad3(u)
+            // InstanceData (24 B): worldPos(3f), packedMeta(u), packedScales(f16 height | f16 width << 16), packedUp(u)
             float px = System.BitConverter.Int32BitsToSingle((int)d[0]);
             float py = System.BitConverter.Int32BitsToSingle((int)d[1]);
             float pz = System.BitConverter.Int32BitsToSingle((int)d[2]);
-            float hScale = System.BitConverter.Int32BitsToSingle((int)d[3]);
-            uint packedMeta = d[4];
-            float wScale = System.BitConverter.Int32BitsToSingle((int)d[6]);
+            uint packedMeta = d[3];
+            float hScale = Mathf.HalfToFloat((ushort)(d[4] & 0xFFFFu));
+            float wScale = Mathf.HalfToFloat((ushort)(d[4] >> 16));
 
             uint protoFromMeta = packedMeta & 0xFFFu;
-            bool allZero = (d[0] | d[1] | d[2] | d[3] | d[4] | d[6]) == 0u;
+            bool allZero = (d[0] | d[1] | d[2] | d[3] | d[4]) == 0u;
 
             if (allZero)
             {

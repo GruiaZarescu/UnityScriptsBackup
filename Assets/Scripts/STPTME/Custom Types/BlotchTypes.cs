@@ -300,10 +300,12 @@ namespace CustomTypes
     // CSExpandBlotches kernel into a StructuredBuffer, then consumed by
     // DrawMeshInstancedIndirect via the vertex shader.
     //
-    // Layout (20 bytes):
-    //   worldPosition  12B  — float3 world position on sphere surface
-    //   packedMeta      4B  — prototypeIndex(12)|meshLOD(4)|rotationQ|scaleQ
-    //   seed            4B  — per-instance seed for wind/variation
+    // Layout (24 bytes, must match ImpostorSolver.compute / ImpostorInstanced.shader):
+    //   worldPosition  12B  - float3 world position on sphere surface
+    //   packedMeta      4B  - prototypeIndex(12)|meshLOD(4)|rotationQ|scaleQ
+    //   packedScales    4B  - f16 heightScale (low 16) | f16 widthScale (high 16)
+    //   packedUp        4B  - instance up, 16:16 octahedral (0 = planet radial)
+    // (Was 32 B with a per-instance seed nothing read and two full floats for the scales.)
     // =========================================================================
 
     [StructLayout(LayoutKind.Sequential, Pack = 1)]
@@ -312,36 +314,31 @@ namespace CustomTypes
         public float worldX;
         public float worldY;
         public float worldZ;
-        public float heightScale; // Height scale factor (1.0 = base height)
 
         // Bit layout (Dec 2026: proto widened for the 512-prototype registry):
         //   bits  0-11: prototypeIndex
         //   bits 12-15: mesh LOD (selected LOD, < MAX_BUCKET_LODS = 16; width compensation in the vertex shader)
-        //   bits 16-23: rotationQuantized (0-255 → 0..360°)
-        //   bits 24-31: scaleQuantized    (0-255 → 0.5..2.0 scale)
+        //   bits 16-23: rotationQuantized (0-255 -> 0..360 deg)
+        //   bits 24-31: scaleQuantized    (0-255 -> 0.5..2.0 scale)
         public uint packedMeta;
 
-        // Per-instance seed for deterministic wind phase / color variation.
-        public uint seed;
-        public float widthScale;  // Width scale factor (1.0 = base width)
-        public uint pad3; 
+        public uint packedScales;   // f16 heightScale | f16 widthScale << 16
+        public uint packedUp;       // 0 = planet radial
 
         // ===== Helpers =====
 
-        public InstanceData(Vector3 worldPos, int prototypeIndex, byte chunkLOD, float rotationDeg, float scale, uint seed, float heightScale = 1f, float widthScale = 1f)
+        public InstanceData(Vector3 worldPos, int prototypeIndex, byte chunkLOD, float rotationDeg, float scale, float heightScale = 1f, float widthScale = 1f)
         {
             worldX = worldPos.x;
             worldY = worldPos.y;
             worldZ = worldPos.z;
-            this.heightScale = heightScale;
 
             uint r = (uint)Mathf.Clamp(Mathf.RoundToInt(rotationDeg / 360f * 255f), 0, 255);
             uint s = (uint)Mathf.Clamp(Mathf.RoundToInt(Mathf.InverseLerp(0.5f, 2.0f, scale) * 255f), 0, 255);
             packedMeta = ((uint)prototypeIndex & 0xFFFu) | (((uint)chunkLOD & 0xFu) << 12) | (r << 16) | (s << 24);
 
-            this.seed = seed;
-            this.widthScale = widthScale;
-            this.pad3 = 0;
+            packedScales = Mathf.FloatToHalf(heightScale) | ((uint)Mathf.FloatToHalf(widthScale) << 16);
+            packedUp = 0;
         }
 
         public Vector3 WorldPosition => new Vector3(worldX, worldY, worldZ);
@@ -349,6 +346,8 @@ namespace CustomTypes
         public byte ChunkLOD => (byte)((packedMeta >> 12) & 0xFu);
         public float RotationDeg => ((packedMeta >> 16) & 0xFF) / 255f * 360f;
         public float Scale => Mathf.Lerp(0.5f, 2.0f, ((packedMeta >> 24) & 0xFF) / 255f);
+        public float HeightScale => Mathf.HalfToFloat((ushort)(packedScales & 0xFFFFu));
+        public float WidthScale => Mathf.HalfToFloat((ushort)(packedScales >> 16));
     }
 
     // =========================================================================

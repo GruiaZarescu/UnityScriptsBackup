@@ -103,14 +103,15 @@ StructuredBuffer<uint> _ProtoLODRings;
 RWStructuredBuffer<uint> _ConflictGridArena;
 StructuredBuffer<uint> _BucketMap;
 
+// 24 bytes (was 32): the per-instance seed was never read by any shader, and the two scale
+// factors are halves (f16 keeps ~3 significant digits; scales are ~0.1-10).
 struct InstanceData {
     float3 worldPos;
-    float heightScale;
     uint packedMeta;
-    uint seed;
-    float widthScale;
-    uint packedUp;   // instance "up" as 16:16 octahedral (0 = planet radial). Was unused padding.
+    uint packedScales;   // f16 heightScale (low) | f16 widthScale (high)
+    uint packedUp;       // instance "up" as 16:16 octahedral (0 = planet radial)
 };
+uint PackScales(float2 s) { return f32tof16(s.x) | (f32tof16(s.y) << 16); }
 RWStructuredBuffer<InstanceData> _InstanceOutputBuffer;
 RWStructuredBuffer<uint> _ArgsBuffer;
 RWStructuredBuffer<uint> _AtomicCounters;
@@ -193,6 +194,15 @@ Texture2DArray<float> _GlobalHeightmapArray_LOD6;
 Texture2DArray<float> _GlobalHeightmapArray_LOD7;
 StructuredBuffer<uint> _TerrainGridSizePerLOD; // grid cells-per-axis for each LOD, index 0 = LOD1
 uint _GlobalHeightmapLODCount;                 // how many of the above are actually populated
+
+// Streamed levels (GlobalHeightmapStreamer): _LOD1 / _LOD2 are small SLOT POOLS, not full arrays.
+// _GlobalHMSlotMap[level * _GlobalHMTotalSlices + slice] -> pool slot, 0xFFFFFFFF = not resident.
+// A miss falls back to the next coarser level and flags the slice in _CullStats[_HMReqBase + ...]
+// so the CPU loads it (0 = requests disabled).
+StructuredBuffer<uint> _GlobalHMSlotMap;
+uint _GlobalHMTotalSlices;
+uint _GlobalHMStreamedLevels;
+uint _HMReqBase;
 
 Texture2DArray<float> _ActiveLOD0HeightmapArray;
 // All height textures are R16 UNORM holding the source 16-bit heights unchanged (lossless);
@@ -520,9 +530,7 @@ void EmitShadowCaster(uint g, float3 wp, uint packedUp, uint packedMeta, uint se
     _InstanceOutputBuffer[gsl].worldPos = wp;
     _InstanceOutputBuffer[gsl].packedUp = packedUp;
     _InstanceOutputBuffer[gsl].packedMeta = packedMeta;
-    _InstanceOutputBuffer[gsl].seed = seed;
-    _InstanceOutputBuffer[gsl].heightScale = scales.x;
-    _InstanceOutputBuffer[gsl].widthScale = scales.y;
+    _InstanceOutputBuffer[gsl].packedScales = PackScales(scales);
 }
 
 // ---- Hi-Z occlusion (last frame's farthest-depth pyramid, built by HiZOcclusion.cs) ----
@@ -834,8 +842,35 @@ float SampleGlobalHeightAtLOD(uint chunkLOD, float globalLX, float globalLZ, uin
     float2 uv = float2(frac(terrainXf), frac(terrainYf));
     uint sliceIndex = face * (gridSize * gridSize) + terrainY * gridSize + terrainX;
 
-    float h;
-    if      (lodIndex == 0) h = SampleHeightGlobalTriFrom(_GlobalHeightmapArray_LOD1, uv, sliceIndex);
+    // Streamed levels: look the slice up in its pool; on a miss request it and use the next
+    // coarser level (the slice grid is identical at every LOD, so uv / sliceIndex stay valid).
+    float h = 0.0;
+    bool found = false;
+    if (lodIndex == 0u && _GlobalHMStreamedLevels > 0u)
+    {
+        uint slot1 = _GlobalHMSlotMap[sliceIndex];
+        if (slot1 != 0xFFFFFFFFu) { h = SampleHeightGlobalTriFrom(_GlobalHeightmapArray_LOD1, uv, slot1); found = true; }
+        else
+        {
+            if (_HMReqBase != 0u) _CullStats[_HMReqBase + sliceIndex] = 1u;
+            lodIndex = 1u;
+        }
+    }
+    if (!found && lodIndex == 1u && _GlobalHMStreamedLevels > 1u)
+    {
+        uint slot2 = _GlobalHMSlotMap[_GlobalHMTotalSlices + sliceIndex];
+        if (slot2 != 0xFFFFFFFFu) { h = SampleHeightGlobalTriFrom(_GlobalHeightmapArray_LOD2, uv, slot2); found = true; }
+        else
+        {
+            if (_HMReqBase != 0u) _CullStats[_HMReqBase + _GlobalHMTotalSlices + sliceIndex] = 1u;
+            lodIndex = 2u;
+        }
+    }
+    lodIndex = min(lodIndex, lodCount - 1u);
+
+    if (found) { }
+    else if (_GlobalHMStreamedLevels > lodIndex) { }   // only if fewer than 3 levels exist: pools are slot-indexed, never read them by slice
+    else if (lodIndex == 0) h = SampleHeightGlobalTriFrom(_GlobalHeightmapArray_LOD1, uv, sliceIndex);
     else if (lodIndex == 1) h = SampleHeightGlobalTriFrom(_GlobalHeightmapArray_LOD2, uv, sliceIndex);
     else if (lodIndex == 2) h = SampleHeightGlobalTriFrom(_GlobalHeightmapArray_LOD3, uv, sliceIndex);
     else if (lodIndex == 3) h = SampleHeightGlobalTriFrom(_GlobalHeightmapArray_LOD4, uv, sliceIndex);
@@ -1321,9 +1356,7 @@ void CSExpandBlotches(uint3 gid : SV_GroupID, uint3 gtid : SV_GroupThreadID)
             _InstanceOutputBuffer[globalSlot].worldPos = wp;
             _InstanceOutputBuffer[globalSlot].packedUp = packedUp;
             _InstanceOutputBuffer[globalSlot].packedMeta = meta;
-            _InstanceOutputBuffer[globalSlot].seed = iseed;
-            _InstanceOutputBuffer[globalSlot].heightScale = scales.x;
-            _InstanceOutputBuffer[globalSlot].widthScale = scales.y;
+            _InstanceOutputBuffer[globalSlot].packedScales = PackScales(scales);
         }
         GroupMemoryBarrierWithGroupSync();   // the next tile overwrites groupshared
     }
@@ -1594,9 +1627,7 @@ void CSGenerateDistanceInstances(uint3 gid : SV_GroupID, uint3 gtid : SV_GroupTh
     _InstanceOutputBuffer[globalSlot].worldPos = wp;
     _InstanceOutputBuffer[globalSlot].packedUp = packedUp;
     _InstanceOutputBuffer[globalSlot].packedMeta = meta;
-    _InstanceOutputBuffer[globalSlot].seed = iseed;
-    _InstanceOutputBuffer[globalSlot].heightScale = scales.x;
-    _InstanceOutputBuffer[globalSlot].widthScale = scales.y;
+    _InstanceOutputBuffer[globalSlot].packedScales = PackScales(scales);
 }
 
 // =================================================================

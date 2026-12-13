@@ -373,6 +373,7 @@ public class ChunkManager : MonoBehaviour
 
         SetHeightmapsToLoad(true);
         StartCoroutine(ChunkManagementLoop());
+        StartCoroutine(GlobalHeightmapStreamLoop());
     }
 
 
@@ -446,15 +447,16 @@ public class ChunkManager : MonoBehaviour
         sbyte mapY = validateMapY;
         FaceId face = validateFace;
 
-        if (globalHeightmapArrays == null || globalHeightmapArrays.Length == 0 || globalHeightmapArrays[0] == null)
+        if (globalHMSliceRes <= 0 || globalHeightmapTerrainGridSizePerLOD == null)
         {
-            Debug.LogError("[HeightmapValidate] globalHeightmapArrays[0] not built yet — call after BuildGlobalHeightmapArray().");
+            Debug.LogError("[HeightmapValidate] global heightmap not built yet — call after BuildGlobalHeightmapArray().");
             return;
         }
 
         int terrainGridSize = globalHeightmapTerrainGridSizePerLOD[0];
         int slicesPerFace = terrainGridSize * terrainGridSize;
-        int sliceResolution = globalHeightmapArrays[0].width;
+        // LOD1 is streamed now (no full CPU/GPU copy): rebuild the slice with the same builder.
+        int sliceResolution = globalHMSliceRes;
         int subPow2 = subdivisionsPowerOf2;
         float cellWorldSize = terrainSize / subPow2;
 
@@ -490,7 +492,7 @@ public class ChunkManager : MonoBehaviour
         float facePixelDistance = GetFacePixelDistance(face) * (1 << dsSteps);
         float fMaxHeight = GetFaceMaxHeight(face);
 
-        ushort[] sliceRaw = globalHeightmapArrays[0].GetPixelData<ushort>(0, sliceIndex).ToArray();
+        ushort[] sliceRaw = BuildLOD1SliceSync(sliceIndex);
 
         int n = validateGridSamples;
         int mismatches = 0;
@@ -566,116 +568,59 @@ public class ChunkManager : MonoBehaviour
         if (lod1CellRes == 0) lod1CellRes = 256;
 
         int sliceResolution = lod1CellRes * subdivisionsPowerOf2;
-        sliceResolution = Mathf.Min(sliceResolution, 1024); 
+        sliceResolution = Mathf.Min(sliceResolution, 1024);
 
         globalHeightmapArrays = new Texture2DArray[GLOBAL_HEIGHTMAP_LOD_LEVELS];
         globalHeightmapTerrainGridSizePerLOD = new int[GLOBAL_HEIGHTMAP_LOD_LEVELS];
-        globalHeightmapTerrainGridSizePerLOD[0] = terrainGridSize;
+        for (int i = 0; i < GLOBAL_HEIGHTMAP_LOD_LEVELS; i++)
+            globalHeightmapTerrainGridSizePerLOD[i] = terrainGridSize; // fixed spatial partition at every LOD
 
-        // R16 (16-bit UNORM) holding the source cell heights UNCHANGED — they are already 16-bit
-        // integers (height / faceMaxHeight * 65535), so this is lossless and matches the terrain
-        // mesh exactly. The GPU multiplies by the face's max height (_FaceMaxHeights).
-        // (Was RHalf of absolute metres: same memory, but precision fell with altitude — 0.5 m
-        // steps at 1 km, 8 m near 10 km — which put LOD1+ instances up to half a step underground
-        // in contour-aligned stripes.)
-        globalHeightmapArrays[0] = new Texture2DArray(
-            sliceResolution, sliceResolution, totalSlices,
-            TextureFormat.R16, false, true);
-        globalHeightmapArrays[0].filterMode = FilterMode.Bilinear;
-        globalHeightmapArrays[0].wrapMode = TextureWrapMode.Clamp;
-        // Kept for any code still reading the old field name directly (e.g. inspector debug
-        // views) — always an alias for globalHeightmapArrays[0], never written to separately.
-        globalHeightmapArray = globalHeightmapArrays[0];
+        // Per-level slice resolution: LOD1 = sliceResolution, each next = res/2 + 1 (GetHeightsLodUshort
+        // keeps the true edge sample, mirroring how chunk meshes are built).
+        var levelRes = new int[GLOBAL_HEIGHTMAP_LOD_LEVELS];
+        levelRes[0] = sliceResolution;
+        for (int i = 1; i < GLOBAL_HEIGHTMAP_LOD_LEVELS; i++) levelRes[i] = Mathf.Max(1, levelRes[i - 1] / 2) + 1;
+        globalHMSliceRes = sliceResolution;
+        globalHMGridSize = terrainGridSize;
 
-        int subPow2 = subdivisionsPowerOf2;
-        float cellWorldSize = terrainSize / subPow2;
-
-        // OPTIMIZATION: Allocate the array ONCE outside the loop!
-        ushort[] sliceData = new ushort[sliceResolution * sliceResolution];
-
-        for (int f = 0; f < FaceIdUtility.StorageFaceCount; f++)
+        // LOD3..LOD7 stay fully resident (small). LOD1/LOD2 are streamed (GlobalHeightmapStreamer).
+        // R16 (16-bit UNORM) holding the source cell heights UNCHANGED - lossless, matches the mesh.
+        for (int i = GlobalHeightmapStreamer.Levels; i < GLOBAL_HEIGHTMAP_LOD_LEVELS; i++)
         {
-            FaceId face = (FaceId)f;
-            float fMaxHeight = GetFaceMaxHeight(face);
-            float facePixelDistanceFull = GetFacePixelDistance(face);
-
-            for (int tgY = 0; tgY < terrainGridSize; tgY++)
+            globalHeightmapArrays[i] = new Texture2DArray(levelRes[i], levelRes[i], totalSlices, TextureFormat.R16, false, true)
             {
-                for (int tgX = 0; tgX < terrainGridSize; tgX++)
-                {
-                    int sliceIndex = f * slicesPerFace + tgY * terrainGridSize + tgX;
-                    
-                    // Clear the array before filling it for this slice
-                    System.Array.Clear(sliceData, 0, sliceData.Length);
+                name = $"GlobalHeightmap_LOD{i + 1}",
+                filterMode = FilterMode.Bilinear,
+                wrapMode = TextureWrapMode.Clamp
+            };
+        }
 
-                    for (int scY = 0; scY < subPow2; scY++)
-                    {
-                        for (int scX = 0; scX < subPow2; scX++)
-                        {
-                            sbyte mapX = (sbyte)(minX + tgX * subPow2 + scX);
-                            sbyte mapY = (sbyte)(minX + tgY * subPow2 + scY);
-
-                            CellReader.CellData data = cellReader.GetOrLoadSync(new Vector2SByte(mapX, mapY), face);
-                            if (data?.heights == null) continue;
-
-                            byte dsSteps = GetCellDsSteps(new Vector2SByte(mapX, mapY), face);
-                            float facePixelDistance = facePixelDistanceFull * (1 << dsSteps);
-
-                            float cellOriginX = scX * cellWorldSize;
-                            float cellOriginY = scY * cellWorldSize;
-
-                            int blockBaseX = scX * (sliceResolution / subPow2);
-                            int blockBaseY = scY * (sliceResolution / subPow2);
-                            int blockW = sliceResolution / subPow2;
-                            int blockH = sliceResolution / subPow2;
-
-                            for (int ly = 0; ly < blockH; ly++)
-                            {
-                                int sliceY = blockBaseY + ly;
-                                if (sliceY >= sliceResolution) break;
-
-                                float v = (float)sliceY / (sliceResolution - 1);
-                                float planeY = v * terrainSize;
-                                float localPlaneY = planeY - cellOriginY;
-                                float contY = localPlaneY / facePixelDistance;
-                                
-                                int hmY = Mathf.Clamp(Mathf.FloorToInt(contY), 0, data.heights.GetLength(0) - 1);
-
-                                for (int lx = 0; lx < blockW; lx++)
-                                {
-                                    int sliceX = blockBaseX + lx;
-                                    if (sliceX >= sliceResolution) break;
-
-                                    float u = (float)sliceX / (sliceResolution - 1);
-                                    float planeX = u * terrainSize;
-                                    float localPlaneX = planeX - cellOriginX;
-                                    float contX = localPlaneX / facePixelDistance;
-                                    
-                                    int hmX = Mathf.Clamp(Mathf.FloorToInt(contX), 0, data.heights.GetLength(1) - 1);
-
-                                    // Raw 16-bit source height, stored as-is (R16 UNORM).
-                                    sliceData[sliceY * sliceResolution + sliceX] = data.heights[hmY, hmX];
-                                }
-                            }
-                            
-                            // ADD THIS: Evict the cell from CPU RAM to prevent the 16GB spike!
-                            cellReader.Evict(new Vector2SByte(mapX, mapY), face);
-                        }
-                    }
-                    globalHeightmapArrays[0].SetPixelData(sliceData, 0, sliceIndex);
-                }
+        // One pass over every slice: build LOD1 from the cell files, decimate down the chain and keep
+        // only the resident levels. Nothing of LOD1/LOD2 is kept (they are rebuilt on demand).
+        var inputs = new SliceCellInput[subdivisionsPowerOf2 * subdivisionsPowerOf2];
+        var lod1 = new ushort[sliceResolution * sliceResolution];
+        for (int slice = 0; slice < totalSlices; slice++)
+        {
+            DecodeHeightmapSlice(slice, out FaceId face, out int tgX, out int tgY);
+            PrepareSliceInputsSync(face, tgX, tgY, inputs, evictAfter: true);
+            FillLOD1Slice(inputs, sliceResolution, subdivisionsPowerOf2, terrainSize, lod1);
+            ushort[] cur = lod1;
+            int curRes = sliceResolution;
+            for (int i = 1; i < GLOBAL_HEIGHTMAP_LOD_LEVELS; i++)
+            {
+                cur = DecimateSlice(cur, curRes, out curRes);
+                if (i >= GlobalHeightmapStreamer.Levels) globalHeightmapArrays[i].SetPixelData(cur, 0, slice);
             }
         }
-        globalHeightmapArrays[0].Apply(false, false); // explicit: downsampling below needs CPU-readable texel data
+        for (int i = GlobalHeightmapStreamer.Levels; i < GLOBAL_HEIGHTMAP_LOD_LEVELS; i++)
+            globalHeightmapArrays[i].Apply(false, true); // upload, then drop the CPU copy
 
-        // Derive LOD2..LOD_MAX by box-filter downsampling the LOD ABOVE each one — never
-        // re-reading cell files. Resolution AND terrain-grid slice count both halve per level, so
-        // 4 texels of one LOD's finest cell average into 1 texel of the coarser cell that replaces
-        // them, matching how chunk LOD itself reduces the number of distinct chunks rendered.
-        for (int lod = 1; lod < GLOBAL_HEIGHTMAP_LOD_LEVELS; lod++)
-        {
-            BuildDownsampledHeightmapLOD(lod, sliceResolution, terrainGridSize);
-        }
+        hmStreamer?.Release();
+        hmStreamer = new GlobalHeightmapStreamer(totalSlices, terrainGridSize, subdivisionsPowerOf2, numberOfChunks,
+            mapsPerRow, levelRes[0], levelRes[1], globalHeightmapPoolLOD1, globalHeightmapPoolLOD2);
+        for (int i = 0; i < GlobalHeightmapStreamer.Levels; i++) globalHeightmapArrays[i] = hmStreamer.Pools[i];
+        // Kept for code still reading the old field name: the LOD1 POOL now (slot-indexed, not slice-indexed).
+        globalHeightmapArray = globalHeightmapArrays[0];
 
         var impostor = GetComponent<ImpostorRenderer>();
         if (impostor != null)
@@ -684,85 +629,213 @@ public class ChunkManager : MonoBehaviour
             var faceMax = new float[FaceIdUtility.StorageFaceCount];
             for (int f = 0; f < faceMax.Length; f++) faceMax[f] = GetFaceMaxHeight((FaceId)f);
             impostor.SetFaceMaxHeights(faceMax);
+            impostor.SetHeightmapStreamer(hmStreamer);
             impostor.SetGlobalHeightmaps(globalHeightmapArrays, globalHeightmapTerrainGridSizePerLOD);
         }
     }
 
-    /// <summary>
-    /// Builds globalHeightmapArrays[lodIndex] by halving the RESOLUTION WITHIN each slice, using
-    /// the same decimation the terrain meshes use (STPTMEUtils.GetHeightsLodUshort).
-    ///
-    /// Slice count and terrain grid size stay IDENTICAL at every LOD. This is the critical part:
-    /// terrainGridSize describes the map's fixed spatial partition — which world position falls
-    /// in which terrain cell — so that mapping must be the same at every LOD. An earlier version
-    /// halved the grid per level and merged 2x2 blocks of cells into one, which meant a given
-    /// world position resolved to a DIFFERENT slice at LOD2 than at LOD1, and
-    /// SampleGlobalHeightAtLOD read an entirely unrelated cell. That produced real terrain data at
-    /// plausible-but-wrong heights, and no amount of fixing the filter itself could help, because
-    /// the filter was never the problem — the slice addressing was.
-    ///
-    /// Memory still converges identically: quartering texels-per-slice does the same work as
-    /// quartering slice count, so the series is 1 + 1/4 + 1/16 + ... -> ~4/3 of the base level.
-    /// </summary>
-    private void BuildDownsampledHeightmapLOD(int lodIndex, int baseSliceResolution, int baseTerrainGridSize)
+    // ===== Global heightmap slices (shared by the startup build and the LOD1/LOD2 streamer) =====
+
+    [Header("Global heightmap streaming (LOD1/LOD2 slices)")]
+    [Tooltip("GPU slots for LOD1 heightmap slices (1024² R16 = 2 MB each). Only slices under chunks at LOD0-1 need one.")]
+    [SerializeField, Min(1)] private int globalHeightmapPoolLOD1 = 16;
+    [Tooltip("GPU slots for LOD2 heightmap slices (513² R16 = 0.5 MB each). Only slices under chunks at LOD2 need one.")]
+    [SerializeField, Min(1)] private int globalHeightmapPoolLOD2 = 24;
+
+    private GlobalHeightmapStreamer hmStreamer;
+    public GlobalHeightmapStreamer HeightmapStreamer => hmStreamer;
+    private int globalHMSliceRes, globalHMGridSize;
+
+    /// <summary>Per-cell input to FillLOD1Slice: the cell's source heights and its texel spacing.</summary>
+    private struct SliceCellInput
     {
-        Texture2DArray src = globalHeightmapArrays[lodIndex - 1];
-        int srcGridSize = globalHeightmapTerrainGridSizePerLOD[lodIndex - 1];
-        int srcRes = src.width;
-        int totalSlices = src.depth;
+        public ushort[,] heights;
+        public float pixelDistance;
+    }
 
-        // GetHeightsLodUshort ALWAYS returns (srcRes/2 + 1) samples, not srcRes/2 — it computes a
-        // deliberate edge-clamped row/column beyond the "clean" newRes so the last sample matches
-        // the source's true final texel exactly, mirroring how the real chunk mesh's edge vertex
-        // is built. dst must be sized to match that exactly (decW x decH), NOT forced to srcRes/2:
-        // the previous version clamped writes to (srcRes/2 - 1) and so silently read the
-        // SECOND-to-last decimated row/column, never writing GetHeightsLodUshort's actual computed
-        // edge at all. That truncation compounds at every downsample step, so by LOD6 the array's
-        // last row/column was several truncation-steps removed from the true edge — confined
-        // entirely to the boundary, which is exactly what ValidateGlobalHeightmapAtTargetLOD found
-        // (errors only at vFrac==1.00, everywhere else within RHalf noise).
-        int dstRes = Mathf.Max(1, srcRes / 2) + 1;
+    private void DecodeHeightmapSlice(int slice, out FaceId face, out int tgX, out int tgY)
+    {
+        int spf = globalHMGridSize * globalHMGridSize;
+        face = (FaceId)(slice / spf);
+        int rem = slice % spf;
+        tgY = rem / globalHMGridSize;
+        tgX = rem % globalHMGridSize;
+    }
 
-        // Grid size is a fixed property of the map layout, NOT something that varies per LOD.
-        globalHeightmapTerrainGridSizePerLOD[lodIndex] = srcGridSize;
+    private Vector2SByte SliceCellMap(int tgX, int tgY, int scX, int scY)
+        => new Vector2SByte((sbyte)(minX + tgX * subdivisionsPowerOf2 + scX), (sbyte)(minX + tgY * subdivisionsPowerOf2 + scY));
 
-        var dst = new Texture2DArray(dstRes, dstRes, totalSlices, TextureFormat.R16, false, true);   // same lossless encoding as LOD1
-        dst.filterMode = FilterMode.Bilinear;
-        dst.wrapMode = TextureWrapMode.Clamp;
-
-        var dstSliceData = new ushort[dstRes * dstRes];
-
-        for (int slice = 0; slice < totalSlices; slice++)
+    /// <summary>Main thread: loads (synchronously) and gathers the cells of one slice.</summary>
+    private void PrepareSliceInputsSync(FaceId face, int tgX, int tgY, SliceCellInput[] inputs, bool evictAfter)
+    {
+        int subPow2 = subdivisionsPowerOf2;
+        float facePixelDistanceFull = GetFacePixelDistance(face);
+        for (int scY = 0; scY < subPow2; scY++)
+        for (int scX = 0; scX < subPow2; scX++)
         {
-            ushort[] srcFlat = src.GetPixelData<ushort>(0, slice).ToArray();
-
-            // GetHeightsLodUshort works on [y, x] arrays — reshape, decimate one LOD step, flatten.
-            var srcGrid = new ushort[srcRes, srcRes];
-            for (int y = 0; y < srcRes; y++)
-                for (int x = 0; x < srcRes; x++)
-                    srcGrid[y, x] = srcFlat[y * srcRes + x];
-
-            ushort[,] decimated = STPTMEUtils.GetHeightsLodUshort(srcGrid, 1);
-            int decH = decimated.GetLength(0);
-            int decW = decimated.GetLength(1);
-
-            // decH/decW must equal dstRes exactly now — no clamping needed, every decimated
-            // sample (including the true edge) is copied through unmodified.
-            for (int y = 0; y < dstRes; y++)
+            var map = SliceCellMap(tgX, tgY, scX, scY);
+            bool wasCached = cellReader.IsCached(map, face);
+            CellReader.CellData data = cellReader.GetOrLoadSync(map, face);
+            inputs[scY * subPow2 + scX] = new SliceCellInput
             {
-                int sy = Mathf.Min(y, decH - 1); // safety only; should never actually clamp now
-                for (int x = 0; x < dstRes; x++)
+                heights = data?.heights,
+                pixelDistance = facePixelDistanceFull * (1 << GetCellDsSteps(map, face))
+            };
+            // Evict what this pass loaded so the full-planet sweep doesn't hold every cell in RAM.
+            if (evictAfter && !wasCached) cellReader.Evict(map, face);
+        }
+    }
+
+    /// <summary>Pure (thread-safe): fills one LOD1 slice from its cells' source heights.
+    /// Cells without data leave zeros, as before.</summary>
+    private static void FillLOD1Slice(SliceCellInput[] inputs, int sliceResolution, int subPow2, float terrainSize, ushort[] sliceData)
+    {
+        System.Array.Clear(sliceData, 0, sliceData.Length);
+        float cellWorldSize = terrainSize / subPow2;
+        int blockW = sliceResolution / subPow2;
+        int blockH = sliceResolution / subPow2;
+        for (int scY = 0; scY < subPow2; scY++)
+        for (int scX = 0; scX < subPow2; scX++)
+        {
+            var input = inputs[scY * subPow2 + scX];
+            if (input.heights == null) continue;
+            ushort[,] heights = input.heights;
+            int hY = heights.GetLength(0), hX = heights.GetLength(1);
+            float cellOriginX = scX * cellWorldSize;
+            float cellOriginY = scY * cellWorldSize;
+            int blockBaseX = scX * blockW;
+            int blockBaseY = scY * blockH;
+
+            for (int ly = 0; ly < blockH; ly++)
+            {
+                int sliceY = blockBaseY + ly;
+                if (sliceY >= sliceResolution) break;
+                float v = (float)sliceY / (sliceResolution - 1);
+                float contY = (v * terrainSize - cellOriginY) / input.pixelDistance;
+                int hmY = System.Math.Clamp((int)System.Math.Floor(contY), 0, hY - 1);
+
+                for (int lx = 0; lx < blockW; lx++)
                 {
-                    int sx = Mathf.Min(x, decW - 1);
-                    dstSliceData[y * dstRes + x] = decimated[sy, sx];
+                    int sliceX = blockBaseX + lx;
+                    if (sliceX >= sliceResolution) break;
+                    float u = (float)sliceX / (sliceResolution - 1);
+                    float contX = (u * terrainSize - cellOriginX) / input.pixelDistance;
+                    int hmX = System.Math.Clamp((int)System.Math.Floor(contX), 0, hX - 1);
+                    // Raw 16-bit source height, stored as-is (R16 UNORM).
+                    sliceData[sliceY * sliceResolution + sliceX] = heights[hmY, hmX];
                 }
             }
-
-            dst.SetPixelData(dstSliceData, 0, slice);
         }
+    }
 
-        dst.Apply();
-        globalHeightmapArrays[lodIndex] = dst;
+    /// <summary>Pure (thread-safe): one decimation step with the terrain meshes' own decimation
+    /// (STPTMEUtils.GetHeightsLodUshort). It always returns srcRes/2 + 1 samples (the true edge is
+    /// kept), so dstRes is that, never srcRes/2.</summary>
+    private static ushort[] DecimateSlice(ushort[] src, int srcRes, out int dstRes)
+    {
+        var srcGrid = new ushort[srcRes, srcRes];
+        for (int y = 0; y < srcRes; y++)
+            for (int x = 0; x < srcRes; x++)
+                srcGrid[y, x] = src[y * srcRes + x];
+        ushort[,] decimated = STPTMEUtils.GetHeightsLodUshort(srcGrid, 1);
+        int decH = decimated.GetLength(0), decW = decimated.GetLength(1);
+        dstRes = System.Math.Max(1, srcRes / 2) + 1;
+        var dst = new ushort[dstRes * dstRes];
+        for (int y = 0; y < dstRes; y++)
+        {
+            int sy = System.Math.Min(y, decH - 1);
+            for (int x = 0; x < dstRes; x++)
+                dst[y * dstRes + x] = decimated[sy, System.Math.Min(x, decW - 1)];
+        }
+        return dst;
+    }
+
+    /// <summary>Builds one LOD1 slice synchronously (validation tools).</summary>
+    private ushort[] BuildLOD1SliceSync(int slice)
+    {
+        DecodeHeightmapSlice(slice, out FaceId face, out int tgX, out int tgY);
+        var inputs = new SliceCellInput[subdivisionsPowerOf2 * subdivisionsPowerOf2];
+        PrepareSliceInputsSync(face, tgX, tgY, inputs, evictAfter: false);
+        var data = new ushort[globalHMSliceRes * globalHMSliceRes];
+        FillLOD1Slice(inputs, globalHMSliceRes, subdivisionsPowerOf2, terrainSize, data);
+        return data;
+    }
+
+    /// <summary>Streams LOD1/LOD2 heightmap slices the streamer asks for: loads the slice's cells
+    /// asynchronously, builds the slice (and its LOD2 decimation) on a worker thread, uploads it.
+    /// One slice at a time; cells this loop loaded are evicted again afterwards.</summary>
+    private IEnumerator GlobalHeightmapStreamLoop()
+    {
+        var want = new bool[GlobalHeightmapStreamer.Levels];
+        var loadedHere = new List<Vector2SByte>();
+        bool initialDone = false;
+        int subPow2 = subdivisionsPowerOf2;
+        while (true)
+        {
+            if (hmStreamer == null || cellReader == null || !hmStreamer.TryGetNextJob(out int slice, want))
+            {
+                if (!initialDone && hmStreamer != null && hmStreamer.Loads > 0)
+                {
+                    initialDone = true;
+                    Debug.Log(hmStreamer.Summary() + " (initial residency complete)");
+                }
+                yield return null;
+                continue;
+            }
+
+            DecodeHeightmapSlice(slice, out FaceId face, out int tgX, out int tgY);
+            loadedHere.Clear();
+            for (int scY = 0; scY < subPow2; scY++)
+            for (int scX = 0; scX < subPow2; scX++)
+            {
+                var map = SliceCellMap(tgX, tgY, scX, scY);
+                if (cellReader.IsCached(map, face)) continue;
+                loadedHere.Add(map);
+                yield return cellReader.LoadCellCoroutine(map, face, null);
+            }
+
+            var inputs = new SliceCellInput[subPow2 * subPow2];
+            float facePixelDistanceFull = GetFacePixelDistance(face);
+            for (int scY = 0; scY < subPow2; scY++)
+            for (int scX = 0; scX < subPow2; scX++)
+            {
+                var map = SliceCellMap(tgX, tgY, scX, scY);
+                inputs[scY * subPow2 + scX] = new SliceCellInput
+                {
+                    heights = cellReader.GetCachedOrDefault(map, face)?.heights,
+                    pixelDistance = facePixelDistanceFull * (1 << GetCellDsSteps(map, face))
+                };
+            }
+            foreach (var map in loadedHere) cellReader.Evict(map, face);
+
+            int res0 = globalHMSliceRes;
+            float tSize = terrainSize;
+            bool wantLOD2 = want[1];
+            var task = System.Threading.Tasks.Task.Run(() =>
+            {
+                var l1 = new ushort[res0 * res0];
+                FillLOD1Slice(inputs, res0, subPow2, tSize, l1);
+                ushort[] l2 = wantLOD2 ? DecimateSlice(l1, res0, out _) : null;
+                return (l1, l2);
+            });
+            while (!task.IsCompleted) yield return null;
+            if (task.IsFaulted || task.IsCanceled)
+            {
+                Debug.LogError($"[GlobalHeightmapStreamer] Building slice {slice} failed: {task.Exception}");
+                yield return null;
+                continue;
+            }
+            var (lod1Data, lod2Data) = task.Result;
+            if (want[0]) hmStreamer.Upload(0, slice, lod1Data);
+            if (want[1] && lod2Data != null) hmStreamer.Upload(1, slice, lod2Data);
+            yield return null;
+        }
+    }
+
+    [ContextMenu("Log Global Heightmap Streamer")]
+    private void LogGlobalHeightmapStreamer()
+    {
+        Debug.Log(hmStreamer != null ? hmStreamer.Summary() : "[GlobalHeightmapStreamer] not built yet");
     }
 
     private IEnumerator ChunkManagementLoop()
@@ -2031,6 +2104,8 @@ public class ChunkManager : MonoBehaviour
 
     private void OnDestroy()
     {
+        hmStreamer?.Release();
+        hmStreamer = null;
         chunkMaterialManager?.Dispose();
         textureStreamer?.Dispose();
     }
