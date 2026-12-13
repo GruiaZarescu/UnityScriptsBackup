@@ -1,0 +1,73 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4f93f9be546b7a94a9329ba199239f83, type: 3}
+  m_Name: BlotchOverrideDatabase
+  m_EditorClassIdentifier: Assembly-CSharp::BlotchOverrideDatabase
+  prototypeDefaults:
+  - prototypeIndex: 0
+    radius: 0
+    density: 1
+    height: 0
+    width: 0
+  - prototypeIndex: 1
+    radius: 0
+    density: 1
+    height: 0
+    width: 0
+  - prototypeIndex: 2
+    radius: 0
+    density: 1
+    height: 0
+    width: 0
+  - prototypeIndex: 3
+    radius: 0
+    density: 1
+    height: 0
+    width: 0
+  - prototypeIndex: 4
+    radius: 0
+    density: 1
+    height: 0
+    width: 0
+  - prototypeIndex: 5
+    radius: 0
+    density: 1
+    height: 0
+    width: 0
+  - prototypeIndex: 6
+    radius: 0
+    density: 1
+    height: 0
+    width: 0
+  - prototypeIndex: 7
+    radius: 0
+    density: 1
+    height: 0
+    width: 0
+  - prototypeIndex: 8
+    radius: 20
+    density: 200
+    height: 0
+    width: 0
+  - prototypeIndex: 9
+    radius: 20
+    density: 10
+    height: 0
+    width: 0
+  - prototypeIndex: 42
+    radius: 0
+    density: 1
+    height: 0
+    width: 0
+  migrationSourceRegistry: {fileID: 11400000, guid: 7916b413633c42548b3465c821f60cd3, type: 2}
+  overrides: []
+  overridesData: {fileID: 4900000, guid: c2067600fe548ae4dbc608e331498b09, type: 3}

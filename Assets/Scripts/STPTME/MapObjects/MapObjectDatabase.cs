@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using UnityEngine;
 #if UNITY_EDITOR
 using UnityEditor;
@@ -19,7 +20,7 @@ using UnityEditor;
 /// CellObjectGroup_*.bytes files via CellObjectReader, same as before.
 /// </summary>
 [CreateAssetMenu(fileName = "MapObjectDatabase", menuName = "STPTME/Map Object Database")]
-public class MapObjectDatabase : ScriptableObject
+public class MapObjectDatabase : ScriptableObject, IBinarySidecarAsset, ISerializationCallbackReceiver
 {
     /// <summary>
     /// How this entry's position/orientation should be treated at bake/load time. Reserved for
@@ -54,12 +55,129 @@ public class MapObjectDatabase : ScriptableObject
     }
 
     [SerializeField] private List<MapObjectEntry> entries = new List<MapObjectEntry>();
+
+    // In memory this is the full list (Undo / inspector work as before). On disk the .asset stores it
+    // EMPTY and the entries live in entriesData (see BinarySidecar). Always access via Entries.
+    [Tooltip("Binary file holding the entries, written on every save of this asset. " +
+             "Created automatically - don't edit, move or reassign by hand.")]
+    [SerializeField] private TextAsset entriesData;
+
+    private const uint DataMagic = 0x4244424D;   // "MDBD"
+    private const uint DataVersion = 1;
+    private const int BytesPerEntry = 53;
+
+    [NonSerialized] private bool _entriesLoaded;
+    [NonSerialized] private bool _loadFailed;
+    [NonSerialized] private List<MapObjectEntry> _stash;
+    [NonSerialized] private string _pendingImport;
+
+    private List<MapObjectEntry> Entries { get { EnsureLoaded(); return entries; } }
+
+    private void Unstash()
+    {
+        if (_stash != null) { entries = _stash; _stash = null; }
+    }
+
+    private void EnsureLoaded()
+    {
+        Unstash();
+        if (_entriesLoaded) return;
+        _entriesLoaded = true;
+        if (entries.Count > 0 || entriesData == null) return;
+        try
+        {
+#if UNITY_EDITOR
+            byte[] data = BinarySidecar.ReadData(entriesData);
+#else
+            byte[] data = entriesData.bytes;
+#endif
+            using var r = BinarySidecar.Open(data, DataMagic, out uint version, out int count, out string error);
+            if (r == null) throw new InvalidDataException(error);
+            if (version != DataVersion) throw new InvalidDataException($"unknown format version {version}");
+            var list = new List<MapObjectEntry>(count);
+            for (int i = 0; i < count; i++)
+                list.Add(new MapObjectEntry
+                {
+                    id = r.ReadUInt64(),
+                    prototypeIndex = r.ReadInt32(),
+                    worldPosition = new Vector3(r.ReadSingle(), r.ReadSingle(), r.ReadSingle()),
+                    worldRotation = new Quaternion(r.ReadSingle(), r.ReadSingle(), r.ReadSingle(), r.ReadSingle()),
+                    localScale = new Vector3(r.ReadSingle(), r.ReadSingle(), r.ReadSingle()),
+                    anchorMode = (AnchorMode)r.ReadByte(),
+                });
+            entries = list;
+            _lookupDirty = true;
+        }
+        catch (Exception ex)
+        {
+            _loadFailed = true;
+            Debug.LogError($"[MapObjectDatabase] Could not read the entries data file '{entriesData.name}': {ex.Message}. " +
+                           "Map objects are EMPTY until this is fixed (restore the file from git). Saving this asset " +
+                           "will not overwrite the data file while this error stands.", this);
+        }
+    }
+
+    public void OnBeforeSerialize()
+    {
+        Unstash();
+        if (BinarySidecar.ConsumeSaving(this) && _entriesLoaded)
+        {
+            _stash = entries;
+            entries = new List<MapObjectEntry>();
+        }
+    }
+
+    public void OnAfterDeserialize()
+    {
+        _stash = null;
+        _lookupDirty = true;
+        if (entries.Count == 0 && entriesData != null) { _entriesLoaded = false; _loadFailed = false; }
+    }
+
+#if UNITY_EDITOR
+    bool IBinarySidecarAsset.WriteSidecarForSave()
+    {
+        if (_loadFailed)
+            throw new InvalidOperationException("the data file failed to load earlier; refusing to overwrite it");
+        var list = Entries;
+        byte[] bytes = BinarySidecar.Pack(DataMagic, DataVersion, list.Count, BytesPerEntry, w =>
+        {
+            foreach (var e in list)
+            {
+                w.Write(e.id); w.Write(e.prototypeIndex);
+                w.Write(e.worldPosition.x); w.Write(e.worldPosition.y); w.Write(e.worldPosition.z);
+                w.Write(e.worldRotation.x); w.Write(e.worldRotation.y); w.Write(e.worldRotation.z); w.Write(e.worldRotation.w);
+                w.Write(e.localScale.x); w.Write(e.localScale.y); w.Write(e.localScale.z);
+                w.Write((byte)e.anchorMode);
+            }
+        });
+        string path = entriesData != null ? AssetDatabase.GetAssetPath(entriesData)
+                                          : BinarySidecar.DefaultPath(this, "Entries");
+        BinarySidecar.WriteFileAtomic(path, bytes);
+        _pendingImport = path;
+        return entriesData != null;
+    }
+
+    void IBinarySidecarAsset.AfterSidecarSave()
+    {
+        Unstash();
+        if (_pendingImport == null) return;
+        string p = _pendingImport; _pendingImport = null;
+        AssetDatabase.ImportAsset(p, ImportAssetOptions.ForceUpdate);
+        if (entriesData == null)
+        {
+            entriesData = AssetDatabase.LoadAssetAtPath<TextAsset>(p);
+            EditorUtility.SetDirty(this);
+            Debug.Log($"[MapObjectDatabase] Entries now stored in {p}. Save once more to shrink the .asset.", this);
+        }
+    }
+#endif
     [SerializeField] private ulong nextId = 1; // 0 reserved as "invalid / not from this database"
 
     MapObjectDatabase SourceDatabaseOrNull => null;
 
-    public IReadOnlyList<MapObjectEntry> All => entries;
-    public int Count => entries.Count;
+    public IReadOnlyList<MapObjectEntry> All => Entries;
+    public int Count => Entries.Count;
 
     [Tooltip("Projection the world positions in this database were authored under. Set by the " +
              "projection migration tool — don't edit by hand. Everything authored before the option " +
@@ -81,13 +199,13 @@ public class MapObjectDatabase : ScriptableObject
     public void RemapAllPositions(System.Func<MapObjectEntry, (Vector3 pos, Quaternion rot)> remap,
         CubeSphereProjection newProjection, FaceContainerOrientation[] newOrientations)
     {
-        for (int i = 0; i < entries.Count; i++)
+        for (int i = 0; i < Entries.Count; i++)
         {
-            var e = entries[i];
+            var e = Entries[i];
             var (p, r) = remap(e);
             e.worldPosition = p;
             e.worldRotation = r;
-            entries[i] = e;
+            Entries[i] = e;
         }
         positionsProjection = newProjection;
         positionsOrientations = (FaceContainerOrientation[])newOrientations.Clone();
@@ -114,9 +232,9 @@ public class MapObjectDatabase : ScriptableObject
         {
             if (_lookupDirty || _idToIndex == null)
             {
-                _idToIndex = new Dictionary<ulong, int>(entries.Count);
-                for (int i = 0; i < entries.Count; i++)
-                    _idToIndex[entries[i].id] = i;
+                _idToIndex = new Dictionary<ulong, int>(Entries.Count);
+                for (int i = 0; i < Entries.Count; i++)
+                    _idToIndex[Entries[i].id] = i;
                 _lookupDirty = false;
             }
             return _idToIndex;
@@ -127,7 +245,7 @@ public class MapObjectDatabase : ScriptableObject
         AnchorMode anchorMode = AnchorMode.TerrainSurface)
     {
         ulong id = nextId++;
-        entries.Add(new MapObjectEntry
+        Entries.Add(new MapObjectEntry
         {
             id = id,
             prototypeIndex = prototypeIndex,
@@ -145,7 +263,7 @@ public class MapObjectDatabase : ScriptableObject
     public bool Remove(ulong id)
     {
         if (!IdToIndex.TryGetValue(id, out int idx)) return false;
-        entries.RemoveAt(idx);
+        Entries.RemoveAt(idx);
         _lookupDirty = true;
         Version++;
         MarkDirty();
@@ -156,7 +274,7 @@ public class MapObjectDatabase : ScriptableObject
     {
         if (IdToIndex.TryGetValue(id, out int idx))
         {
-            entry = entries[idx];
+            entry = Entries[idx];
             return true;
         }
         entry = default;
@@ -167,11 +285,11 @@ public class MapObjectDatabase : ScriptableObject
     public bool UpdateDatabase(ulong id, Vector3 worldPos, Quaternion worldRot, Vector3 scale)
     {
         if (!IdToIndex.TryGetValue(id, out int idx)) return false;
-        var e = entries[idx];
+        var e = Entries[idx];
         e.worldPosition = worldPos;
         e.worldRotation = worldRot;
         e.localScale = scale;
-        entries[idx] = e;
+        Entries[idx] = e;
         Version++;
         MarkDirty();
         return true;

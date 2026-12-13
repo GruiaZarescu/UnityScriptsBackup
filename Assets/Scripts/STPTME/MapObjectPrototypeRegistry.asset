@@ -44,6 +44,7 @@ MonoBehaviour:
     connectorStartLocal: {x: -0.5, y: 0, z: 0}
     connectorEndLocal: {x: 0.5, y: 0, z: 0}
     conflictCategory: 3
+    groundCoverClearRadius: 0
     sizeVariability:
       enabled: 1
       mode: 1
@@ -56,9 +57,6 @@ MonoBehaviour:
       distributionSteepness: 1.5
     impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
     sourcePrefab: {fileID: 5135898459180354558, guid: b95e5c02f5e9dd248910ceaf0067a5f0, type: 3}
-    canopyOverlayEnabled: 0
-    canopyPaletteIndex: 0
-    canopyMaskByLOD: []
     useDistanceLOD: 0
     chunkRingsPerLOD: 00000000030000000400000005000000060000000a000000
     lodDistancesVariable:
@@ -88,6 +86,8 @@ MonoBehaviour:
     autoMaxWidth: 2
     fadePastMaxWidth: 0
     slopeAlign: 0
+    shadowProxyLODOverride: 0
+    noInstancedShadows: 0
   - name: Tree02Rework
     unityTerrainPrototypeIndex: 1
     lodMeshes:
@@ -119,6 +119,7 @@ MonoBehaviour:
     connectorStartLocal: {x: -0.5, y: 0, z: 0}
     connectorEndLocal: {x: 0.5, y: 0, z: 0}
     conflictCategory: 3
+    groundCoverClearRadius: 0
     sizeVariability:
       enabled: 1
       mode: 1
@@ -131,9 +132,6 @@ MonoBehaviour:
       distributionSteepness: 1
     impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
     sourcePrefab: {fileID: 7072333792751790876, guid: 7e7bdb28726b78446b5aab44d583b021, type: 3}
-    canopyOverlayEnabled: 0
-    canopyPaletteIndex: 0
-    canopyMaskByLOD: []
     useDistanceLOD: 0
     chunkRingsPerLOD: 000000000300000004000000050000000800000012000000
     lodDistancesVariable:
@@ -156,13 +154,15 @@ MonoBehaviour:
     - 1
     - 1
     lodBandSettings: []
-    lodInstanceCapacityOverride: fc120000260c0000450e0000b22e000066e00100f0890000
+    lodInstanceCapacityOverride: fc120000260c0000450e0000b22e000066e0010000fa0000
     autoThinning: 1
     autoStartDistance: 360
     autoFalloff: 1
     autoMaxWidth: 1.75
     fadePastMaxWidth: 0
     slopeAlign: 0
+    shadowProxyLODOverride: 0
+    noInstancedShadows: 0
   - name: Tree03Rework
     unityTerrainPrototypeIndex: 2
     lodMeshes:
@@ -194,6 +194,7 @@ MonoBehaviour:
     connectorStartLocal: {x: -0.5, y: 0, z: 0}
     connectorEndLocal: {x: 0.5, y: 0, z: 0}
     conflictCategory: 3
+    groundCoverClearRadius: 0
     sizeVariability:
       enabled: 1
       mode: 1
@@ -206,9 +207,6 @@ MonoBehaviour:
       distributionSteepness: 2
     impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
     sourcePrefab: {fileID: 9211694676256713346, guid: ca6623be249b0d94b97444eeeb9ed753, type: 3}
-    canopyOverlayEnabled: 0
-    canopyPaletteIndex: 0
-    canopyMaskByLOD: []
     useDistanceLOD: 0
     chunkRingsPerLOD: 00000000030000000400000005000000060000000c000000
     lodDistancesVariable:
@@ -238,6 +236,8 @@ MonoBehaviour:
     autoMaxWidth: 1.3
     fadePastMaxWidth: 0
     slopeAlign: 0
+    shadowProxyLODOverride: 0
+    noInstancedShadows: 0
   - name: Tree01Rework
     unityTerrainPrototypeIndex: 3
     lodMeshes:
@@ -269,6 +269,7 @@ MonoBehaviour:
     connectorStartLocal: {x: -0.5, y: 0, z: 0}
     connectorEndLocal: {x: 0.5, y: 0, z: 0}
     conflictCategory: 3
+    groundCoverClearRadius: 0
     sizeVariability:
       enabled: 1
       mode: 1
@@ -281,9 +282,6 @@ MonoBehaviour:
       distributionSteepness: 2
     impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
     sourcePrefab: {fileID: 9110096357674635966, guid: 8461c8693afe4314c9bf41623849df30, type: 3}
-    canopyOverlayEnabled: 0
-    canopyPaletteIndex: 0
-    canopyMaskByLOD: []
     useDistanceLOD: 0
     chunkRingsPerLOD: 00000000030000000400000005000000060000000c000000
     lodDistancesVariable:
@@ -313,6 +311,8 @@ MonoBehaviour:
     autoMaxWidth: 1.3
     fadePastMaxWidth: 0
     slopeAlign: 0
+    shadowProxyLODOverride: 0
+    noInstancedShadows: 0
   - name: Tree04Rework
     unityTerrainPrototypeIndex: 4
     lodMeshes:
@@ -344,6 +344,7 @@ MonoBehaviour:
     connectorStartLocal: {x: -0.5, y: 0, z: 0}
     connectorEndLocal: {x: 0.5, y: 0, z: 0}
     conflictCategory: 3
+    groundCoverClearRadius: 0
     sizeVariability:
       enabled: 1
       mode: 1
@@ -356,9 +357,6 @@ MonoBehaviour:
       distributionSteepness: 1.5
     impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
     sourcePrefab: {fileID: 5203936471834951886, guid: 4ed7c84e484e88a41b797bc333f93337, type: 3}
-    canopyOverlayEnabled: 0
-    canopyPaletteIndex: 0
-    canopyMaskByLOD: []
     useDistanceLOD: 0
     chunkRingsPerLOD: 000000000300000004000000050000000600000010000000
     lodDistancesVariable:
@@ -388,6 +386,8 @@ MonoBehaviour:
     autoMaxWidth: 1.3
     fadePastMaxWidth: 0
     slopeAlign: 0
+    shadowProxyLODOverride: 0
+    noInstancedShadows: 0
   - name: Tree01ReworkSavana
     unityTerrainPrototypeIndex: 5
     lodMeshes:
@@ -416,6 +416,7 @@ MonoBehaviour:
     connectorStartLocal: {x: -0.5, y: 0, z: 0}
     connectorEndLocal: {x: 0.5, y: 0, z: 0}
     conflictCategory: 3
+    groundCoverClearRadius: 0
     sizeVariability:
       enabled: 1
       mode: 1
@@ -428,9 +429,6 @@ MonoBehaviour:
       distributionSteepness: 2
     impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
     sourcePrefab: {fileID: 9110096357674635966, guid: e597d91e5f8674b4abb1d4527cd68791, type: 3}
-    canopyOverlayEnabled: 0
-    canopyPaletteIndex: 0
-    canopyMaskByLOD: []
     useDistanceLOD: 0
     chunkRingsPerLOD: 0000000003000000040000000500000008000000
     lodDistancesVariable:
@@ -456,6 +454,8 @@ MonoBehaviour:
     autoMaxWidth: 1.1
     fadePastMaxWidth: 0
     slopeAlign: 0
+    shadowProxyLODOverride: 0
+    noInstancedShadows: 0
   - name: Rock05Rework
     unityTerrainPrototypeIndex: 6
     lodMeshes:
@@ -481,6 +481,7 @@ MonoBehaviour:
     connectorStartLocal: {x: -0.5, y: 0, z: 0}
     connectorEndLocal: {x: 0.5, y: 0, z: 0}
     conflictCategory: 3
+    groundCoverClearRadius: 0
     sizeVariability:
       enabled: 1
       mode: 1
@@ -493,9 +494,6 @@ MonoBehaviour:
       distributionSteepness: 2
     impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
     sourcePrefab: {fileID: 7804057445970482410, guid: bead088d78dea2b43a43d9f3bdecb4ff, type: 3}
-    canopyOverlayEnabled: 0
-    canopyPaletteIndex: 0
-    canopyMaskByLOD: []
     useDistanceLOD: 0
     chunkRingsPerLOD: 
     lodDistancesVariable:
@@ -521,6 +519,8 @@ MonoBehaviour:
     autoMaxWidth: 1.2
     fadePastMaxWidth: 0
     slopeAlign: 0
+    shadowProxyLODOverride: 0
+    noInstancedShadows: 0
   - name: Palm146
     unityTerrainPrototypeIndex: 7
     lodMeshes:
@@ -567,6 +567,7 @@ MonoBehaviour:
     connectorStartLocal: {x: -0.5, y: 0, z: 0}
     connectorEndLocal: {x: 0.5, y: 0, z: 0}
     conflictCategory: 3
+    groundCoverClearRadius: 0
     sizeVariability:
       enabled: 0
       mode: 0
@@ -579,9 +580,6 @@ MonoBehaviour:
       distributionSteepness: 2
     impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
     sourcePrefab: {fileID: 4677971098212405248, guid: b8382ca46b96a524e804435c0e1c6b6e, type: 3}
-    canopyOverlayEnabled: 0
-    canopyPaletteIndex: 0
-    canopyMaskByLOD: []
     useDistanceLOD: 0
     chunkRingsPerLOD: 0000000003000000040000000500000006000000070000000a000000
     lodDistancesVariable:
@@ -607,6 +605,8 @@ MonoBehaviour:
     autoMaxWidth: 1.5
     fadePastMaxWidth: 0
     slopeAlign: 0
+    shadowProxyLODOverride: 0
+    noInstancedShadows: 0
   - name: Grass02
     unityTerrainPrototypeIndex: 8
     lodMeshes:
@@ -641,6 +641,7 @@ MonoBehaviour:
     connectorStartLocal: {x: -0.5, y: 0, z: 0}
     connectorEndLocal: {x: 0.5, y: 0, z: 0}
     conflictCategory: 3
+    groundCoverClearRadius: 0
     sizeVariability:
       enabled: 0
       mode: 0
@@ -653,9 +654,6 @@ MonoBehaviour:
       distributionSteepness: 2
     impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
     sourcePrefab: {fileID: 2187675500484698034, guid: 1df18117c30006641a272380d7141b24, type: 3}
-    canopyOverlayEnabled: 0
-    canopyPaletteIndex: 0
-    canopyMaskByLOD: []
     useDistanceLOD: 1
     chunkRingsPerLOD: 
     lodDistancesVariable:
@@ -690,6 +688,8 @@ MonoBehaviour:
     autoMaxWidth: 12
     fadePastMaxWidth: 1
     slopeAlign: 0
+    shadowProxyLODOverride: 0
+    noInstancedShadows: 0
   - name: Grass003
     unityTerrainPrototypeIndex: 9
     lodMeshes:
@@ -727,6 +727,7 @@ MonoBehaviour:
     connectorStartLocal: {x: -0.5, y: 0, z: 0}
     connectorEndLocal: {x: 0.5, y: 0, z: 0}
     conflictCategory: 3
+    groundCoverClearRadius: 0
     sizeVariability:
       enabled: 1
       mode: 1
@@ -739,9 +740,6 @@ MonoBehaviour:
       distributionSteepness: 2
     impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
     sourcePrefab: {fileID: 5551323839619686096, guid: ada89d63c68e46c42a34312653479b7a, type: 3}
-    canopyOverlayEnabled: 0
-    canopyPaletteIndex: 0
-    canopyMaskByLOD: []
     useDistanceLOD: 1
     chunkRingsPerLOD: 
     lodDistancesVariable:
@@ -811,6 +809,8 @@ MonoBehaviour:
     autoMaxWidth: 15
     fadePastMaxWidth: 1
     slopeAlign: 1
+    shadowProxyLODOverride: 0
+    noInstancedShadows: 0
   - name: WoodFence01
     unityTerrainPrototypeIndex: -1
     lodMeshes:
@@ -836,6 +836,7 @@ MonoBehaviour:
     connectorStartLocal: {x: -0.992, y: 0.565, z: 0.0049}
     connectorEndLocal: {x: 1.002, y: 0.565, z: 0.0049}
     conflictCategory: 3
+    groundCoverClearRadius: 0
     sizeVariability:
       enabled: 0
       mode: 1
@@ -848,9 +849,6 @@ MonoBehaviour:
       distributionSteepness: 2
     impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
     sourcePrefab: {fileID: 6894414501059510312, guid: a6403b8858d1b384a9495a1064a28c04, type: 3}
-    canopyOverlayEnabled: 0
-    canopyPaletteIndex: 0
-    canopyMaskByLOD: []
     useDistanceLOD: 0
     chunkRingsPerLOD: 
     lodDistancesVariable:
@@ -878,6 +876,8 @@ MonoBehaviour:
     autoMaxWidth: 12
     fadePastMaxWidth: 1
     slopeAlign: 0
+    shadowProxyLODOverride: 0
+    noInstancedShadows: 0
   - name: StoneFence01
     unityTerrainPrototypeIndex: -1
     lodMeshes:
@@ -912,6 +912,7 @@ MonoBehaviour:
     connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
     connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
     conflictCategory: 3
+    groundCoverClearRadius: 0
     sizeVariability:
       enabled: 0
       mode: 1
@@ -924,9 +925,6 @@ MonoBehaviour:
       distributionSteepness: 2
     impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
     sourcePrefab: {fileID: 1797415221198528, guid: f16024fa2379f1c498acbd0c8d882355, type: 3}
-    canopyOverlayEnabled: 0
-    canopyPaletteIndex: 0
-    canopyMaskByLOD: []
     useDistanceLOD: 0
     chunkRingsPerLOD: 
     lodDistancesVariable:
@@ -959,6 +957,8 @@ MonoBehaviour:
     autoMaxWidth: 12
     fadePastMaxWidth: 1
     slopeAlign: 0
+    shadowProxyLODOverride: 0
+    noInstancedShadows: 0
   - name: BasicTree 42
     unityTerrainPrototypeIndex: 10
     lodMeshes:
@@ -999,6 +999,7 @@ MonoBehaviour:
     connectorStartLocal: {x: 0, y: 0, z: 0}
     connectorEndLocal: {x: 0, y: 0, z: 0}
     conflictCategory: 3
+    groundCoverClearRadius: 0
     sizeVariability:
       enabled: 1
       mode: 1
@@ -1011,9 +1012,6 @@ MonoBehaviour:
       distributionSteepness: 2
     impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
     sourcePrefab: {fileID: 3240415618152019629, guid: 1d0747a613ca3714499b786c5c3d3989, type: 3}
-    canopyOverlayEnabled: 0
-    canopyPaletteIndex: 0
-    canopyMaskByLOD: []
     useDistanceLOD: 0
     chunkRingsPerLOD: 0000000003000000040000000500000006000000070000000a000000
     lodDistancesVariable:
@@ -1046,6 +1044,8 @@ MonoBehaviour:
     autoMaxWidth: 1.25
     fadePastMaxWidth: 0
     slopeAlign: 0
+    shadowProxyLODOverride: 0
+    noInstancedShadows: 0
   - name: BasicTree 58
     unityTerrainPrototypeIndex: 11
     lodMeshes:
@@ -1086,6 +1086,7 @@ MonoBehaviour:
     connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
     connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
     conflictCategory: 3
+    groundCoverClearRadius: 0
     sizeVariability:
       enabled: 0
       mode: 1
@@ -1098,9 +1099,6 @@ MonoBehaviour:
       distributionSteepness: 2
     impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
     sourcePrefab: {fileID: 8206392905740980017, guid: 96b8716b9dc3ac34b919293108305398, type: 3}
-    canopyOverlayEnabled: 0
-    canopyPaletteIndex: 0
-    canopyMaskByLOD: []
     useDistanceLOD: 0
     chunkRingsPerLOD: 0000000003000000040000000500000006000000070000000a000000
     lodDistancesVariable:
@@ -1133,6 +1131,8 @@ MonoBehaviour:
     autoMaxWidth: 1.25
     fadePastMaxWidth: 0
     slopeAlign: 0
+    shadowProxyLODOverride: 0
+    noInstancedShadows: 0
   - name: BasicTree 59
     unityTerrainPrototypeIndex: 12
     lodMeshes:
@@ -1173,6 +1173,7 @@ MonoBehaviour:
     connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
     connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
     conflictCategory: 3
+    groundCoverClearRadius: 0
     sizeVariability:
       enabled: 0
       mode: 1
@@ -1185,9 +1186,6 @@ MonoBehaviour:
       distributionSteepness: 2
     impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
     sourcePrefab: {fileID: 9002924414819403709, guid: e7da364557bafa9469c29b40c89ab7b9, type: 3}
-    canopyOverlayEnabled: 0
-    canopyPaletteIndex: 0
-    canopyMaskByLOD: []
     useDistanceLOD: 0
     chunkRingsPerLOD: 0000000003000000040000000500000006000000070000000a000000
     lodDistancesVariable:
@@ -1220,6 +1218,8 @@ MonoBehaviour:
     autoMaxWidth: 1.25
     fadePastMaxWidth: 0
     slopeAlign: 0
+    shadowProxyLODOverride: 0
+    noInstancedShadows: 0
   - name: BasicTree 424
     unityTerrainPrototypeIndex: 13
     lodMeshes:
@@ -1260,6 +1260,7 @@ MonoBehaviour:
     connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
     connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
     conflictCategory: 3
+    groundCoverClearRadius: 0
     sizeVariability:
       enabled: 0
       mode: 1
@@ -1272,9 +1273,6 @@ MonoBehaviour:
       distributionSteepness: 2
     impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
     sourcePrefab: {fileID: 5791519373297166308, guid: 4d3664a83df5dce4091cb9598d4df727, type: 3}
-    canopyOverlayEnabled: 0
-    canopyPaletteIndex: 0
-    canopyMaskByLOD: []
     useDistanceLOD: 0
     chunkRingsPerLOD: 0000000003000000040000000500000006000000070000000a000000
     lodDistancesVariable:
@@ -1307,6 +1305,8 @@ MonoBehaviour:
     autoMaxWidth: 1.25
     fadePastMaxWidth: 0
     slopeAlign: 0
+    shadowProxyLODOverride: 0
+    noInstancedShadows: 0
   - name: BasicTree 446
     unityTerrainPrototypeIndex: 14
     lodMeshes:
@@ -1347,6 +1347,7 @@ MonoBehaviour:
     connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
     connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
     conflictCategory: 3
+    groundCoverClearRadius: 0
     sizeVariability:
       enabled: 0
       mode: 1
@@ -1359,9 +1360,6 @@ MonoBehaviour:
       distributionSteepness: 2
     impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
     sourcePrefab: {fileID: 6687408717111411400, guid: 5d291a2e176f5c04a9aad16da540aa2c, type: 3}
-    canopyOverlayEnabled: 0
-    canopyPaletteIndex: 0
-    canopyMaskByLOD: []
     useDistanceLOD: 0
     chunkRingsPerLOD: 0000000003000000040000000500000006000000070000000a000000
     lodDistancesVariable:
@@ -1394,6 +1392,8 @@ MonoBehaviour:
     autoMaxWidth: 1.25
     fadePastMaxWidth: 0
     slopeAlign: 0
+    shadowProxyLODOverride: 0
+    noInstancedShadows: 0
   - name: BasicTree 456
     unityTerrainPrototypeIndex: 15
     lodMeshes:
@@ -1434,6 +1434,7 @@ MonoBehaviour:
     connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
     connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
     conflictCategory: 3
+    groundCoverClearRadius: 0
     sizeVariability:
       enabled: 0
       mode: 1
@@ -1446,9 +1447,6 @@ MonoBehaviour:
       distributionSteepness: 2
     impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
     sourcePrefab: {fileID: 6906507968301382974, guid: ecf5a18e165119a4e8b10256ed098916, type: 3}
-    canopyOverlayEnabled: 0
-    canopyPaletteIndex: 0
-    canopyMaskByLOD: []
     useDistanceLOD: 0
     chunkRingsPerLOD: 0000000003000000040000000500000006000000070000000a000000
     lodDistancesVariable:
@@ -1481,6 +1479,8 @@ MonoBehaviour:
     autoMaxWidth: 1.25
     fadePastMaxWidth: 0
     slopeAlign: 0
+    shadowProxyLODOverride: 0
+    noInstancedShadows: 0
   - name: BasicTree 488
     unityTerrainPrototypeIndex: 16
     lodMeshes:
@@ -1521,6 +1521,7 @@ MonoBehaviour:
     connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
     connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
     conflictCategory: 3
+    groundCoverClearRadius: 0
     sizeVariability:
       enabled: 0
       mode: 1
@@ -1533,9 +1534,6 @@ MonoBehaviour:
       distributionSteepness: 2
     impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
     sourcePrefab: {fileID: 6511631713749476185, guid: 44ac90bd570fb224fa295e9a8108a2e7, type: 3}
-    canopyOverlayEnabled: 0
-    canopyPaletteIndex: 0
-    canopyMaskByLOD: []
     useDistanceLOD: 0
     chunkRingsPerLOD: 0000000003000000040000000500000006000000070000000a000000
     lodDistancesVariable:
@@ -1568,6 +1566,8 @@ MonoBehaviour:
     autoMaxWidth: 1.25
     fadePastMaxWidth: 0
     slopeAlign: 0
+    shadowProxyLODOverride: 0
+    noInstancedShadows: 0
   - name: BasicTree 489
     unityTerrainPrototypeIndex: 17
     lodMeshes:
@@ -1608,6 +1608,7 @@ MonoBehaviour:
     connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
     connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
     conflictCategory: 3
+    groundCoverClearRadius: 0
     sizeVariability:
       enabled: 0
       mode: 1
@@ -1620,9 +1621,6 @@ MonoBehaviour:
       distributionSteepness: 2
     impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
     sourcePrefab: {fileID: 1544047122547033276, guid: 263c218accce8a44693577c418920e27, type: 3}
-    canopyOverlayEnabled: 0
-    canopyPaletteIndex: 0
-    canopyMaskByLOD: []
     useDistanceLOD: 0
     chunkRingsPerLOD: 0000000003000000040000000500000006000000070000000a000000
     lodDistancesVariable:
@@ -1655,6 +1653,8 @@ MonoBehaviour:
     autoMaxWidth: 1.25
     fadePastMaxWidth: 0
     slopeAlign: 0
+    shadowProxyLODOverride: 0
+    noInstancedShadows: 0
   - name: BasicTree 500
     unityTerrainPrototypeIndex: 18
     lodMeshes:
@@ -1695,6 +1695,7 @@ MonoBehaviour:
     connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
     connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
     conflictCategory: 3
+    groundCoverClearRadius: 0
     sizeVariability:
       enabled: 0
       mode: 1
@@ -1707,9 +1708,6 @@ MonoBehaviour:
       distributionSteepness: 2
     impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
     sourcePrefab: {fileID: 5158407460430814353, guid: 288868be64c3c98498cfdf748f296ea8, type: 3}
-    canopyOverlayEnabled: 0
-    canopyPaletteIndex: 0
-    canopyMaskByLOD: []
     useDistanceLOD: 0
     chunkRingsPerLOD: 0000000003000000040000000500000006000000070000000a000000
     lodDistancesVariable:
@@ -1742,6 +1740,8 @@ MonoBehaviour:
     autoMaxWidth: 1.25
     fadePastMaxWidth: 0
     slopeAlign: 0
+    shadowProxyLODOverride: 0
+    noInstancedShadows: 0
   - name: BasicTree 504
     unityTerrainPrototypeIndex: 19
     lodMeshes:
@@ -1782,6 +1782,7 @@ MonoBehaviour:
     connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
     connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
     conflictCategory: 3
+    groundCoverClearRadius: 0
     sizeVariability:
       enabled: 0
       mode: 1
@@ -1794,9 +1795,6 @@ MonoBehaviour:
       distributionSteepness: 2
     impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
     sourcePrefab: {fileID: 8444444616144253291, guid: 5fd2f2a902e4d7743a4e97d4a1aa1a67, type: 3}
-    canopyOverlayEnabled: 0
-    canopyPaletteIndex: 0
-    canopyMaskByLOD: []
     useDistanceLOD: 0
     chunkRingsPerLOD: 0000000003000000040000000500000006000000070000000a000000
     lodDistancesVariable:
@@ -1829,6 +1827,8 @@ MonoBehaviour:
     autoMaxWidth: 1.25
     fadePastMaxWidth: 0
     slopeAlign: 0
+    shadowProxyLODOverride: 0
+    noInstancedShadows: 0
   - name: BasicTree 511
     unityTerrainPrototypeIndex: 20
     lodMeshes:
@@ -1866,6 +1866,7 @@ MonoBehaviour:
     connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
     connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
     conflictCategory: 3
+    groundCoverClearRadius: 0
     sizeVariability:
       enabled: 0
       mode: 1
@@ -1878,9 +1879,6 @@ MonoBehaviour:
       distributionSteepness: 2
     impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
     sourcePrefab: {fileID: 783194433250387508, guid: 7391648fe18407f4ab6acfa88670667a, type: 3}
-    canopyOverlayEnabled: 0
-    canopyPaletteIndex: 0
-    canopyMaskByLOD: []
     useDistanceLOD: 0
     chunkRingsPerLOD: 000000000300000004000000050000000600000007000000080000000c000000
     lodDistancesVariable:
@@ -1913,6 +1911,8 @@ MonoBehaviour:
     autoMaxWidth: 1.25
     fadePastMaxWidth: 0
     slopeAlign: 0
+    shadowProxyLODOverride: 0
+    noInstancedShadows: 0
   - name: BasicTree 533
     unityTerrainPrototypeIndex: 21
     lodMeshes:
@@ -1950,6 +1950,7 @@ MonoBehaviour:
     connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
     connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
     conflictCategory: 3
+    groundCoverClearRadius: 0
     sizeVariability:
       enabled: 0
       mode: 1
@@ -1962,9 +1963,6 @@ MonoBehaviour:
       distributionSteepness: 2
     impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
     sourcePrefab: {fileID: 2928243853310461839, guid: 4b80da8a7ed74004498ef6d84ebdd492, type: 3}
-    canopyOverlayEnabled: 0
-    canopyPaletteIndex: 0
-    canopyMaskByLOD: []
     useDistanceLOD: 0
     chunkRingsPerLOD: 000000000300000004000000050000000600000007000000080000000a000000
     lodDistancesVariable:
@@ -1997,6 +1995,8 @@ MonoBehaviour:
     autoMaxWidth: 1.25
     fadePastMaxWidth: 0
     slopeAlign: 0
+    shadowProxyLODOverride: 0
+    noInstancedShadows: 0
   - name: BasicTree 549
     unityTerrainPrototypeIndex: 22
     lodMeshes:
@@ -2034,6 +2034,7 @@ MonoBehaviour:
     connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
     connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
     conflictCategory: 3
+    groundCoverClearRadius: 0
     sizeVariability:
       enabled: 0
       mode: 1
@@ -2046,9 +2047,6 @@ MonoBehaviour:
       distributionSteepness: 2
     impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
     sourcePrefab: {fileID: 5610428146889688745, guid: 249e1ee958d189647991d16383100d6c, type: 3}
-    canopyOverlayEnabled: 0
-    canopyPaletteIndex: 0
-    canopyMaskByLOD: []
     useDistanceLOD: 0
     chunkRingsPerLOD: 000000000300000004000000050000000600000007000000080000000c000000
     lodDistancesVariable:
@@ -2083,6 +2081,8 @@ MonoBehaviour:
     autoMaxWidth: 1.25
     fadePastMaxWidth: 0
     slopeAlign: 0
+    shadowProxyLODOverride: 0
+    noInstancedShadows: 0
   - name: Wheat
     unityTerrainPrototypeIndex: 23
     lodMeshes:
@@ -2117,6 +2117,7 @@ MonoBehaviour:
     connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
     connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
     conflictCategory: 3
+    groundCoverClearRadius: 0
     sizeVariability:
       enabled: 1
       mode: 1
@@ -2129,9 +2130,6 @@ MonoBehaviour:
       distributionSteepness: 2
     impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
     sourcePrefab: {fileID: 8502591257349421205, guid: def7ece60be119f488361050b69bb442, type: 3}
-    canopyOverlayEnabled: 0
-    canopyPaletteIndex: 0
-    canopyMaskByLOD: []
     useDistanceLOD: 1
     chunkRingsPerLOD: 
     lodDistancesVariable:
@@ -2194,6 +2192,8 @@ MonoBehaviour:
     autoMaxWidth: 28
     fadePastMaxWidth: 1
     slopeAlign: 0
+    shadowProxyLODOverride: 0
+    noInstancedShadows: 0
   - name: Poppy
     unityTerrainPrototypeIndex: 24
     lodMeshes:
@@ -2234,6 +2234,7 @@ MonoBehaviour:
     connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
     connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
     conflictCategory: 3
+    groundCoverClearRadius: 0
     sizeVariability:
       enabled: 1
       mode: 1
@@ -2246,9 +2247,6 @@ MonoBehaviour:
       distributionSteepness: 2
     impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
     sourcePrefab: {fileID: 1099895102284731477, guid: 593f7b6cf431cd443862b8028e876524, type: 3}
-    canopyOverlayEnabled: 0
-    canopyPaletteIndex: 0
-    canopyMaskByLOD: []
     useDistanceLOD: 1
     chunkRingsPerLOD: 
     lodDistancesVariable:
@@ -2280,6 +2278,8 @@ MonoBehaviour:
     autoMaxWidth: 1.1
     fadePastMaxWidth: 1
     slopeAlign: 0
+    shadowProxyLODOverride: 0
+    noInstancedShadows: 0
   - name: Tomato
     unityTerrainPrototypeIndex: 25
     lodMeshes:
@@ -2317,6 +2317,7 @@ MonoBehaviour:
     connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
     connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
     conflictCategory: 3
+    groundCoverClearRadius: 0
     sizeVariability:
       enabled: 1
       mode: 1
@@ -2329,9 +2330,6 @@ MonoBehaviour:
       distributionSteepness: 2
     impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
     sourcePrefab: {fileID: 4754210475136904978, guid: 0ada93e7f4b6d214f87bb937b0896ffb, type: 3}
-    canopyOverlayEnabled: 0
-    canopyPaletteIndex: 0
-    canopyMaskByLOD: []
     useDistanceLOD: 1
     chunkRingsPerLOD: 
     lodDistancesVariable:
@@ -2369,6 +2367,8 @@ MonoBehaviour:
     autoMaxWidth: 12
     fadePastMaxWidth: 1
     slopeAlign: 0
+    shadowProxyLODOverride: 0
+    noInstancedShadows: 0
   - name: Corn
     unityTerrainPrototypeIndex: 26
     lodMeshes:
@@ -2419,6 +2419,7 @@ MonoBehaviour:
     connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
     connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
     conflictCategory: 3
+    groundCoverClearRadius: 0
     sizeVariability:
       enabled: 1
       mode: 1
@@ -2431,9 +2432,6 @@ MonoBehaviour:
       distributionSteepness: 2
     impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
     sourcePrefab: {fileID: 8743631638060845357, guid: 833d9298ff2a46647ab07ba5d5809d33, type: 3}
-    canopyOverlayEnabled: 0
-    canopyPaletteIndex: 0
-    canopyMaskByLOD: []
     useDistanceLOD: 1
     chunkRingsPerLOD: 
     lodDistancesVariable:
@@ -2466,6 +2464,8 @@ MonoBehaviour:
     autoMaxWidth: 12
     fadePastMaxWidth: 1
     slopeAlign: 0
+    shadowProxyLODOverride: 0
+    noInstancedShadows: 0
   - name: Grass02 representing potato
     unityTerrainPrototypeIndex: 27
     lodMeshes:
@@ -2506,6 +2506,7 @@ MonoBehaviour:
     connectorStartLocal: {x: -0.5, y: 0, z: 0}
     connectorEndLocal: {x: 0.5, y: 0, z: 0}
     conflictCategory: 3
+    groundCoverClearRadius: 0
     sizeVariability:
       enabled: 0
       mode: 0
@@ -2518,9 +2519,6 @@ MonoBehaviour:
       distributionSteepness: 2
     impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
     sourcePrefab: {fileID: 2187675500484698034, guid: 1df18117c30006641a272380d7141b24, type: 3}
-    canopyOverlayEnabled: 0
-    canopyPaletteIndex: 0
-    canopyMaskByLOD: []
     useDistanceLOD: 1
     chunkRingsPerLOD: 
     lodDistancesVariable:
@@ -2561,6 +2559,8 @@ MonoBehaviour:
     autoMaxWidth: 12
     fadePastMaxWidth: 1
     slopeAlign: 0
+    shadowProxyLODOverride: 0
+    noInstancedShadows: 0
   - name: Tree_Apple
     unityTerrainPrototypeIndex: 28
     lodMeshes:
@@ -2605,6 +2605,7 @@ MonoBehaviour:
     connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
     connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
     conflictCategory: 3
+    groundCoverClearRadius: 0
     sizeVariability:
       enabled: 1
       mode: 1
@@ -2617,9 +2618,6 @@ MonoBehaviour:
       distributionSteepness: 2
     impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
     sourcePrefab: {fileID: 652670346789628146, guid: a0b83c7d385cfa24b917f7c5ffe8f70d, type: 3}
-    canopyOverlayEnabled: 0
-    canopyPaletteIndex: 0
-    canopyMaskByLOD: []
     useDistanceLOD: 0
     chunkRingsPerLOD: 0000000003000000040000000500000006000000070000000a000000
     lodDistancesVariable:
@@ -2646,6 +2644,8 @@ MonoBehaviour:
     autoMaxWidth: 1.5
     fadePastMaxWidth: 0
     slopeAlign: 0
+    shadowProxyLODOverride: 0
+    noInstancedShadows: 0
   - name: Sunflower1
     unityTerrainPrototypeIndex: 30
     lodMeshes:
@@ -2693,6 +2693,7 @@ MonoBehaviour:
     connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
     connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
     conflictCategory: 3
+    groundCoverClearRadius: 0
     sizeVariability:
       enabled: 1
       mode: 1
@@ -2705,9 +2706,6 @@ MonoBehaviour:
       distributionSteepness: 2
     impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
     sourcePrefab: {fileID: 756033216307222911, guid: 36ff1667b05f9fa439a1f60235c22ebe, type: 3}
-    canopyOverlayEnabled: 0
-    canopyPaletteIndex: 0
-    canopyMaskByLOD: []
     useDistanceLOD: 1
     chunkRingsPerLOD: 
     lodDistancesVariable:
@@ -2777,6 +2775,8 @@ MonoBehaviour:
     autoMaxWidth: 28
     fadePastMaxWidth: 1
     slopeAlign: 0
+    shadowProxyLODOverride: 0
+    noInstancedShadows: 0
   - name: Sunflower0
     unityTerrainPrototypeIndex: 29
     lodMeshes:
@@ -2824,6 +2824,7 @@ MonoBehaviour:
     connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
     connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
     conflictCategory: 3
+    groundCoverClearRadius: 0
     sizeVariability:
       enabled: 1
       mode: 1
@@ -2836,9 +2837,6 @@ MonoBehaviour:
       distributionSteepness: 2
     impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
     sourcePrefab: {fileID: 6195624265997435708, guid: 51e12fe6729d4854e884fb5f7c2bdf27, type: 3}
-    canopyOverlayEnabled: 0
-    canopyPaletteIndex: 0
-    canopyMaskByLOD: []
     useDistanceLOD: 1
     chunkRingsPerLOD: 
     lodDistancesVariable:
@@ -2908,6 +2906,8 @@ MonoBehaviour:
     autoMaxWidth: 28
     fadePastMaxWidth: 1
     slopeAlign: 0
+    shadowProxyLODOverride: 0
+    noInstancedShadows: 0
   - name: Hay Bale 0
     unityTerrainPrototypeIndex: -1
     lodMeshes:
@@ -2939,6 +2939,7 @@ MonoBehaviour:
     connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
     connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
     conflictCategory: 3
+    groundCoverClearRadius: 0
     sizeVariability:
       enabled: 0
       mode: 1
@@ -2951,9 +2952,6 @@ MonoBehaviour:
       distributionSteepness: 2
     impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
     sourcePrefab: {fileID: 6013389289159470428, guid: 83cfe3f09fcd49046a784d530952cec7, type: 3}
-    canopyOverlayEnabled: 0
-    canopyPaletteIndex: 0
-    canopyMaskByLOD: []
     useDistanceLOD: 0
     chunkRingsPerLOD: 
     lodDistancesVariable:
@@ -2981,6 +2979,8 @@ MonoBehaviour:
     autoMaxWidth: 12
     fadePastMaxWidth: 1
     slopeAlign: 0
+    shadowProxyLODOverride: 0
+    noInstancedShadows: 0
   - name: Hay Bale 1
     unityTerrainPrototypeIndex: -1
     lodMeshes:
@@ -3009,6 +3009,7 @@ MonoBehaviour:
     connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
     connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
     conflictCategory: 3
+    groundCoverClearRadius: 0
     sizeVariability:
       enabled: 0
       mode: 1
@@ -3021,9 +3022,6 @@ MonoBehaviour:
       distributionSteepness: 2
     impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
     sourcePrefab: {fileID: 3725202123622390840, guid: ee171a48253f0ec4e8eba60669d2fe5c, type: 3}
-    canopyOverlayEnabled: 0
-    canopyPaletteIndex: 0
-    canopyMaskByLOD: []
     useDistanceLOD: 0
     chunkRingsPerLOD: 
     lodDistancesVariable:
@@ -3049,6 +3047,8 @@ MonoBehaviour:
     autoMaxWidth: 12
     fadePastMaxWidth: 1
     slopeAlign: 0
+    shadowProxyLODOverride: 0
+    noInstancedShadows: 0
   - name: Hay Bale 2
     unityTerrainPrototypeIndex: -1
     lodMeshes:
@@ -3077,6 +3077,7 @@ MonoBehaviour:
     connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
     connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
     conflictCategory: 3
+    groundCoverClearRadius: 0
     sizeVariability:
       enabled: 0
       mode: 1
@@ -3089,9 +3090,6 @@ MonoBehaviour:
       distributionSteepness: 2
     impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
     sourcePrefab: {fileID: 8716195933166358406, guid: d8e85e3065d09814cb9857954d62946e, type: 3}
-    canopyOverlayEnabled: 0
-    canopyPaletteIndex: 0
-    canopyMaskByLOD: []
     useDistanceLOD: 0
     chunkRingsPerLOD: 
     lodDistancesVariable:
@@ -3117,6 +3115,8 @@ MonoBehaviour:
     autoMaxWidth: 12
     fadePastMaxWidth: 1
     slopeAlign: 0
+    shadowProxyLODOverride: 0
+    noInstancedShadows: 0
   - name: Tree_Willow_01
     unityTerrainPrototypeIndex: 31
     lodMeshes:
@@ -3151,6 +3151,7 @@ MonoBehaviour:
     connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
     connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
     conflictCategory: 3
+    groundCoverClearRadius: 0
     sizeVariability:
       enabled: 0
       mode: 1
@@ -3163,9 +3164,6 @@ MonoBehaviour:
       distributionSteepness: 2
     impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
     sourcePrefab: {fileID: 1136961033947886253, guid: f2edf143e3e2a0c479ed43d421bf2a59, type: 3}
-    canopyOverlayEnabled: 0
-    canopyPaletteIndex: 0
-    canopyMaskByLOD: []
     useDistanceLOD: 0
     chunkRingsPerLOD: 00000000030000000400000005000000060000000700000009000000
     lodDistancesVariable:
@@ -3194,6 +3192,8 @@ MonoBehaviour:
     autoMaxWidth: 1.25
     fadePastMaxWidth: 0
     slopeAlign: 0
+    shadowProxyLODOverride: 0
+    noInstancedShadows: 0
   - name: Tree_Apple_01
     unityTerrainPrototypeIndex: 32
     lodMeshes:
@@ -3228,6 +3228,7 @@ MonoBehaviour:
     connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
     connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
     conflictCategory: 3
+    groundCoverClearRadius: 0
     sizeVariability:
       enabled: 0
       mode: 1
@@ -3240,9 +3241,6 @@ MonoBehaviour:
       distributionSteepness: 2
     impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
     sourcePrefab: {fileID: 6953800257973565336, guid: e6790e633ceed7d4583483ac08e0561c, type: 3}
-    canopyOverlayEnabled: 0
-    canopyPaletteIndex: 0
-    canopyMaskByLOD: []
     useDistanceLOD: 0
     chunkRingsPerLOD: 00000000030000000400000005000000060000000700000009000000
     lodDistancesVariable:
@@ -3271,6 +3269,8 @@ MonoBehaviour:
     autoMaxWidth: 1.25
     fadePastMaxWidth: 0
     slopeAlign: 0
+    shadowProxyLODOverride: 0
+    noInstancedShadows: 0
   - name: Tree_Apple_02
     unityTerrainPrototypeIndex: 33
     lodMeshes:
@@ -3305,6 +3305,7 @@ MonoBehaviour:
     connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
     connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
     conflictCategory: 3
+    groundCoverClearRadius: 0
     sizeVariability:
       enabled: 0
       mode: 1
@@ -3317,9 +3318,6 @@ MonoBehaviour:
       distributionSteepness: 2
     impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
     sourcePrefab: {fileID: 6953800257973565336, guid: e6790e633ceed7d4583483ac08e0561c, type: 3}
-    canopyOverlayEnabled: 0
-    canopyPaletteIndex: 0
-    canopyMaskByLOD: []
     useDistanceLOD: 0
     chunkRingsPerLOD: 00000000030000000400000005000000060000000700000009000000
     lodDistancesVariable:
@@ -3348,6 +3346,8 @@ MonoBehaviour:
     autoMaxWidth: 1.25
     fadePastMaxWidth: 0
     slopeAlign: 0
+    shadowProxyLODOverride: 0
+    noInstancedShadows: 0
   - name: Tree_CherryBlossom_01
     unityTerrainPrototypeIndex: 34
     lodMeshes:
@@ -3382,6 +3382,7 @@ MonoBehaviour:
     connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
     connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
     conflictCategory: 3
+    groundCoverClearRadius: 0
     sizeVariability:
       enabled: 0
       mode: 1
@@ -3394,9 +3395,6 @@ MonoBehaviour:
       distributionSteepness: 2
     impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
     sourcePrefab: {fileID: 8886630451614271806, guid: 6822708b9b27d994da5a2a1a036347b6, type: 3}
-    canopyOverlayEnabled: 0
-    canopyPaletteIndex: 0
-    canopyMaskByLOD: []
     useDistanceLOD: 0
     chunkRingsPerLOD: 00000000030000000400000005000000060000000700000009000000
     lodDistancesVariable:
@@ -3425,6 +3423,8 @@ MonoBehaviour:
     autoMaxWidth: 1.25
     fadePastMaxWidth: 0
     slopeAlign: 0
+    shadowProxyLODOverride: 0
+    noInstancedShadows: 0
   - name: Tree_CherryBlossom_02
     unityTerrainPrototypeIndex: 35
     lodMeshes:
@@ -3459,6 +3459,7 @@ MonoBehaviour:
     connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
     connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
     conflictCategory: 3
+    groundCoverClearRadius: 0
     sizeVariability:
       enabled: 0
       mode: 1
@@ -3471,9 +3472,6 @@ MonoBehaviour:
       distributionSteepness: 2
     impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
     sourcePrefab: {fileID: 4474304564697116906, guid: 8cfb6de5dbf777b46a472327f29ab07a, type: 3}
-    canopyOverlayEnabled: 0
-    canopyPaletteIndex: 0
-    canopyMaskByLOD: []
     useDistanceLOD: 0
     chunkRingsPerLOD: 00000000030000000400000005000000060000000700000009000000
     lodDistancesVariable:
@@ -3502,6 +3500,8 @@ MonoBehaviour:
     autoMaxWidth: 1.25
     fadePastMaxWidth: 0
     slopeAlign: 0
+    shadowProxyLODOverride: 0
+    noInstancedShadows: 0
   - name: Tree_CherryBlossom_03
     unityTerrainPrototypeIndex: 36
     lodMeshes:
@@ -3536,6 +3536,7 @@ MonoBehaviour:
     connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
     connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
     conflictCategory: 3
+    groundCoverClearRadius: 0
     sizeVariability:
       enabled: 0
       mode: 1
@@ -3548,9 +3549,6 @@ MonoBehaviour:
       distributionSteepness: 2
     impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
     sourcePrefab: {fileID: 7512073585225169499, guid: b5faed5e199b29e4287aa7fa599c243d, type: 3}
-    canopyOverlayEnabled: 0
-    canopyPaletteIndex: 0
-    canopyMaskByLOD: []
     useDistanceLOD: 0
     chunkRingsPerLOD: 00000000030000000400000005000000060000000700000009000000
     lodDistancesVariable:
@@ -3579,6 +3577,8 @@ MonoBehaviour:
     autoMaxWidth: 1.25
     fadePastMaxWidth: 0
     slopeAlign: 0
+    shadowProxyLODOverride: 0
+    noInstancedShadows: 0
   - name: Tree_BlueSpruce_01
     unityTerrainPrototypeIndex: 37
     lodMeshes:
@@ -3610,6 +3610,7 @@ MonoBehaviour:
     connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
     connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
     conflictCategory: 3
+    groundCoverClearRadius: 0
     sizeVariability:
       enabled: 0
       mode: 1
@@ -3622,9 +3623,6 @@ MonoBehaviour:
       distributionSteepness: 2
     impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
     sourcePrefab: {fileID: 4416198290090010274, guid: 1e482047c28fc7143902a4d0f4c82d37, type: 3}
-    canopyOverlayEnabled: 0
-    canopyPaletteIndex: 0
-    canopyMaskByLOD: []
     useDistanceLOD: 0
     chunkRingsPerLOD: 000000000300000004000000050000000600000007000000
     lodDistancesVariable:
@@ -3651,6 +3649,8 @@ MonoBehaviour:
     autoMaxWidth: 1.25
     fadePastMaxWidth: 0
     slopeAlign: 0
+    shadowProxyLODOverride: 0
+    noInstancedShadows: 0
   - name: Tree_Cypress_01
     unityTerrainPrototypeIndex: 38
     lodMeshes:
@@ -3685,6 +3685,7 @@ MonoBehaviour:
     connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
     connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
     conflictCategory: 3
+    groundCoverClearRadius: 0
     sizeVariability:
       enabled: 0
       mode: 1
@@ -3697,9 +3698,6 @@ MonoBehaviour:
       distributionSteepness: 2
     impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
     sourcePrefab: {fileID: 2794732408933578342, guid: b6d1677ecd56b7a448bf7e1785312568, type: 3}
-    canopyOverlayEnabled: 0
-    canopyPaletteIndex: 0
-    canopyMaskByLOD: []
     useDistanceLOD: 0
     chunkRingsPerLOD: 00000000030000000400000005000000060000000700000009000000
     lodDistancesVariable:
@@ -3728,6 +3726,8 @@ MonoBehaviour:
     autoMaxWidth: 1.25
     fadePastMaxWidth: 0
     slopeAlign: 0
+    shadowProxyLODOverride: 0
+    noInstancedShadows: 0
   - name: Tree_Juniper_01
     unityTerrainPrototypeIndex: 39
     lodMeshes:
@@ -3762,6 +3762,7 @@ MonoBehaviour:
     connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
     connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
     conflictCategory: 3
+    groundCoverClearRadius: 0
     sizeVariability:
       enabled: 0
       mode: 1
@@ -3774,9 +3775,6 @@ MonoBehaviour:
       distributionSteepness: 2
     impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
     sourcePrefab: {fileID: 7122128274894691175, guid: 57f1a7aab4a2eef4fa3e859338b8b20b, type: 3}
-    canopyOverlayEnabled: 0
-    canopyPaletteIndex: 0
-    canopyMaskByLOD: []
     useDistanceLOD: 0
     chunkRingsPerLOD: 00000000030000000400000005000000060000000700000009000000
     lodDistancesVariable:
@@ -3805,6 +3803,8 @@ MonoBehaviour:
     autoMaxWidth: 1.25
     fadePastMaxWidth: 0
     slopeAlign: 0
+    shadowProxyLODOverride: 0
+    noInstancedShadows: 0
   - name: Tree_PaperBirch_01
     unityTerrainPrototypeIndex: 40
     lodMeshes:
@@ -3839,6 +3839,7 @@ MonoBehaviour:
     connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
     connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
     conflictCategory: 3
+    groundCoverClearRadius: 0
     sizeVariability:
       enabled: 0
       mode: 1
@@ -3851,9 +3852,6 @@ MonoBehaviour:
       distributionSteepness: 2
     impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
     sourcePrefab: {fileID: 7769145182951058000, guid: 4890ac941a6a5af48b0a26352aac1c65, type: 3}
-    canopyOverlayEnabled: 0
-    canopyPaletteIndex: 0
-    canopyMaskByLOD: []
     useDistanceLOD: 0
     chunkRingsPerLOD: 00000000030000000400000005000000060000000700000009000000
     lodDistancesVariable:
@@ -3882,6 +3880,8 @@ MonoBehaviour:
     autoMaxWidth: 1.25
     fadePastMaxWidth: 0
     slopeAlign: 0
+    shadowProxyLODOverride: 0
+    noInstancedShadows: 0
   - name: Tree_SilverBirch_01
     unityTerrainPrototypeIndex: 41
     lodMeshes:
@@ -3916,6 +3916,7 @@ MonoBehaviour:
     connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
     connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
     conflictCategory: 3
+    groundCoverClearRadius: 0
     sizeVariability:
       enabled: 0
       mode: 1
@@ -3928,9 +3929,6 @@ MonoBehaviour:
       distributionSteepness: 2
     impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
     sourcePrefab: {fileID: 5726602854708378226, guid: 81b656977ab622345ad94bcef8544b62, type: 3}
-    canopyOverlayEnabled: 0
-    canopyPaletteIndex: 0
-    canopyMaskByLOD: []
     useDistanceLOD: 0
     chunkRingsPerLOD: 00000000030000000400000005000000060000000700000009000000
     lodDistancesVariable:
@@ -3959,6 +3957,8 @@ MonoBehaviour:
     autoMaxWidth: 1.25
     fadePastMaxWidth: 0
     slopeAlign: 0
+    shadowProxyLODOverride: 0
+    noInstancedShadows: 0
   - name: Tree_SilverBirch_02
     unityTerrainPrototypeIndex: 42
     lodMeshes:
@@ -3993,6 +3993,7 @@ MonoBehaviour:
     connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
     connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
     conflictCategory: 3
+    groundCoverClearRadius: 0
     sizeVariability:
       enabled: 0
       mode: 1
@@ -4005,9 +4006,6 @@ MonoBehaviour:
       distributionSteepness: 2
     impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
     sourcePrefab: {fileID: 3624698532262907703, guid: d749e20b39eb9544f8c4cbdcde4ae37a, type: 3}
-    canopyOverlayEnabled: 0
-    canopyPaletteIndex: 0
-    canopyMaskByLOD: []
     useDistanceLOD: 0
     chunkRingsPerLOD: 00000000030000000400000005000000060000000700000009000000
     lodDistancesVariable:
@@ -4036,6 +4034,8 @@ MonoBehaviour:
     autoMaxWidth: 1.25
     fadePastMaxWidth: 0
     slopeAlign: 0
+    shadowProxyLODOverride: 0
+    noInstancedShadows: 0
   - name: Tree_Hollow_01
     unityTerrainPrototypeIndex: 43
     lodMeshes:
@@ -4070,6 +4070,7 @@ MonoBehaviour:
     connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
     connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
     conflictCategory: 3
+    groundCoverClearRadius: 0
     sizeVariability:
       enabled: 0
       mode: 1
@@ -4082,9 +4083,6 @@ MonoBehaviour:
       distributionSteepness: 2
     impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
     sourcePrefab: {fileID: 6624909528222809826, guid: fa595dec6f79663458cf2a6b7c9c6337, type: 3}
-    canopyOverlayEnabled: 0
-    canopyPaletteIndex: 0
-    canopyMaskByLOD: []
     useDistanceLOD: 0
     chunkRingsPerLOD: 00000000030000000400000005000000060000000700000009000000
     lodDistancesVariable:
@@ -4113,6 +4111,8 @@ MonoBehaviour:
     autoMaxWidth: 1.25
     fadePastMaxWidth: 0
     slopeAlign: 0
+    shadowProxyLODOverride: 0
+    noInstancedShadows: 0
   - name: Tree_Lemon_01
     unityTerrainPrototypeIndex: 44
     lodMeshes:
@@ -4147,6 +4147,7 @@ MonoBehaviour:
     connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
     connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
     conflictCategory: 3
+    groundCoverClearRadius: 0
     sizeVariability:
       enabled: 0
       mode: 1
@@ -4159,9 +4160,6 @@ MonoBehaviour:
       distributionSteepness: 2
     impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
     sourcePrefab: {fileID: 1861094574675786006, guid: 7ff192fc8c127fc4bb5fd7f00276ba6c, type: 3}
-    canopyOverlayEnabled: 0
-    canopyPaletteIndex: 0
-    canopyMaskByLOD: []
     useDistanceLOD: 0
     chunkRingsPerLOD: 00000000030000000400000005000000060000000700000009000000
     lodDistancesVariable:
@@ -4190,6 +4188,8 @@ MonoBehaviour:
     autoMaxWidth: 1.25
     fadePastMaxWidth: 0
     slopeAlign: 0
+    shadowProxyLODOverride: 0
+    noInstancedShadows: 0
   - name: Tree_Orange_01
     unityTerrainPrototypeIndex: 45
     lodMeshes:
@@ -4224,6 +4224,7 @@ MonoBehaviour:
     connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
     connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
     conflictCategory: 3
+    groundCoverClearRadius: 0
     sizeVariability:
       enabled: 0
       mode: 1
@@ -4236,9 +4237,6 @@ MonoBehaviour:
       distributionSteepness: 2
     impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
     sourcePrefab: {fileID: 7774063941509682875, guid: eb8635e3e5d1d134faeed16650fe3681, type: 3}
-    canopyOverlayEnabled: 0
-    canopyPaletteIndex: 0
-    canopyMaskByLOD: []
     useDistanceLOD: 0
     chunkRingsPerLOD: 00000000030000000400000005000000060000000700000009000000
     lodDistancesVariable:
@@ -4267,6 +4265,8 @@ MonoBehaviour:
     autoMaxWidth: 1.25
     fadePastMaxWidth: 0
     slopeAlign: 0
+    shadowProxyLODOverride: 0
+    noInstancedShadows: 0
   - name: Tree_Broken_01
     unityTerrainPrototypeIndex: 46
     lodMeshes:
@@ -4301,6 +4301,7 @@ MonoBehaviour:
     connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
     connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
     conflictCategory: 3
+    groundCoverClearRadius: 0
     sizeVariability:
       enabled: 0
       mode: 1
@@ -4313,9 +4314,6 @@ MonoBehaviour:
       distributionSteepness: 2
     impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
     sourcePrefab: {fileID: 6341802704412043744, guid: c7ef0110111d31444a2d361ff4bdfc2c, type: 3}
-    canopyOverlayEnabled: 0
-    canopyPaletteIndex: 0
-    canopyMaskByLOD: []
     useDistanceLOD: 0
     chunkRingsPerLOD: 00000000030000000400000005000000060000000700000009000000
     lodDistancesVariable:
@@ -4344,6 +4342,8 @@ MonoBehaviour:
     autoMaxWidth: 1.25
     fadePastMaxWidth: 0
     slopeAlign: 0
+    shadowProxyLODOverride: 0
+    noInstancedShadows: 0
   - name: Tree_Burnt_01
     unityTerrainPrototypeIndex: 47
     lodMeshes:
@@ -4375,6 +4375,7 @@ MonoBehaviour:
     connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
     connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
     conflictCategory: 3
+    groundCoverClearRadius: 0
     sizeVariability:
       enabled: 0
       mode: 1
@@ -4387,9 +4388,6 @@ MonoBehaviour:
       distributionSteepness: 2
     impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
     sourcePrefab: {fileID: 7555372204852521275, guid: 9949f242b88f42e4ea0764d2f6498e94, type: 3}
-    canopyOverlayEnabled: 0
-    canopyPaletteIndex: 0
-    canopyMaskByLOD: []
     useDistanceLOD: 0
     chunkRingsPerLOD: 000000000300000004000000050000000600000007000000
     lodDistancesVariable:
@@ -4416,6 +4414,8 @@ MonoBehaviour:
     autoMaxWidth: 1.25
     fadePastMaxWidth: 0
     slopeAlign: 0
+    shadowProxyLODOverride: 0
+    noInstancedShadows: 0
   - name: Log_01
     unityTerrainPrototypeIndex: 48
     lodMeshes:
@@ -4447,6 +4447,7 @@ MonoBehaviour:
     connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
     connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
     conflictCategory: 3
+    groundCoverClearRadius: 0
     sizeVariability:
       enabled: 0
       mode: 1
@@ -4459,9 +4460,6 @@ MonoBehaviour:
       distributionSteepness: 2
     impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
     sourcePrefab: {fileID: 3040414133446211722, guid: 1c082351b90ebf7428d5da2f717f0f03, type: 3}
-    canopyOverlayEnabled: 0
-    canopyPaletteIndex: 0
-    canopyMaskByLOD: []
     useDistanceLOD: 0
     chunkRingsPerLOD: 000000000300000004000000050000000600000007000000
     lodDistancesVariable:
@@ -4488,6 +4486,8 @@ MonoBehaviour:
     autoMaxWidth: 1.25
     fadePastMaxWidth: 0
     slopeAlign: 0
+    shadowProxyLODOverride: 0
+    noInstancedShadows: 0
   - name: Stump_01
     unityTerrainPrototypeIndex: 49
     lodMeshes:
@@ -4516,6 +4516,7 @@ MonoBehaviour:
     connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
     connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
     conflictCategory: 3
+    groundCoverClearRadius: 0
     sizeVariability:
       enabled: 0
       mode: 1
@@ -4528,9 +4529,6 @@ MonoBehaviour:
       distributionSteepness: 2
     impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
     sourcePrefab: {fileID: 350394067171902707, guid: 36970b9da8091f34e83641d8c2c0ca2e, type: 3}
-    canopyOverlayEnabled: 0
-    canopyPaletteIndex: 0
-    canopyMaskByLOD: []
     useDistanceLOD: 0
     chunkRingsPerLOD: 0000000003000000040000000500000006000000
     lodDistancesVariable:
@@ -4555,6 +4553,8 @@ MonoBehaviour:
     autoMaxWidth: 1.25
     fadePastMaxWidth: 0
     slopeAlign: 0
+    shadowProxyLODOverride: 0
+    noInstancedShadows: 0
   - name: Tree_Fallen_01
     unityTerrainPrototypeIndex: 50
     lodMeshes:
@@ -4586,6 +4586,7 @@ MonoBehaviour:
     connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
     connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
     conflictCategory: 3
+    groundCoverClearRadius: 0
     sizeVariability:
       enabled: 0
       mode: 1
@@ -4598,9 +4599,6 @@ MonoBehaviour:
       distributionSteepness: 2
     impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
     sourcePrefab: {fileID: 6962692319931413590, guid: abb259eed7919d7419d42c5cb6b61a2b, type: 3}
-    canopyOverlayEnabled: 0
-    canopyPaletteIndex: 0
-    canopyMaskByLOD: []
     useDistanceLOD: 0
     chunkRingsPerLOD: 000000000300000004000000050000000600000007000000
     lodDistancesVariable:
@@ -4627,6 +4625,8 @@ MonoBehaviour:
     autoMaxWidth: 1.25
     fadePastMaxWidth: 0
     slopeAlign: 0
+    shadowProxyLODOverride: 0
+    noInstancedShadows: 0
   - name: Branch_01
     unityTerrainPrototypeIndex: 51
     lodMeshes:
@@ -4658,6 +4658,7 @@ MonoBehaviour:
     connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
     connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
     conflictCategory: 3
+    groundCoverClearRadius: 0
     sizeVariability:
       enabled: 0
       mode: 1
@@ -4670,9 +4671,6 @@ MonoBehaviour:
       distributionSteepness: 2
     impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
     sourcePrefab: {fileID: 6335698513633726825, guid: 3f85fbd5d1542cf4c9ebc2187c9fcc33, type: 3}
-    canopyOverlayEnabled: 0
-    canopyPaletteIndex: 0
-    canopyMaskByLOD: []
     useDistanceLOD: 0
     chunkRingsPerLOD: 000000000300000004000000050000000600000007000000
     lodDistancesVariable:
@@ -4699,6 +4697,8 @@ MonoBehaviour:
     autoMaxWidth: 1.25
     fadePastMaxWidth: 0
     slopeAlign: 0
+    shadowProxyLODOverride: 0
+    noInstancedShadows: 0
   - name: Branch_02
     unityTerrainPrototypeIndex: 52
     lodMeshes:
@@ -4727,6 +4727,7 @@ MonoBehaviour:
     connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
     connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
     conflictCategory: 3
+    groundCoverClearRadius: 0
     sizeVariability:
       enabled: 0
       mode: 1
@@ -4739,9 +4740,6 @@ MonoBehaviour:
       distributionSteepness: 2
     impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
     sourcePrefab: {fileID: 3405922217799827390, guid: b7e9f96e9b16d154987e8631ceedf0a1, type: 3}
-    canopyOverlayEnabled: 0
-    canopyPaletteIndex: 0
-    canopyMaskByLOD: []
     useDistanceLOD: 0
     chunkRingsPerLOD: 0000000003000000040000000500000006000000
     lodDistancesVariable:
@@ -4766,6 +4764,8 @@ MonoBehaviour:
     autoMaxWidth: 1.25
     fadePastMaxWidth: 0
     slopeAlign: 0
+    shadowProxyLODOverride: 0
+    noInstancedShadows: 0
   - name: Branch_03
     unityTerrainPrototypeIndex: 53
     lodMeshes:
@@ -4797,6 +4797,7 @@ MonoBehaviour:
     connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
     connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
     conflictCategory: 3
+    groundCoverClearRadius: 0
     sizeVariability:
       enabled: 0
       mode: 1
@@ -4809,9 +4810,6 @@ MonoBehaviour:
       distributionSteepness: 2
     impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
     sourcePrefab: {fileID: 8921216611629484211, guid: fe9fbac14fa92ca4fb14af1d4897929e, type: 3}
-    canopyOverlayEnabled: 0
-    canopyPaletteIndex: 0
-    canopyMaskByLOD: []
     useDistanceLOD: 0
     chunkRingsPerLOD: 000000000300000004000000050000000600000007000000
     lodDistancesVariable:
@@ -4838,6 +4836,8 @@ MonoBehaviour:
     autoMaxWidth: 1.25
     fadePastMaxWidth: 0
     slopeAlign: 0
+    shadowProxyLODOverride: 0
+    noInstancedShadows: 0
   - name: Campfire_01
     unityTerrainPrototypeIndex: 54
     lodMeshes:
@@ -4869,6 +4869,7 @@ MonoBehaviour:
     connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
     connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
     conflictCategory: 3
+    groundCoverClearRadius: 0
     sizeVariability:
       enabled: 0
       mode: 1
@@ -4881,9 +4882,6 @@ MonoBehaviour:
       distributionSteepness: 2
     impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
     sourcePrefab: {fileID: 8650302208463850809, guid: 0eeac4cfcf6688d4297d3be16f55ca1d, type: 3}
-    canopyOverlayEnabled: 0
-    canopyPaletteIndex: 0
-    canopyMaskByLOD: []
     useDistanceLOD: 0
     chunkRingsPerLOD: 000000000300000004000000050000000600000007000000
     lodDistancesVariable:
@@ -4910,6 +4908,8 @@ MonoBehaviour:
     autoMaxWidth: 1.25
     fadePastMaxWidth: 0
     slopeAlign: 0
+    shadowProxyLODOverride: 0
+    noInstancedShadows: 0
   - name: Log_Hollow_01
     unityTerrainPrototypeIndex: 55
     lodMeshes:
@@ -4941,6 +4941,7 @@ MonoBehaviour:
     connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
     connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
     conflictCategory: 3
+    groundCoverClearRadius: 0
     sizeVariability:
       enabled: 0
       mode: 1
@@ -4953,9 +4954,6 @@ MonoBehaviour:
       distributionSteepness: 2
     impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
     sourcePrefab: {fileID: 1814449861408427901, guid: e7292e4cdc90491408491fd1a73d6ca2, type: 3}
-    canopyOverlayEnabled: 0
-    canopyPaletteIndex: 0
-    canopyMaskByLOD: []
     useDistanceLOD: 0
     chunkRingsPerLOD: 000000000300000004000000050000000600000007000000
     lodDistancesVariable:
@@ -4982,6 +4980,8 @@ MonoBehaviour:
     autoMaxWidth: 1.25
     fadePastMaxWidth: 0
     slopeAlign: 0
+    shadowProxyLODOverride: 0
+    noInstancedShadows: 0
   - name: Roots_Arch_01
     unityTerrainPrototypeIndex: 56
     lodMeshes:
@@ -5013,6 +5013,7 @@ MonoBehaviour:
     connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
     connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
     conflictCategory: 3
+    groundCoverClearRadius: 0
     sizeVariability:
       enabled: 0
       mode: 1
@@ -5025,9 +5026,6 @@ MonoBehaviour:
       distributionSteepness: 2
     impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
     sourcePrefab: {fileID: 5042184240383546030, guid: f969c0a345e5f1c46af158be0cce6db1, type: 3}
-    canopyOverlayEnabled: 0
-    canopyPaletteIndex: 0
-    canopyMaskByLOD: []
     useDistanceLOD: 0
     chunkRingsPerLOD: 000000000300000004000000050000000600000007000000
     lodDistancesVariable:
@@ -5054,6 +5052,8 @@ MonoBehaviour:
     autoMaxWidth: 1.25
     fadePastMaxWidth: 0
     slopeAlign: 0
+    shadowProxyLODOverride: 0
+    noInstancedShadows: 0
   - name: Bush_01
     unityTerrainPrototypeIndex: 57
     lodMeshes:
@@ -5079,6 +5079,7 @@ MonoBehaviour:
     connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
     connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
     conflictCategory: 3
+    groundCoverClearRadius: 0
     sizeVariability:
       enabled: 0
       mode: 1
@@ -5091,9 +5092,6 @@ MonoBehaviour:
       distributionSteepness: 2
     impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
     sourcePrefab: {fileID: 3360659711391959019, guid: 4907df9297d52fc4f9aeb1e266e035f4, type: 3}
-    canopyOverlayEnabled: 0
-    canopyPaletteIndex: 0
-    canopyMaskByLOD: []
     useDistanceLOD: 0
     chunkRingsPerLOD: 00000000030000000400000005000000
     lodDistancesVariable:
@@ -5116,6 +5114,8 @@ MonoBehaviour:
     autoMaxWidth: 1.25
     fadePastMaxWidth: 0
     slopeAlign: 0
+    shadowProxyLODOverride: 0
+    noInstancedShadows: 0
   - name: Bush_02
     unityTerrainPrototypeIndex: 58
     lodMeshes:
@@ -5141,6 +5141,7 @@ MonoBehaviour:
     connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
     connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
     conflictCategory: 3
+    groundCoverClearRadius: 0
     sizeVariability:
       enabled: 0
       mode: 1
@@ -5153,9 +5154,6 @@ MonoBehaviour:
       distributionSteepness: 2
     impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
     sourcePrefab: {fileID: 949271924162163183, guid: b9bdef3f641e59148a9e6b72fcb38e46, type: 3}
-    canopyOverlayEnabled: 0
-    canopyPaletteIndex: 0
-    canopyMaskByLOD: []
     useDistanceLOD: 0
     chunkRingsPerLOD: 00000000030000000400000005000000
     lodDistancesVariable:
@@ -5178,6 +5176,8 @@ MonoBehaviour:
     autoMaxWidth: 1.25
     fadePastMaxWidth: 0
     slopeAlign: 0
+    shadowProxyLODOverride: 0
+    noInstancedShadows: 0
   - name: Bush_Berry_Red_01
     unityTerrainPrototypeIndex: 59
     lodMeshes:
@@ -5200,6 +5200,7 @@ MonoBehaviour:
     connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
     connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
     conflictCategory: 3
+    groundCoverClearRadius: 0
     sizeVariability:
       enabled: 0
       mode: 1
@@ -5212,9 +5213,6 @@ MonoBehaviour:
       distributionSteepness: 2
     impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
     sourcePrefab: {fileID: 3104306570328219405, guid: b21444b936b11b741b3315d0fe936e5c, type: 3}
-    canopyOverlayEnabled: 0
-    canopyPaletteIndex: 0
-    canopyMaskByLOD: []
     useDistanceLOD: 0
     chunkRingsPerLOD: 000000000300000004000000
     lodDistancesVariable:
@@ -5235,6 +5233,8 @@ MonoBehaviour:
     autoMaxWidth: 1.25
     fadePastMaxWidth: 0
     slopeAlign: 0
+    shadowProxyLODOverride: 0
+    noInstancedShadows: 0
   - name: Bush_Berry_Blue_01
     unityTerrainPrototypeIndex: 60
     lodMeshes:
@@ -5257,6 +5257,7 @@ MonoBehaviour:
     connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
     connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
     conflictCategory: 3
+    groundCoverClearRadius: 0
     sizeVariability:
       enabled: 0
       mode: 1
@@ -5269,9 +5270,6 @@ MonoBehaviour:
       distributionSteepness: 2
     impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
     sourcePrefab: {fileID: 712402325502766779, guid: 38eb3f89765b19841822b4617556860c, type: 3}
-    canopyOverlayEnabled: 0
-    canopyPaletteIndex: 0
-    canopyMaskByLOD: []
     useDistanceLOD: 0
     chunkRingsPerLOD: 000000000300000004000000
     lodDistancesVariable:
@@ -5292,6 +5290,8 @@ MonoBehaviour:
     autoMaxWidth: 1.25
     fadePastMaxWidth: 0
     slopeAlign: 0
+    shadowProxyLODOverride: 0
+    noInstancedShadows: 0
   - name: Fern_01
     unityTerrainPrototypeIndex: 61
     lodMeshes:
@@ -5323,6 +5323,7 @@ MonoBehaviour:
     connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
     connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
     conflictCategory: 3
+    groundCoverClearRadius: 0
     sizeVariability:
       enabled: 1
       mode: 1
@@ -5335,9 +5336,6 @@ MonoBehaviour:
       distributionSteepness: 2
     impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
     sourcePrefab: {fileID: 61193593754078451, guid: 333883d9af3b72c4c93165240e0a75c7, type: 3}
-    canopyOverlayEnabled: 0
-    canopyPaletteIndex: 0
-    canopyMaskByLOD: []
     useDistanceLOD: 1
     chunkRingsPerLOD: 
     lodDistancesVariable:
@@ -5369,6 +5367,8 @@ MonoBehaviour:
     autoMaxWidth: 1.1
     fadePastMaxWidth: 1
     slopeAlign: 0.5
+    shadowProxyLODOverride: 0
+    noInstancedShadows: 0
   - name: Fern_02
     unityTerrainPrototypeIndex: 62
     lodMeshes:
@@ -5400,6 +5400,7 @@ MonoBehaviour:
     connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
     connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
     conflictCategory: 3
+    groundCoverClearRadius: 0
     sizeVariability:
       enabled: 1
       mode: 1
@@ -5412,9 +5413,6 @@ MonoBehaviour:
       distributionSteepness: 2
     impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
     sourcePrefab: {fileID: 3565308880631061344, guid: 2673440990789ba4ba9a50b82a941662, type: 3}
-    canopyOverlayEnabled: 0
-    canopyPaletteIndex: 0
-    canopyMaskByLOD: []
     useDistanceLOD: 1
     chunkRingsPerLOD: 
     lodDistancesVariable:
@@ -5446,6 +5444,8 @@ MonoBehaviour:
     autoMaxWidth: 1.1
     fadePastMaxWidth: 1
     slopeAlign: 0.5
+    shadowProxyLODOverride: 0
+    noInstancedShadows: 0
   - name: Flower_Red_01
     unityTerrainPrototypeIndex: 63
     lodMeshes:
@@ -5468,6 +5468,7 @@ MonoBehaviour:
     connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
     connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
     conflictCategory: 3
+    groundCoverClearRadius: 0
     sizeVariability:
       enabled: 1
       mode: 1
@@ -5480,9 +5481,6 @@ MonoBehaviour:
       distributionSteepness: 2
     impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
     sourcePrefab: {fileID: 2695582263811664367, guid: c28e121acc9a81c43b5966c0f8a5210c, type: 3}
-    canopyOverlayEnabled: 0
-    canopyPaletteIndex: 0
-    canopyMaskByLOD: []
     useDistanceLOD: 1
     chunkRingsPerLOD: 
     lodDistancesVariable:
@@ -5505,6 +5503,8 @@ MonoBehaviour:
     autoMaxWidth: 1.1
     fadePastMaxWidth: 1
     slopeAlign: 0
+    shadowProxyLODOverride: 0
+    noInstancedShadows: 0
   - name: Flower_White_01
     unityTerrainPrototypeIndex: 64
     lodMeshes:
@@ -5527,6 +5527,7 @@ MonoBehaviour:
     connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
     connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
     conflictCategory: 3
+    groundCoverClearRadius: 0
     sizeVariability:
       enabled: 1
       mode: 1
@@ -5539,9 +5540,6 @@ MonoBehaviour:
       distributionSteepness: 2
     impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
     sourcePrefab: {fileID: 4375476962549579166, guid: 8024b7f9ee5c6404e97dc895e36e3349, type: 3}
-    canopyOverlayEnabled: 0
-    canopyPaletteIndex: 0
-    canopyMaskByLOD: []
     useDistanceLOD: 1
     chunkRingsPerLOD: 
     lodDistancesVariable:
@@ -5564,6 +5562,8 @@ MonoBehaviour:
     autoMaxWidth: 1.1
     fadePastMaxWidth: 1
     slopeAlign: 0
+    shadowProxyLODOverride: 0
+    noInstancedShadows: 0
   - name: Flower_Yellow_01
     unityTerrainPrototypeIndex: 65
     lodMeshes:
@@ -5586,6 +5586,7 @@ MonoBehaviour:
     connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
     connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
     conflictCategory: 3
+    groundCoverClearRadius: 0
     sizeVariability:
       enabled: 1
       mode: 1
@@ -5598,9 +5599,6 @@ MonoBehaviour:
       distributionSteepness: 2
     impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
     sourcePrefab: {fileID: 1704188661742203118, guid: 4a733f962f8d834448065383c37081f4, type: 3}
-    canopyOverlayEnabled: 0
-    canopyPaletteIndex: 0
-    canopyMaskByLOD: []
     useDistanceLOD: 1
     chunkRingsPerLOD: 
     lodDistancesVariable:
@@ -5623,6 +5621,8 @@ MonoBehaviour:
     autoMaxWidth: 1.1
     fadePastMaxWidth: 1
     slopeAlign: 0
+    shadowProxyLODOverride: 0
+    noInstancedShadows: 0
   - name: Flower_Blue_01
     unityTerrainPrototypeIndex: 66
     lodMeshes:
@@ -5645,6 +5645,7 @@ MonoBehaviour:
     connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
     connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
     conflictCategory: 3
+    groundCoverClearRadius: 0
     sizeVariability:
       enabled: 1
       mode: 1
@@ -5657,9 +5658,6 @@ MonoBehaviour:
       distributionSteepness: 2
     impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
     sourcePrefab: {fileID: 1076325151617324322, guid: 3807b8dd037ce12468a23a53a62a2685, type: 3}
-    canopyOverlayEnabled: 0
-    canopyPaletteIndex: 0
-    canopyMaskByLOD: []
     useDistanceLOD: 1
     chunkRingsPerLOD: 
     lodDistancesVariable:
@@ -5682,6 +5680,8 @@ MonoBehaviour:
     autoMaxWidth: 1.1
     fadePastMaxWidth: 1
     slopeAlign: 0
+    shadowProxyLODOverride: 0
+    noInstancedShadows: 0
   - name: Flower_Purple_01
     unityTerrainPrototypeIndex: 67
     lodMeshes:
@@ -5704,6 +5704,7 @@ MonoBehaviour:
     connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
     connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
     conflictCategory: 3
+    groundCoverClearRadius: 0
     sizeVariability:
       enabled: 1
       mode: 1
@@ -5716,9 +5717,6 @@ MonoBehaviour:
       distributionSteepness: 2
     impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
     sourcePrefab: {fileID: 8632314744487140846, guid: 146956c6509097b4e8198d295186b68b, type: 3}
-    canopyOverlayEnabled: 0
-    canopyPaletteIndex: 0
-    canopyMaskByLOD: []
     useDistanceLOD: 1
     chunkRingsPerLOD: 
     lodDistancesVariable:
@@ -5741,6 +5739,8 @@ MonoBehaviour:
     autoMaxWidth: 1.1
     fadePastMaxWidth: 1
     slopeAlign: 0
+    shadowProxyLODOverride: 0
+    noInstancedShadows: 0
   - name: Rock_Medium_01
     unityTerrainPrototypeIndex: 68
     lodMeshes:
@@ -5766,6 +5766,7 @@ MonoBehaviour:
     connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
     connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
     conflictCategory: 3
+    groundCoverClearRadius: 0
     sizeVariability:
       enabled: 0
       mode: 1
@@ -5778,9 +5779,6 @@ MonoBehaviour:
       distributionSteepness: 2
     impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
     sourcePrefab: {fileID: 3246809046532915850, guid: 9728bc61f6e91f74db49ed5f4a9a6b40, type: 3}
-    canopyOverlayEnabled: 0
-    canopyPaletteIndex: 0
-    canopyMaskByLOD: []
     useDistanceLOD: 0
     chunkRingsPerLOD: 00000000030000000400000005000000
     lodDistancesVariable:
@@ -5803,6 +5801,8 @@ MonoBehaviour:
     autoMaxWidth: 1.25
     fadePastMaxWidth: 0
     slopeAlign: 0
+    shadowProxyLODOverride: 0
+    noInstancedShadows: 0
   - name: Rock_Medium_03
     unityTerrainPrototypeIndex: 69
     lodMeshes:
@@ -5828,6 +5828,7 @@ MonoBehaviour:
     connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
     connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
     conflictCategory: 3
+    groundCoverClearRadius: 0
     sizeVariability:
       enabled: 0
       mode: 1
@@ -5840,9 +5841,6 @@ MonoBehaviour:
       distributionSteepness: 2
     impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
     sourcePrefab: {fileID: 1217611246828136531, guid: aaa126bc01bdfaa42926a446ee51a596, type: 3}
-    canopyOverlayEnabled: 0
-    canopyPaletteIndex: 0
-    canopyMaskByLOD: []
     useDistanceLOD: 0
     chunkRingsPerLOD: 00000000030000000400000005000000
     lodDistancesVariable:
@@ -5865,6 +5863,8 @@ MonoBehaviour:
     autoMaxWidth: 1.25
     fadePastMaxWidth: 0
     slopeAlign: 0
+    shadowProxyLODOverride: 0
+    noInstancedShadows: 0
   - name: Rock_Small_01
     unityTerrainPrototypeIndex: 70
     lodMeshes:
@@ -5890,6 +5890,7 @@ MonoBehaviour:
     connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
     connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
     conflictCategory: 3
+    groundCoverClearRadius: 0
     sizeVariability:
       enabled: 0
       mode: 1
@@ -5902,9 +5903,6 @@ MonoBehaviour:
       distributionSteepness: 2
     impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
     sourcePrefab: {fileID: 8622077890943963062, guid: b8c2e0df2bfe46942996a98a407883f0, type: 3}
-    canopyOverlayEnabled: 0
-    canopyPaletteIndex: 0
-    canopyMaskByLOD: []
     useDistanceLOD: 0
     chunkRingsPerLOD: 00000000030000000400000005000000
     lodDistancesVariable:
@@ -5927,6 +5925,8 @@ MonoBehaviour:
     autoMaxWidth: 1.25
     fadePastMaxWidth: 0
     slopeAlign: 0
+    shadowProxyLODOverride: 0
+    noInstancedShadows: 0
   - name: Rock_Small_03
     unityTerrainPrototypeIndex: 71
     lodMeshes:
@@ -5952,6 +5952,7 @@ MonoBehaviour:
     connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
     connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
     conflictCategory: 3
+    groundCoverClearRadius: 0
     sizeVariability:
       enabled: 0
       mode: 1
@@ -5964,9 +5965,6 @@ MonoBehaviour:
       distributionSteepness: 2
     impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
     sourcePrefab: {fileID: 506143575566626045, guid: 291c2127c254e624897ce3ba29318c56, type: 3}
-    canopyOverlayEnabled: 0
-    canopyPaletteIndex: 0
-    canopyMaskByLOD: []
     useDistanceLOD: 0
     chunkRingsPerLOD: 00000000030000000400000005000000
     lodDistancesVariable:
@@ -5989,6 +5987,8 @@ MonoBehaviour:
     autoMaxWidth: 1.25
     fadePastMaxWidth: 0
     slopeAlign: 0
+    shadowProxyLODOverride: 0
+    noInstancedShadows: 0
   - name: Rock_Cliff_01
     unityTerrainPrototypeIndex: 72
     lodMeshes:
@@ -6014,6 +6014,7 @@ MonoBehaviour:
     connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
     connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
     conflictCategory: 3
+    groundCoverClearRadius: 0
     sizeVariability:
       enabled: 0
       mode: 1
@@ -6026,9 +6027,6 @@ MonoBehaviour:
       distributionSteepness: 2
     impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
     sourcePrefab: {fileID: 6581778241651662202, guid: e6e810231842f2a45a8e0f7aa20624ac, type: 3}
-    canopyOverlayEnabled: 0
-    canopyPaletteIndex: 0
-    canopyMaskByLOD: []
     useDistanceLOD: 0
     chunkRingsPerLOD: 00000000030000000400000005000000
     lodDistancesVariable:
@@ -6051,6 +6049,8 @@ MonoBehaviour:
     autoMaxWidth: 1.25
     fadePastMaxWidth: 0
     slopeAlign: 0
+    shadowProxyLODOverride: 0
+    noInstancedShadows: 0
   - name: Rock_Cliff_02
     unityTerrainPrototypeIndex: 73
     lodMeshes:
@@ -6076,6 +6076,7 @@ MonoBehaviour:
     connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
     connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
     conflictCategory: 3
+    groundCoverClearRadius: 0
     sizeVariability:
       enabled: 0
       mode: 1
@@ -6088,9 +6089,6 @@ MonoBehaviour:
       distributionSteepness: 2
     impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
     sourcePrefab: {fileID: 2068564397896647549, guid: 94f05f2c1003f124cb3056f9d38ab34e, type: 3}
-    canopyOverlayEnabled: 0
-    canopyPaletteIndex: 0
-    canopyMaskByLOD: []
     useDistanceLOD: 0
     chunkRingsPerLOD: 00000000030000000400000005000000
     lodDistancesVariable:
@@ -6113,6 +6111,8 @@ MonoBehaviour:
     autoMaxWidth: 1.25
     fadePastMaxWidth: 0
     slopeAlign: 0
+    shadowProxyLODOverride: 0
+    noInstancedShadows: 0
   - name: Rock_Flat_01
     unityTerrainPrototypeIndex: 74
     lodMeshes:
@@ -6138,6 +6138,7 @@ MonoBehaviour:
     connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
     connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
     conflictCategory: 3
+    groundCoverClearRadius: 0
     sizeVariability:
       enabled: 0
       mode: 1
@@ -6150,9 +6151,6 @@ MonoBehaviour:
       distributionSteepness: 2
     impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
     sourcePrefab: {fileID: 6224030575148601756, guid: ce8ae8e0b1b1aaf4d98fc3100244f24a, type: 3}
-    canopyOverlayEnabled: 0
-    canopyPaletteIndex: 0
-    canopyMaskByLOD: []
     useDistanceLOD: 0
     chunkRingsPerLOD: 00000000030000000400000005000000
     lodDistancesVariable:
@@ -6175,6 +6173,8 @@ MonoBehaviour:
     autoMaxWidth: 1.25
     fadePastMaxWidth: 0
     slopeAlign: 0
+    shadowProxyLODOverride: 0
+    noInstancedShadows: 0
   - name: Rock_Large_01
     unityTerrainPrototypeIndex: 75
     lodMeshes:
@@ -6203,6 +6203,7 @@ MonoBehaviour:
     connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
     connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
     conflictCategory: 3
+    groundCoverClearRadius: 0
     sizeVariability:
       enabled: 0
       mode: 1
@@ -6215,9 +6216,6 @@ MonoBehaviour:
       distributionSteepness: 2
     impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
     sourcePrefab: {fileID: 3897096197092404960, guid: 4cb945b05882e544ca30591a89ae481a, type: 3}
-    canopyOverlayEnabled: 0
-    canopyPaletteIndex: 0
-    canopyMaskByLOD: []
     useDistanceLOD: 0
     chunkRingsPerLOD: 0000000003000000040000000500000006000000
     lodDistancesVariable:
@@ -6242,6 +6240,8 @@ MonoBehaviour:
     autoMaxWidth: 1.25
     fadePastMaxWidth: 0
     slopeAlign: 0
+    shadowProxyLODOverride: 0
+    noInstancedShadows: 0
   - name: Rock_Large_02
     unityTerrainPrototypeIndex: 76
     lodMeshes:
@@ -6270,6 +6270,7 @@ MonoBehaviour:
     connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
     connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
     conflictCategory: 3
+    groundCoverClearRadius: 0
     sizeVariability:
       enabled: 0
       mode: 1
@@ -6282,9 +6283,6 @@ MonoBehaviour:
       distributionSteepness: 2
     impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
     sourcePrefab: {fileID: 908945633893002890, guid: e80f2f78a3d8c324d89f05dcf66ba963, type: 3}
-    canopyOverlayEnabled: 0
-    canopyPaletteIndex: 0
-    canopyMaskByLOD: []
     useDistanceLOD: 0
     chunkRingsPerLOD: 0000000003000000040000000500000006000000
     lodDistancesVariable:
@@ -6309,6 +6307,8 @@ MonoBehaviour:
     autoMaxWidth: 1.25
     fadePastMaxWidth: 0
     slopeAlign: 0
+    shadowProxyLODOverride: 0
+    noInstancedShadows: 0
   - name: Rock_Arch_01
     unityTerrainPrototypeIndex: 77
     lodMeshes:
@@ -6340,6 +6340,7 @@ MonoBehaviour:
     connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
     connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
     conflictCategory: 3
+    groundCoverClearRadius: 0
     sizeVariability:
       enabled: 0
       mode: 1
@@ -6352,9 +6353,6 @@ MonoBehaviour:
       distributionSteepness: 2
     impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
     sourcePrefab: {fileID: 7724943586477441852, guid: a6efd4e0044bd014080b82cdde30f4bc, type: 3}
-    canopyOverlayEnabled: 0
-    canopyPaletteIndex: 0
-    canopyMaskByLOD: []
     useDistanceLOD: 0
     chunkRingsPerLOD: 000000000300000004000000050000000600000007000000
     lodDistancesVariable:
@@ -6381,6 +6379,8 @@ MonoBehaviour:
     autoMaxWidth: 1.25
     fadePastMaxWidth: 0
     slopeAlign: 0
+    shadowProxyLODOverride: 0
+    noInstancedShadows: 0
   - name: Cairn_01
     unityTerrainPrototypeIndex: 78
     lodMeshes:
@@ -6409,6 +6409,7 @@ MonoBehaviour:
     connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
     connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
     conflictCategory: 3
+    groundCoverClearRadius: 0
     sizeVariability:
       enabled: 0
       mode: 1
@@ -6421,9 +6422,6 @@ MonoBehaviour:
       distributionSteepness: 2
     impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
     sourcePrefab: {fileID: 8187254650229712798, guid: a6da151d50b91be4f9e8f76d7162d498, type: 3}
-    canopyOverlayEnabled: 0
-    canopyPaletteIndex: 0
-    canopyMaskByLOD: []
     useDistanceLOD: 0
     chunkRingsPerLOD: 0000000003000000040000000500000006000000
     lodDistancesVariable:
@@ -6448,6 +6446,8 @@ MonoBehaviour:
     autoMaxWidth: 1.25
     fadePastMaxWidth: 0
     slopeAlign: 0
+    shadowProxyLODOverride: 0
+    noInstancedShadows: 0
   - name: Water_LilyPads_01
     unityTerrainPrototypeIndex: 79
     lodMeshes:
@@ -6479,6 +6479,7 @@ MonoBehaviour:
     connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
     connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
     conflictCategory: 3
+    groundCoverClearRadius: 0
     sizeVariability:
       enabled: 1
       mode: 1
@@ -6491,9 +6492,6 @@ MonoBehaviour:
       distributionSteepness: 2
     impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
     sourcePrefab: {fileID: 6313643783876333010, guid: e1fcca8e9d25ab7438f52d9e6f7830e8, type: 3}
-    canopyOverlayEnabled: 0
-    canopyPaletteIndex: 0
-    canopyMaskByLOD: []
     useDistanceLOD: 1
     chunkRingsPerLOD: 
     lodDistancesVariable:
@@ -6525,6 +6523,8 @@ MonoBehaviour:
     autoMaxWidth: 1.1
     fadePastMaxWidth: 1
     slopeAlign: 0
+    shadowProxyLODOverride: 0
+    noInstancedShadows: 0
   - name: Water_Plants_01
     unityTerrainPrototypeIndex: 80
     lodMeshes:
@@ -6547,6 +6547,7 @@ MonoBehaviour:
     connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
     connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
     conflictCategory: 3
+    groundCoverClearRadius: 0
     sizeVariability:
       enabled: 1
       mode: 1
@@ -6559,9 +6560,6 @@ MonoBehaviour:
       distributionSteepness: 2
     impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
     sourcePrefab: {fileID: 485989857604464270, guid: 650121e06b3aebf4889ecf9f5c199069, type: 3}
-    canopyOverlayEnabled: 0
-    canopyPaletteIndex: 0
-    canopyMaskByLOD: []
     useDistanceLOD: 1
     chunkRingsPerLOD: 
     lodDistancesVariable:
@@ -6584,6 +6582,8 @@ MonoBehaviour:
     autoMaxWidth: 1.1
     fadePastMaxWidth: 1
     slopeAlign: 0
+    shadowProxyLODOverride: 0
+    noInstancedShadows: 0
   - name: Water_Reeds_01
     unityTerrainPrototypeIndex: 81
     lodMeshes:
@@ -6615,6 +6615,7 @@ MonoBehaviour:
     connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
     connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
     conflictCategory: 3
+    groundCoverClearRadius: 0
     sizeVariability:
       enabled: 1
       mode: 1
@@ -6627,9 +6628,6 @@ MonoBehaviour:
       distributionSteepness: 2
     impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
     sourcePrefab: {fileID: 1506764485747081223, guid: ffa7f54f6ed717e4f834333306f25404, type: 3}
-    canopyOverlayEnabled: 0
-    canopyPaletteIndex: 0
-    canopyMaskByLOD: []
     useDistanceLOD: 1
     chunkRingsPerLOD: 
     lodDistancesVariable:
@@ -6661,6 +6659,8 @@ MonoBehaviour:
     autoMaxWidth: 1.1
     fadePastMaxWidth: 1
     slopeAlign: 0
+    shadowProxyLODOverride: 0
+    noInstancedShadows: 0
   - name: Mushroom_Brown_01
     unityTerrainPrototypeIndex: 82
     lodMeshes:
@@ -6683,6 +6683,7 @@ MonoBehaviour:
     connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
     connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
     conflictCategory: 3
+    groundCoverClearRadius: 0
     sizeVariability:
       enabled: 1
       mode: 1
@@ -6695,9 +6696,6 @@ MonoBehaviour:
       distributionSteepness: 2
     impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
     sourcePrefab: {fileID: 7224046663088366026, guid: f9f8f78ac526423499bb7be9f24ef1da, type: 3}
-    canopyOverlayEnabled: 0
-    canopyPaletteIndex: 0
-    canopyMaskByLOD: []
     useDistanceLOD: 1
     chunkRingsPerLOD: 
     lodDistancesVariable:
@@ -6720,6 +6718,8 @@ MonoBehaviour:
     autoMaxWidth: 1.1
     fadePastMaxWidth: 1
     slopeAlign: 0
+    shadowProxyLODOverride: 0
+    noInstancedShadows: 0
   - name: Mushroom_Red_01
     unityTerrainPrototypeIndex: 83
     lodMeshes:
@@ -6742,6 +6742,7 @@ MonoBehaviour:
     connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
     connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
     conflictCategory: 3
+    groundCoverClearRadius: 0
     sizeVariability:
       enabled: 1
       mode: 1
@@ -6754,9 +6755,6 @@ MonoBehaviour:
       distributionSteepness: 2
     impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
     sourcePrefab: {fileID: 1766512059760542026, guid: 0dce2c40b2388b9488632684ded8df4a, type: 3}
-    canopyOverlayEnabled: 0
-    canopyPaletteIndex: 0
-    canopyMaskByLOD: []
     useDistanceLOD: 1
     chunkRingsPerLOD: 
     lodDistancesVariable:
@@ -6779,6 +6777,8 @@ MonoBehaviour:
     autoMaxWidth: 1.1
     fadePastMaxWidth: 1
     slopeAlign: 0
+    shadowProxyLODOverride: 0
+    noInstancedShadows: 0
   - name: Mushroom_Red_02
     unityTerrainPrototypeIndex: 84
     lodMeshes:
@@ -6801,6 +6801,7 @@ MonoBehaviour:
     connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
     connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
     conflictCategory: 3
+    groundCoverClearRadius: 0
     sizeVariability:
       enabled: 1
       mode: 1
@@ -6813,9 +6814,6 @@ MonoBehaviour:
       distributionSteepness: 2
     impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
     sourcePrefab: {fileID: 556882922080248741, guid: af06fa0a9b7c08045958a02049fde8b1, type: 3}
-    canopyOverlayEnabled: 0
-    canopyPaletteIndex: 0
-    canopyMaskByLOD: []
     useDistanceLOD: 1
     chunkRingsPerLOD: 
     lodDistancesVariable:
@@ -6838,6 +6836,8 @@ MonoBehaviour:
     autoMaxWidth: 1.1
     fadePastMaxWidth: 1
     slopeAlign: 0
+    shadowProxyLODOverride: 0
+    noInstancedShadows: 0
   - name: Ground_Mound_02
     unityTerrainPrototypeIndex: 85
     lodMeshes:
@@ -6857,6 +6857,7 @@ MonoBehaviour:
     connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
     connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
     conflictCategory: 3
+    groundCoverClearRadius: 0
     sizeVariability:
       enabled: 0
       mode: 1
@@ -6869,9 +6870,6 @@ MonoBehaviour:
       distributionSteepness: 2
     impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
     sourcePrefab: {fileID: 6246853055190224016, guid: 0426e0b901c368946a70fdf0226379b5, type: 3}
-    canopyOverlayEnabled: 0
-    canopyPaletteIndex: 0
-    canopyMaskByLOD: []
     useDistanceLOD: 0
     chunkRingsPerLOD: 0000000003000000
     lodDistancesVariable:
@@ -6890,6 +6888,8 @@ MonoBehaviour:
     autoMaxWidth: 1.25
     fadePastMaxWidth: 0
     slopeAlign: 0
+    shadowProxyLODOverride: 0
+    noInstancedShadows: 0
   - name: Ground_Pebbles_01
     unityTerrainPrototypeIndex: 86
     lodMeshes:
@@ -6921,6 +6921,7 @@ MonoBehaviour:
     connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
     connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
     conflictCategory: 3
+    groundCoverClearRadius: 0
     sizeVariability:
       enabled: 1
       mode: 1
@@ -6933,9 +6934,6 @@ MonoBehaviour:
       distributionSteepness: 2
     impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
     sourcePrefab: {fileID: 3255526120854900504, guid: 51248ef1daabe104ab681d3e8ae1c7cf, type: 3}
-    canopyOverlayEnabled: 0
-    canopyPaletteIndex: 0
-    canopyMaskByLOD: []
     useDistanceLOD: 1
     chunkRingsPerLOD: 
     lodDistancesVariable:
@@ -6967,6 +6965,8 @@ MonoBehaviour:
     autoMaxWidth: 1.1
     fadePastMaxWidth: 1
     slopeAlign: 1
+    shadowProxyLODOverride: 0
+    noInstancedShadows: 0
   - name: Ground_Pebbles_02
     unityTerrainPrototypeIndex: 87
     lodMeshes:
@@ -6998,6 +6998,7 @@ MonoBehaviour:
     connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
     connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
     conflictCategory: 3
+    groundCoverClearRadius: 0
     sizeVariability:
       enabled: 1
       mode: 1
@@ -7010,9 +7011,6 @@ MonoBehaviour:
       distributionSteepness: 2
     impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
     sourcePrefab: {fileID: 8504616665091002128, guid: 49ed451cd3314fd4981e5634eae33b9c, type: 3}
-    canopyOverlayEnabled: 0
-    canopyPaletteIndex: 0
-    canopyMaskByLOD: []
     useDistanceLOD: 1
     chunkRingsPerLOD: 
     lodDistancesVariable:
@@ -7044,6 +7042,8 @@ MonoBehaviour:
     autoMaxWidth: 1.1
     fadePastMaxWidth: 1
     slopeAlign: 1
+    shadowProxyLODOverride: 0
+    noInstancedShadows: 0
   - name: Ground_Pinecone_01
     unityTerrainPrototypeIndex: 88
     lodMeshes:
@@ -7069,6 +7069,7 @@ MonoBehaviour:
     connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
     connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
     conflictCategory: 3
+    groundCoverClearRadius: 0
     sizeVariability:
       enabled: 1
       mode: 1
@@ -7081,9 +7082,6 @@ MonoBehaviour:
       distributionSteepness: 2
     impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
     sourcePrefab: {fileID: 6720353346682771739, guid: 1df44c007e2e19f4a902fccc04c7fe0f, type: 3}
-    canopyOverlayEnabled: 0
-    canopyPaletteIndex: 0
-    canopyMaskByLOD: []
     useDistanceLOD: 1
     chunkRingsPerLOD: 
     lodDistancesVariable:
@@ -7109,6 +7107,8 @@ MonoBehaviour:
     autoMaxWidth: 1.1
     fadePastMaxWidth: 1
     slopeAlign: 0
+    shadowProxyLODOverride: 0
+    noInstancedShadows: 0
   - name: Ground_Pinecone_02
     unityTerrainPrototypeIndex: 89
     lodMeshes:
@@ -7134,6 +7134,7 @@ MonoBehaviour:
     connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
     connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
     conflictCategory: 3
+    groundCoverClearRadius: 0
     sizeVariability:
       enabled: 1
       mode: 1
@@ -7146,9 +7147,6 @@ MonoBehaviour:
       distributionSteepness: 2
     impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
     sourcePrefab: {fileID: 1231156952538173701, guid: 214b9039fee54d947b44f5b9fed847e8, type: 3}
-    canopyOverlayEnabled: 0
-    canopyPaletteIndex: 0
-    canopyMaskByLOD: []
     useDistanceLOD: 1
     chunkRingsPerLOD: 
     lodDistancesVariable:
@@ -7174,6 +7172,8 @@ MonoBehaviour:
     autoMaxWidth: 1.1
     fadePastMaxWidth: 1
     slopeAlign: 0
+    shadowProxyLODOverride: 0
+    noInstancedShadows: 0
   - name: Ground_Twigs_01
     unityTerrainPrototypeIndex: 90
     lodMeshes:
@@ -7205,6 +7205,7 @@ MonoBehaviour:
     connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
     connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
     conflictCategory: 3
+    groundCoverClearRadius: 0
     sizeVariability:
       enabled: 1
       mode: 1
@@ -7217,9 +7218,6 @@ MonoBehaviour:
       distributionSteepness: 2
     impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
     sourcePrefab: {fileID: 7232210201429114783, guid: 9f0b67f2b92e8144182d74eb05467808, type: 3}
-    canopyOverlayEnabled: 0
-    canopyPaletteIndex: 0
-    canopyMaskByLOD: []
     useDistanceLOD: 1
     chunkRingsPerLOD: 
     lodDistancesVariable:
@@ -7251,6 +7249,8 @@ MonoBehaviour:
     autoMaxWidth: 1.1
     fadePastMaxWidth: 1
     slopeAlign: 1
+    shadowProxyLODOverride: 0
+    noInstancedShadows: 0
   - name: Antlers_01
     unityTerrainPrototypeIndex: 91
     lodMeshes:
@@ -7282,6 +7282,7 @@ MonoBehaviour:
     connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
     connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
     conflictCategory: 3
+    groundCoverClearRadius: 0
     sizeVariability:
       enabled: 0
       mode: 1
@@ -7294,9 +7295,6 @@ MonoBehaviour:
       distributionSteepness: 2
     impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
     sourcePrefab: {fileID: 7639220101141421071, guid: 84e6e0ec2c7ebed4b8b52601de15e683, type: 3}
-    canopyOverlayEnabled: 0
-    canopyPaletteIndex: 0
-    canopyMaskByLOD: []
     useDistanceLOD: 0
     chunkRingsPerLOD: 000000000300000004000000050000000600000007000000
     lodDistancesVariable:
@@ -7323,6 +7321,8 @@ MonoBehaviour:
     autoMaxWidth: 1.25
     fadePastMaxWidth: 0
     slopeAlign: 0
+    shadowProxyLODOverride: 0
+    noInstancedShadows: 0
   - name: Beehive_Wild_01
     unityTerrainPrototypeIndex: 92
     lodMeshes:
@@ -7354,6 +7354,7 @@ MonoBehaviour:
     connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
     connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
     conflictCategory: 3
+    groundCoverClearRadius: 0
     sizeVariability:
       enabled: 0
       mode: 1
@@ -7366,9 +7367,6 @@ MonoBehaviour:
       distributionSteepness: 2
     impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
     sourcePrefab: {fileID: 569185076924731314, guid: bc5786ad357d6b94fa74a12049f92da4, type: 3}
-    canopyOverlayEnabled: 0
-    canopyPaletteIndex: 0
-    canopyMaskByLOD: []
     useDistanceLOD: 0
     chunkRingsPerLOD: 000000000300000004000000050000000600000007000000
     lodDistancesVariable:
@@ -7395,6 +7393,8 @@ MonoBehaviour:
     autoMaxWidth: 1.25
     fadePastMaxWidth: 0
     slopeAlign: 0
+    shadowProxyLODOverride: 0
+    noInstancedShadows: 0
   - name: Ground_Feathers_01
     unityTerrainPrototypeIndex: 93
     lodMeshes:
@@ -7417,6 +7417,7 @@ MonoBehaviour:
     connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
     connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
     conflictCategory: 3
+    groundCoverClearRadius: 0
     sizeVariability:
       enabled: 1
       mode: 1
@@ -7429,9 +7430,6 @@ MonoBehaviour:
       distributionSteepness: 2
     impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
     sourcePrefab: {fileID: 8075656443387501640, guid: 24d8c626b1f34c646b7c1282a6091e5d, type: 3}
-    canopyOverlayEnabled: 0
-    canopyPaletteIndex: 0
-    canopyMaskByLOD: []
     useDistanceLOD: 1
     chunkRingsPerLOD: 
     lodDistancesVariable:
@@ -7454,6 +7452,8 @@ MonoBehaviour:
     autoMaxWidth: 1.1
     fadePastMaxWidth: 1
     slopeAlign: 1
+    shadowProxyLODOverride: 0
+    noInstancedShadows: 0
   - name: Nest_Bird_01
     unityTerrainPrototypeIndex: 94
     lodMeshes:
@@ -7479,6 +7479,7 @@ MonoBehaviour:
     connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
     connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
     conflictCategory: 3
+    groundCoverClearRadius: 0
     sizeVariability:
       enabled: 0
       mode: 1
@@ -7491,9 +7492,6 @@ MonoBehaviour:
       distributionSteepness: 2
     impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
     sourcePrefab: {fileID: 2186131972419802940, guid: f9140f5ca700ef940a093a1c9849209c, type: 3}
-    canopyOverlayEnabled: 0
-    canopyPaletteIndex: 0
-    canopyMaskByLOD: []
     useDistanceLOD: 0
     chunkRingsPerLOD: 00000000030000000400000005000000
     lodDistancesVariable:
@@ -7516,6 +7514,8 @@ MonoBehaviour:
     autoMaxWidth: 1.25
     fadePastMaxWidth: 0
     slopeAlign: 0
+    shadowProxyLODOverride: 0
+    noInstancedShadows: 0
   - name: SpiderWeb_01
     unityTerrainPrototypeIndex: 95
     lodMeshes:
@@ -7535,6 +7535,7 @@ MonoBehaviour:
     connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
     connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
     conflictCategory: 3
+    groundCoverClearRadius: 0
     sizeVariability:
       enabled: 0
       mode: 1
@@ -7547,9 +7548,6 @@ MonoBehaviour:
       distributionSteepness: 2
     impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
     sourcePrefab: {fileID: 2229394053634962754, guid: 5a204369fdd43ff499e981a5266cf41d, type: 3}
-    canopyOverlayEnabled: 0
-    canopyPaletteIndex: 0
-    canopyMaskByLOD: []
     useDistanceLOD: 0
     chunkRingsPerLOD: 0000000003000000
     lodDistancesVariable:
@@ -7568,6 +7566,8 @@ MonoBehaviour:
     autoMaxWidth: 1.25
     fadePastMaxWidth: 0
     slopeAlign: 0
+    shadowProxyLODOverride: 0
+    noInstancedShadows: 0
   - name: Misc_SugarCane
     unityTerrainPrototypeIndex: 96
     lodMeshes:
@@ -7605,6 +7605,7 @@ MonoBehaviour:
     connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
     connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
     conflictCategory: 3
+    groundCoverClearRadius: 0
     sizeVariability:
       enabled: 1
       mode: 1
@@ -7617,9 +7618,6 @@ MonoBehaviour:
       distributionSteepness: 2
     impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
     sourcePrefab: {fileID: 7273603962265068592, guid: 25846f237152db545b1d8607cf30fe5a, type: 3}
-    canopyOverlayEnabled: 0
-    canopyPaletteIndex: 0
-    canopyMaskByLOD: []
     useDistanceLOD: 1
     chunkRingsPerLOD: 
     lodDistancesVariable:
@@ -7651,6 +7649,8 @@ MonoBehaviour:
     autoMaxWidth: 28
     fadePastMaxWidth: 1
     slopeAlign: 0
+    shadowProxyLODOverride: 0
+    noInstancedShadows: 0
   - name: Grass4
     unityTerrainPrototypeIndex: 97
     lodMeshes:
@@ -7682,6 +7682,7 @@ MonoBehaviour:
     connectorStartLocal: {x: -0.5, y: 0, z: 0}
     connectorEndLocal: {x: 0.5, y: 0, z: 0}
     conflictCategory: 3
+    groundCoverClearRadius: 0
     sizeVariability:
       enabled: 0
       mode: 0
@@ -7694,9 +7695,6 @@ MonoBehaviour:
       distributionSteepness: 2
     impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
     sourcePrefab: {fileID: 6367206734629277779, guid: ff54699621c359d4c83775df020fa692, type: 3}
-    canopyOverlayEnabled: 0
-    canopyPaletteIndex: 0
-    canopyMaskByLOD: []
     useDistanceLOD: 1
     chunkRingsPerLOD: 
     lodDistancesVariable:
@@ -7728,6 +7726,8 @@ MonoBehaviour:
     autoMaxWidth: 12
     fadePastMaxWidth: 1
     slopeAlign: 0
+    shadowProxyLODOverride: 0
+    noInstancedShadows: 0
   - name: Grass5
     unityTerrainPrototypeIndex: 98
     lodMeshes:
@@ -7759,6 +7759,7 @@ MonoBehaviour:
     connectorStartLocal: {x: -0.5, y: 0, z: 0}
     connectorEndLocal: {x: 0.5, y: 0, z: 0}
     conflictCategory: 3
+    groundCoverClearRadius: 0
     sizeVariability:
       enabled: 0
       mode: 0
@@ -7771,9 +7772,6 @@ MonoBehaviour:
       distributionSteepness: 2
     impostorColorOverride: {r: 1, g: 1, b: 1, a: 1}
     sourcePrefab: {fileID: 231394459991433474, guid: 59be1c0368f11884cabc34db18a4771b, type: 3}
-    canopyOverlayEnabled: 0
-    canopyPaletteIndex: 0
-    canopyMaskByLOD: []
     useDistanceLOD: 1
     chunkRingsPerLOD: 
     lodDistancesVariable:
@@ -7805,11 +7803,6 @@ MonoBehaviour:
     autoMaxWidth: 12
     fadePastMaxWidth: 1
     slopeAlign: 0
+    shadowProxyLODOverride: 0
+    noInstancedShadows: 0
   forestMixPalette: {fileID: 11400000, guid: 563dcd16b6daf6940b323c2b8e230e94, type: 2}
-  canopyPalette:
-  - {r: 0.18, g: 0.32, b: 0.12, a: 1}
-  - {r: 0.3, g: 0.42, b: 0.18, a: 1}
-  - {r: 0.38, g: 0.5, b: 0.22, a: 1}
-  - {r: 0.22, g: 0.3, b: 0.1, a: 1}
-  - {r: 0.4, g: 0.48, b: 0.28, a: 1}
-  canopyMaskAtlasSize: 512
