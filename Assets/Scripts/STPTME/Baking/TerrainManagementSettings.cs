@@ -84,13 +84,6 @@ public class TerrainManagementSettings : ScriptableObject
     [Header("Feature Toggles")]
     public bool enableTextureGeneration = true;
 
-    [Header("Far-LOD Canopy Overlay")]
-    [Tooltip("Minimum chunk LOD at which the runtime canopy overlay system activates. LODs below this "
-           + "(typically LOD0) show individual tree geometry instead. Overlay only on LOD1+ ensures trees at "
-           + "close range are not hidden. Default: 1 (overlay on LOD1-maxLOD).")]
-    [Range(0, 7)]
-    public byte canopyStartLOD = 1;
-
     [Header("Cube → Sphere Projection")]
     [Tooltip("How the flat face terrains wrap onto the sphere.\n" +
              "Gnomonic: 1 flat m = 1 sphere m at face centres, shrinking to 0.33-0.7 near edges (5.2× area variation).\n" +

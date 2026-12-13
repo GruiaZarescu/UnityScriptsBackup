@@ -232,24 +232,6 @@ public class CellReader
         return data.GetTreesForChunk(chunkFlatIndex);
     }
 
-    /// <summary>
-    /// Sync variant of GetTreesForPackedChunk — synchronously loads the cell from disk if it
-    /// is not already cached. Intended for use in the CanopyUVCache bake pass only; blocks
-    /// the calling thread while loading.
-    /// </summary>
-    public ArraySegment<STPTMETreeInstance> GetTreesForPackedChunkSync(int packed, FaceId face, int numberOfChunks)
-    {
-        STPTMEUtils.ReadFourSBytesFromInt(packed, out sbyte mapX, out sbyte mapY, out sbyte chunkX, out sbyte chunkY);
-        var map = new Vector2SByte(mapX, mapY);
-
-        CellData data = GetOrLoadSync(map, face);
-        if (data == null)
-            return new ArraySegment<STPTMETreeInstance>(Array.Empty<STPTMETreeInstance>());
-
-        int chunkFlatIndex = chunkY * numberOfChunks + chunkX;
-        return data.GetTreesForChunk(chunkFlatIndex);
-    }
-
     // ===== ASYNC LOADING =====
 
     /// <summary>

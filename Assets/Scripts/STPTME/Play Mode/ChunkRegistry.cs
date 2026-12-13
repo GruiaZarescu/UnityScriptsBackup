@@ -350,11 +350,6 @@ public class ChunkRegistry : MonoBehaviour
     [SerializeField]private Material tempMat;
     private STPTMEUtils.GlobalIndexCalculator globalIndexCalculator;
 
-    // Baked tree-to-UV mapping. When loaded, completely replaces TryProjectPointToChunkUV
-    // at runtime (zero mesh projection per tree — array lookup only).
-    public CanopyUVCache canopyUVCache;
-    public void SetCanopyUVCache(CanopyUVCache cache) => canopyUVCache = cache;
-
     private HashSet<ChunkKey> ringPositions;
     private bool[] ringFlags; // flat bool[] indexed by storage index for O(1) ring membership test
     private FlatGridBFS flatGridBFS;
@@ -1446,8 +1441,8 @@ if (TreeRenderer.HasActiveSystem &&
     /// </summary>
     private void CreateBatchedChunk(NativeArray<Vector3> verts, NativeArray<int> tris, NativeArray<Vector2> uvs,
         NativeArray<Vector3> normals, NativeArray<Vector4> uv1, NativeArray<Vector2> uv2,
-        NativeArray<Vector2> uv3, NativeArray<Vector2> uv4,
-        int vertCount, int triCount, List<PoolEntry> entries, Texture2D canopyMaskAtlas = null)
+        NativeArray<Vector2> uv3,
+        int vertCount, int triCount, List<PoolEntry> entries)
     {
         // PendBatchedEdgeCache already populated edgeCache for each entry during Batcher.Add.
         // The removal loop below calls DropChunkEdgesAndSkirts which clears those entries.
@@ -1509,7 +1504,7 @@ if (TreeRenderer.HasActiveSystem &&
             renderer = obj.AddComponent<MeshRenderer>();
         }
 
-        MeshUtils.ApplyBatchToMesh(mesh, verts, tris, uvs, normals, vertCount, triCount, uv1, uv2, uv3, uv4);
+        MeshUtils.ApplyBatchToMesh(mesh, verts, tris, uvs, normals, vertCount, triCount, uv1, uv2, uv3);
 
         if(chunkMaterialManager != null && chunkMaterialManager.SharedBatchedMaterial != null && loadTextures)
         {
@@ -1519,12 +1514,6 @@ if (TreeRenderer.HasActiveSystem &&
             // that value for every vertex not encoded as uniform, so the whole batch rendered as
             // sand ("grass mountain turns to sand after visiting the ocean").
             MaterialPropertyBlock mpb = new MaterialPropertyBlock();
-            if (canopyMaskAtlas != null)
-            {
-                // Each batch gets its own atlas in a per-renderer MPB so flushes
-                // don't overwrite each other's atlas on the shared material.
-                mpb.SetTexture("_CanopyMaskAtlas", canopyMaskAtlas);
-            }
             renderer.SetPropertyBlock(mpb);
             renderer.sharedMaterial.EnableKeyword("USE_SPLATMAPS");
         }
@@ -1592,15 +1581,6 @@ if (TreeRenderer.HasActiveSystem &&
     /// </summary>
     private class ChunkBatcher : IDisposable
     {
-        // Cached canopy mask tile pixels keyed by chunk id + tile shape.
-        // Static so it persists across generation cycles; cleared when tree data changes.
-        // This pre-bakes the expensive per-tree blob painting so repeat visits to the same
-        // chunk LOD re-use the cached pixels rather than recomputing.
-        private static readonly Dictionary<(int, int, byte, int, int), Color32[]> s_maskTileCache
-            = new Dictionary<(int, int, byte, int, int), Color32[]>();
-
-        /// <summary>Clears the pre-baked canopy mask tile cache (call when tree data changes).</summary>
-        public static void ClearMaskCache() => s_maskTileCache.Clear();
         private NativeArray<Vector3> batchVerts;
         private NativeArray<Vector3> batchNormals;
         private NativeArray<int> batchTris;
@@ -1608,41 +1588,12 @@ if (TreeRenderer.HasActiveSystem &&
         private NativeArray<Vector4> batchUv1;
         private NativeArray<Vector2> batchUv2;
         private NativeArray<Vector2> batchUv3;
-        private NativeArray<Vector2> batchUv4;
         private int vertCount;
         private int triCount;
         private readonly List<PoolEntry> batchEntries = new List<PoolEntry>();
         private readonly ChunkRegistry registry;
         private readonly ushort maxVertsPerMesh;
         private bool disposed;
-
-        // Reusable managed staging arrays — populated once per Add() canopy pass to avoid
-        // NativeArray.get_Item overhead (bounds-check + safety-handle) inside TryProjectPointToChunkUV.
-        private int[]     meshTrisStaging  = Array.Empty<int>();
-        private Vector3[] meshVertsStaging = Array.Empty<Vector3>();
-        private Vector2[] meshUvsStaging   = Array.Empty<Vector2>();
-
-        // Reusable float accumulators for canopy mask painting — avoids 4× heap allocation per chunk.
-        private float[]   canopyAccumR = Array.Empty<float>();
-        private float[]   canopyAccumG = Array.Empty<float>();
-        private float[]   canopyAccumB = Array.Empty<float>();
-        private float[]   canopyAccumA = Array.Empty<float>();
-
-        // Reusable staging buffer for current-chunk tree copy (shared decode buffer workaround).
-        private TreeDecoder.DecodedTreeInstance[] currentTreesStaging = Array.Empty<TreeDecoder.DecodedTreeInstance>();
-
-        // Per-chunk canopy mask tiles, accumulated during Add() and packed into an atlas during Flush().
-        private readonly List<CanopyMaskTile> pendingMaskTiles = new List<CanopyMaskTile>();
-
-        private struct CanopyMaskTile
-        {
-            public Color32[] pixels;
-            public int size;
-            public int interiorSize;
-            public int border;
-            public int vertOffset; // start vertex index in batch arrays
-            public int vertCount;  // number of vertices in this chunk
-        }
 
         public ChunkBatcher(ChunkRegistry registry, ushort maxVertsPerMesh)
         {
@@ -1656,7 +1607,6 @@ if (TreeRenderer.HasActiveSystem &&
             batchUv1 = new NativeArray<Vector4>(maxVertsPerMesh, Allocator.Persistent, NativeArrayOptions.UninitializedMemory);
             batchUv2 = new NativeArray<Vector2>(maxVertsPerMesh, Allocator.Persistent, NativeArrayOptions.UninitializedMemory);
             batchUv3 = new NativeArray<Vector2>(maxVertsPerMesh, Allocator.Persistent, NativeArrayOptions.UninitializedMemory);
-            batchUv4 = new NativeArray<Vector2>(maxVertsPerMesh, Allocator.Persistent, NativeArrayOptions.UninitializedMemory);
             vertCount = 0;
             triCount = 0;
         }
@@ -1797,273 +1747,6 @@ if (TreeRenderer.HasActiveSystem &&
                 batchUv3[vertCount + i] = new Vector2(normalU, normalV);
             }
 
-            // ===== Canopy overlay system (per-prototype, mask-textured, shader-blended) =====
-            // Each tree prototype has its own CanopyMaskSettings[] per LOD — no global LOD gate.
-            // UV0.xy: x = palette index (0-4), y = canopy mode (0=none, 2=atlas-colour).
-            // UV4.xy = local chunk UV for canopy mask atlas sampling.
-
-            var protoReg = ChunkManager.Instance != null ? ChunkManager.Instance.TreePrototypes : null;
-
-            // Always initialize UV0 and UV4 (prevents stale values from pool reuse).
-            for (int i = 0; i < data.vertCount; i++)
-            {
-                batchUvs[vertCount + i] = Vector2.zero;
-                batchUv4[vertCount + i] = data.uvs[i];
-            }
-
-            var manager = ChunkManager.Instance;
-            var treesSeg = manager != null
-                ? manager.GetDecodedTreesForChunk(packed, face)
-                : default(ArraySegment<TreeDecoder.DecodedTreeInstance>);
-            TreeDecoder.DecodedTreeInstance[] currentTrees = null;
-            if (treesSeg.Count > 0)
-            {
-                int treeCount = treesSeg.Count;
-                if (currentTreesStaging.Length < treeCount)
-                    currentTreesStaging = new TreeDecoder.DecodedTreeInstance[treeCount * 2];
-                currentTrees = currentTreesStaging;
-                Array.Copy(treesSeg.Array, treesSeg.Offset, currentTrees, 0, treeCount);
-                treesSeg = new ArraySegment<TreeDecoder.DecodedTreeInstance>(currentTrees, 0, treeCount);
-            }
-
-            if (protoReg != null && protoReg.prototypes != null && manager != null)
-            {
-                // Compute effective tile dimensions: max maskSize and max blob radius across
-                // all prototypes that have canopy mask enabled at this LOD.
-                int effectiveMaskSize = 4;
-                int effectiveMaxRadius = 1;
-                bool useMask = false;
-
-                foreach (var p in protoReg.prototypes)
-                {
-                    if (p == null || !p.canopyOverlayEnabled || p.canopyPaletteIndex < 0) continue;
-                    var pms = p.GetCanopyMaskSettingsForLOD(lod);
-                    if (pms == null || !pms.enabled) continue;
-                    useMask = true;
-                    int pSize   = Mathf.Clamp(pms.maskSize, 4, 64);
-                    int pRadius = Mathf.Max(1, Mathf.RoundToInt(pSize * Mathf.Clamp(pms.softRadius, 0.1f, 1f) * 0.6f));
-                    if (pSize   > effectiveMaskSize)   effectiveMaskSize   = pSize;
-                    if (pRadius > effectiveMaxRadius)  effectiveMaxRadius  = pRadius;
-                }
-
-                int maskSize = 0;
-                int maskTileSize = 0;
-                int maskBorder = 0;
-                Color32[] maskPixels = null;
-                (int, int, byte, int, int) cacheKey = default;
-
-                if (useMask)
-                {
-                    maskSize     = effectiveMaskSize;
-                    maskBorder   = effectiveMaxRadius;   // border = worst-case blob radius
-                    maskTileSize = maskSize + maskBorder * 2;
-                    cacheKey     = (packed, (int)face, lod, maskSize, maskBorder);
-
-                    if (s_maskTileCache.TryGetValue(cacheKey, out Color32[] cached))
-                        maskPixels = cached;
-                    else
-                        maskPixels = new Color32[maskTileSize * maskTileSize];
-                }
-
-                bool anyCanopy = false;
-                int dominantCanopyType = -1;
-                int treeEnd = treesSeg.Offset + treesSeg.Count;
-                bool needsPaint = useMask && maskPixels != null && !s_maskTileCache.ContainsKey(cacheKey);
-
-                for (int ti = treesSeg.Offset; ti < treeEnd; ti++)
-                {
-                    ref readonly var tree = ref treesSeg.Array[ti];
-                    if (tree.prototypeIndex >= protoReg.prototypes.Length) continue;
-                    var proto = protoReg.prototypes[tree.prototypeIndex];
-                    if (!proto.canopyOverlayEnabled || proto.canopyPaletteIndex < 0) continue;
-                    var protoMask = proto.GetCanopyMaskSettingsForLOD(lod);
-                    if (protoMask == null || !protoMask.enabled) continue;
-                    if (dominantCanopyType < 0) dominantCanopyType = proto.canopyPaletteIndex;
-                    anyCanopy = true;
-                }
-
-                if (needsPaint)
-                {
-                    int pixelCount = maskTileSize * maskTileSize;
-
-                    // Grow or reuse batcher-level accum arrays — only clear the used portion.
-                    if (canopyAccumR.Length < pixelCount)
-                    {
-                        canopyAccumR = new float[pixelCount];
-                        canopyAccumG = new float[pixelCount];
-                        canopyAccumB = new float[pixelCount];
-                        canopyAccumA = new float[pixelCount];
-                    }
-                    else
-                    {
-                        Array.Clear(canopyAccumR, 0, pixelCount);
-                        Array.Clear(canopyAccumG, 0, pixelCount);
-                        Array.Clear(canopyAccumB, 0, pixelCount);
-                        Array.Clear(canopyAccumA, 0, pixelCount);
-                    }
-                    float[] accumR = canopyAccumR;
-                    float[] accumG = canopyAccumG;
-                    float[] accumB = canopyAccumB;
-                    float[] accumA = canopyAccumA;
-
-                    bool hasCacheForProjection = registry.canopyUVCache != null && registry.canopyUVCache.IsLoaded;
-
-                    // Copy mesh geometry to managed arrays only when the UV cache is absent —
-                    // once the cache is baked, mesh projection is never needed at runtime.
-                    if (!hasCacheForProjection)
-                    {
-                        if (meshTrisStaging.Length  < data.triCount)  meshTrisStaging  = new int[data.triCount];
-                        if (meshVertsStaging.Length < data.vertCount) meshVertsStaging = new Vector3[data.vertCount];
-                        if (meshUvsStaging.Length   < data.vertCount) meshUvsStaging   = new Vector2[data.vertCount];
-                        NativeArray<int>.Copy(data.tris,    meshTrisStaging,  data.triCount);
-                        NativeArray<Vector3>.Copy(data.verts, meshVertsStaging, data.vertCount);
-                        NativeArray<Vector2>.Copy(data.uvs,   meshUvsStaging,   data.vertCount);
-                    }
-
-                    STPTMEUtils.ReadFourSBytesFromInt(packed,
-                        out sbyte mapX, out sbyte mapY, out sbyte chunkX, out sbyte chunkY);
-                    int mapsPerRow    = registry.maxX - registry.minX + 1;
-                    int chunksPerMap  = registry.numberOfChunks * registry.numberOfChunks;
-                    int lastChunkIdx  = registry.numberOfChunks - 1;
-
-                    for (int nDy = -1; nDy <= 1; nDy++)
-                    {
-                        for (int nDx = -1; nDx <= 1; nDx++)
-                        {
-                            ArraySegment<TreeDecoder.DecodedTreeInstance> sourceSeg;
-                            int sourceChunkPacked;
-                            FaceId sourceChunkFace;
-                            if (nDx == 0 && nDy == 0)
-                            {
-                                sourceSeg        = treesSeg;
-                                sourceChunkPacked = packed;
-                                sourceChunkFace   = face;
-                            }
-                            else
-                            {
-                                if (!STPTMEUtils.TryOffsetChunkUnpacked(
-                                    mapX, mapY, chunkX, chunkY, face, nDx, nDy,
-                                    registry.numberOfChunks, lastChunkIdx, registry.minX, registry.maxX,
-                                    mapsPerRow, chunksPerMap, out ChunkKey neighborKey, out _))
-                                    continue;
-
-                                sourceSeg         = manager.GetDecodedTreesForChunk(neighborKey.packed, neighborKey.face);
-                                sourceChunkPacked  = neighborKey.packed;
-                                sourceChunkFace    = neighborKey.face;
-                            }
-
-                            // Compute the source chunk's storage slot once per nDx/nDy pair
-                            // (used by the cache path to look up pre-baked UVs).
-                            int sourceSlot = hasCacheForProjection
-                                ? FaceIdUtility.GetStorageIndex(
-                                    registry.globalIndexCalculator.GetIndex(sourceChunkPacked),
-                                    sourceChunkFace)
-                                : -1;
-
-                            int sourceEnd = sourceSeg.Offset + sourceSeg.Count;
-                            for (int ti = sourceSeg.Offset; ti < sourceEnd; ti++)
-                            {
-                                ref readonly var tree = ref sourceSeg.Array[ti];
-                                if (tree.prototypeIndex >= protoReg.prototypes.Length) continue;
-                                var proto = protoReg.prototypes[tree.prototypeIndex];
-                                if (!proto.canopyOverlayEnabled || proto.canopyPaletteIndex < 0) continue;
-                                if (proto.canopyPaletteIndex >= protoReg.canopyPalette.Length) continue;
-
-                                // Per-prototype settings for this LOD
-                                var protoMask = proto.GetCanopyMaskSettingsForLOD(lod);
-                                if (protoMask == null || !protoMask.enabled) continue;
-                                int   treeRadius = Mathf.Max(1, Mathf.RoundToInt(maskSize * Mathf.Clamp(protoMask.softRadius, 0.1f, 1f) * 0.6f));
-                                float treeAlpha  = Mathf.Clamp01(protoMask.alphaMultiplier);
-                                if (treeAlpha <= 0f) continue;
-
-                                Color canopyColor = protoReg.canopyPalette[proto.canopyPaletteIndex].linear;
-
-                                Vector2 treeUV;
-                                int localTreeIndex = ti - sourceSeg.Offset;
-                                if (hasCacheForProjection)
-                                {
-                                    // Fast path: O(1) array lookup, ~2 ns per tree.
-                                    if (!registry.canopyUVCache.TryGetUV(sourceSlot, localTreeIndex, out treeUV))
-                                        continue;
-                                    // Shift own-chunk UV into current-chunk UV space.
-                                    treeUV.x += nDx;
-                                    treeUV.y += nDy;
-                                }
-                                else
-                                {
-                                    // Fallback: mesh projection (used before the cache is baked).
-                                    if (!TryProjectPointToChunkUV(tree.worldPosition,
-                                        data.triCount, meshTrisStaging,
-                                        data.vertCount, meshVertsStaging, meshUvsStaging,
-                                        out treeUV))
-                                        continue;
-                                }
-
-                                float px = maskBorder + treeUV.x * (maskSize - 1);
-                                float py = maskBorder + treeUV.y * (maskSize - 1);
-                                if (px < -treeRadius || px > (maskTileSize - 1 + treeRadius)
-                                    || py < -treeRadius || py > (maskTileSize - 1 + treeRadius))
-                                    continue;
-
-                                for (int dy = -treeRadius; dy <= treeRadius; dy++)
-                                {
-                                    for (int dx = -treeRadius; dx <= treeRadius; dx++)
-                                    {
-                                        float dist = Mathf.Sqrt(dx * dx + dy * dy) / (float)treeRadius;
-                                        if (dist > 1f) continue;
-                                        int sx = Mathf.RoundToInt(px + dx);
-                                        int sy = Mathf.RoundToInt(py + dy);
-                                        if (sx < 0 || sx >= maskTileSize || sy < 0 || sy >= maskTileSize) continue;
-                                        float contribution = (1f - dist * dist) * treeAlpha;
-                                        int midx = sy * maskTileSize + sx;
-                                        accumR[midx] += canopyColor.r * contribution;
-                                        accumG[midx] += canopyColor.g * contribution;
-                                        accumB[midx] += canopyColor.b * contribution;
-                                        accumA[midx] += contribution;
-                                    }
-                                }
-                            }
-                        }
-                    }
-
-                    for (int i = 0; i < pixelCount; i++)
-                    {
-                        float alpha = accumA[i];
-                        if (alpha <= 1e-5f) continue;
-
-                        float invAlpha = 1f / alpha;
-                        float r = Mathf.Clamp01(accumR[i] * invAlpha);
-                        float g = Mathf.Clamp01(accumG[i] * invAlpha);
-                        float b = Mathf.Clamp01(accumB[i] * invAlpha);
-                        float a = Mathf.Clamp01(alpha);
-                        maskPixels[i] = new Color(r, g, b, a);
-                    }
-                }
-
-                if (anyCanopy && dominantCanopyType >= 0)
-                {
-                    float canopyMode = useMask ? 2f : 1f;
-                    for (int i = 0; i < data.vertCount; i++)
-                        batchUvs[vertCount + i] = new Vector2(dominantCanopyType, canopyMode);
-                }
-
-                if (useMask && anyCanopy && maskPixels != null)
-                {
-                    if (!s_maskTileCache.ContainsKey(cacheKey))
-                        s_maskTileCache[cacheKey] = maskPixels;
-
-                    pendingMaskTiles.Add(new CanopyMaskTile
-                    {
-                        pixels = maskPixels,
-                        size = maskTileSize,
-                        interiorSize = maskSize,
-                        border = maskBorder,
-                        vertOffset = vertCount,
-                        vertCount = data.vertCount
-                    });
-                }
-            }
-
             vertCount += data.vertCount;
             triCount += data.triCount;
 
@@ -2082,89 +1765,10 @@ if (TreeRenderer.HasActiveSystem &&
         {
             if (vertCount == 0) return;
 
-            // Pack pending canopy mask tiles into an atlas; returns null if none.
-            Texture2D canopyAtlas = null;
-            if (pendingMaskTiles.Count > 0)
-            {
-                canopyAtlas = PackCanopyMaskAtlas();
-                pendingMaskTiles.Clear();
-            }
-
-            registry.CreateBatchedChunk(batchVerts, batchTris, batchUvs, batchNormals, batchUv1, batchUv2, batchUv3, batchUv4, vertCount, triCount, batchEntries, canopyAtlas);
+            registry.CreateBatchedChunk(batchVerts, batchTris, batchUvs, batchNormals, batchUv1, batchUv2, batchUv3, vertCount, triCount, batchEntries);
             vertCount = 0;
             triCount = 0;
             batchEntries.Clear();
-        }
-
-        /// <summary>
-        /// Packs all pending canopy mask tiles into a single atlas texture.
-        /// Returns the atlas Texture2D, or null if no tiles. Caller is responsible
-        /// for assigning it to the per-batch MaterialPropertyBlock.
-        /// </summary>
-        private Texture2D PackCanopyMaskAtlas()
-        {
-            var protoReg = ChunkManager.Instance?.TreePrototypes;
-            if (protoReg == null) return null;
-
-            int atlasSize = Mathf.Clamp(protoReg.canopyMaskAtlasSize, 32, 4096);
-            var atlas = new Texture2D(atlasSize, atlasSize, TextureFormat.RGBA32, mipChain: false, linear: true);
-            atlas.filterMode = FilterMode.Bilinear;
-            atlas.wrapMode = TextureWrapMode.Clamp;
-            atlas.name = "CanopyMaskAtlas";
-
-            // Clear atlas to black (zero alpha)
-            var clearPixels = new Color32[atlasSize * atlasSize];
-            atlas.SetPixels32(clearPixels);
-
-            int cursorX = 0;
-            int cursorY = 0;
-            int rowHeight = 0;
-
-            for (int i = 0; i < pendingMaskTiles.Count; i++)
-            {
-                var tile = pendingMaskTiles[i];
-                if (tile.size > atlasSize)
-                {
-                    Debug.LogWarning($"[ChunkBatcher] Canopy mask tile {i} is {tile.size}px, larger than atlas {atlasSize}px. Increase canopyMaskAtlasSize or reduce maskSize/softRadius.");
-                    break;
-                }
-
-                if (cursorX + tile.size > atlasSize)
-                {
-                    cursorX = 0;
-                    cursorY += rowHeight;
-                    rowHeight = 0;
-                }
-
-                int tileX = cursorX;
-                int tileY = cursorY;
-
-                if (tileX + tile.size > atlasSize || tileY + tile.size > atlasSize)
-                {
-                    Debug.LogWarning($"[ChunkBatcher] Canopy mask atlas overflow at tile {i}. atlas={atlasSize}px tile={tile.size}px rowY={tileY}px pendingTiles={pendingMaskTiles.Count}. Increase canopyMaskAtlasSize or reduce maskSize/softRadius.");
-                    break;
-                }
-
-                atlas.SetPixels32(tileX, tileY, tile.size, tile.size, tile.pixels);
-                cursorX += tile.size;
-                if (tile.size > rowHeight) rowHeight = tile.size;
-
-                // Write atlas UV into batchUv4 for each vertex in this tile
-                float invAtlasSize = 1f / atlasSize;
-                for (int vi = 0; vi < tile.vertCount; vi++)
-                {
-                    int idx = tile.vertOffset + vi;
-                    Vector2 localUV = batchUv4[idx];
-                    float pixelU = tile.border + 0.5f + localUV.x * (tile.interiorSize - 1);
-                    float pixelV = tile.border + 0.5f + localUV.y * (tile.interiorSize - 1);
-                    batchUv4[idx] = new Vector2(
-                        (tileX + pixelU) * invAtlasSize,
-                        (tileY + pixelV) * invAtlasSize);
-                }
-            }
-
-            atlas.Apply(false, false);
-            return atlas;
         }
 
         public void Dispose()
@@ -2178,131 +1782,9 @@ if (TreeRenderer.HasActiveSystem &&
             if (batchUv1.IsCreated) batchUv1.Dispose();
             if (batchUv2.IsCreated) batchUv2.Dispose();
             if (batchUv3.IsCreated) batchUv3.Dispose();
-            if (batchUv4.IsCreated) batchUv4.Dispose();
-        }
-
-        /// <summary>
-        /// Returns true if the world-space point <paramref name="p"/> lies inside triangle
-        /// (a, b, c) when orthogonally projected onto the triangle's plane.
-        /// Uses Cramér-rule barycentric coordinates with a small epsilon on each
-        /// coordinate to accept trees that land exactly on a shared edge.
-        /// </summary>
-        private static bool PointInTriangle3D(Vector3 p, Vector3 a, Vector3 b, Vector3 c)
-        {
-            float v, w;
-            return PointInTriangle3DBary(p, a, b, c, out v, out w);
         }
 
     }  // end ChunkBatcher
-
-    // ── Canopy UV projection helpers (public so ChunkManager's bake coroutine can call them) ──
-
-    public static bool TryProjectPointToChunkUV(
-        Vector3 p,
-        int triCount, int[] tris,
-        int vertCount, Vector3[] verts, Vector2[] uvs,
-        out Vector2 uv)
-    {
-        uv = default;
-        float bestPlaneDistSq = float.MaxValue;
-        bool found = false;
-
-        for (int t = 0; t < triCount; t += 3)
-        {
-            int li0 = tris[t];
-            int li1 = tris[t + 1];
-            int li2 = tris[t + 2];
-
-            Vector3 a = verts[li0];
-            Vector3 b = verts[li1];
-            Vector3 c = verts[li2];
-            Vector2 uv0 = uvs[li0];
-            Vector2 uv1 = uvs[li1];
-            Vector2 uv2 = uvs[li2];
-
-            float v, w;
-            if (PointInTriangle3DBary(p, a, b, c, out v, out w))
-            {
-                float u = 1f - v - w;
-                uv = uv0 * u + uv1 * v + uv2 * w;
-                return true;
-            }
-
-            if (!ProjectPointToTrianglePlaneBary(p, a, b, c, out v, out w, out float planeDistSq))
-                continue;
-
-            if (planeDistSq < bestPlaneDistSq)
-            {
-                bestPlaneDistSq = planeDistSq;
-                float u = 1f - v - w;
-                uv = uv0 * u + uv1 * v + uv2 * w;
-                found = true;
-            }
-        }
-
-        return found;
-    }
-
-    // Projects p onto the triangle plane and returns barycentrics for that planar point.
-    private static bool ProjectPointToTrianglePlaneBary(Vector3 p, Vector3 a, Vector3 b, Vector3 c,
-        out float v, out float w, out float planeDistSq)
-    {
-        v = 0f;
-        w = 0f;
-        planeDistSq = 0f;
-
-        Vector3 ab = b - a;
-        Vector3 ac = c - a;
-        Vector3 n = Vector3.Cross(ab, ac);
-        float nSq = n.sqrMagnitude;
-        if (nSq < 1e-8f)
-            return false;
-
-        Vector3 ap = p - a;
-        float t = Vector3.Dot(ap, n) / nSq;
-        Vector3 pp = ap - n * t;
-        planeDistSq = (n * t).sqrMagnitude;
-
-        float d00 = Vector3.Dot(ab, ab);
-        float d01 = Vector3.Dot(ab, ac);
-        float d11 = Vector3.Dot(ac, ac);
-        float d20 = Vector3.Dot(pp, ab);
-        float d21 = Vector3.Dot(pp, ac);
-        float denom = d00 * d11 - d01 * d01;
-        if (Mathf.Abs(denom) < 1e-8f)
-            return false;
-
-        v = (d11 * d20 - d01 * d21) / denom;
-        w = (d00 * d21 - d01 * d20) / denom;
-        return true;
-    }
-
-    // Same as PointInTriangle3D but also returns barycentric coordinates v, w.
-    private static bool PointInTriangle3DBary(Vector3 p, Vector3 a, Vector3 b, Vector3 c, out float v, out float w)
-    {
-        v = 0f; w = 0f;
-        Vector3 ab = b - a;
-        Vector3 ac = c - a;
-        Vector3 n  = Vector3.Cross(ab, ac);
-        float   nSq = n.x * n.x + n.y * n.y + n.z * n.z;
-        if (nSq < 1e-8f) return false;
-
-        Vector3 ap = p - a;
-        float   t  = (ap.x * n.x + ap.y * n.y + ap.z * n.z) / nSq;
-        Vector3 pp = new Vector3(ap.x - t * n.x, ap.y - t * n.y, ap.z - t * n.z);
-
-        float d00  = ab.x * ab.x + ab.y * ab.y + ab.z * ab.z;
-        float d01  = ab.x * ac.x + ab.y * ac.y + ab.z * ac.z;
-        float d11  = ac.x * ac.x + ac.y * ac.y + ac.z * ac.z;
-        float d20  = pp.x * ab.x + pp.y * ab.y + pp.z * ab.z;
-        float d21  = pp.x * ac.x + pp.y * ac.y + pp.z * ac.z;
-        float denom = d00 * d11 - d01 * d01;
-        if (Mathf.Abs(denom) < 1e-8f) return false;
-        v = (d11 * d20 - d01 * d21) / denom;
-        w = (d00 * d21 - d01 * d20) / denom;
-        const float eps = -0.01f;
-        return v >= eps && w >= eps && (v + w) <= 1.0f - eps;
-    }
 
     // ============= GENERATION CYCLE ==============
 

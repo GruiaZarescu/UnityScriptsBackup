@@ -49,18 +49,13 @@ Shader "Custom/TerrainCustomShader"
         // 0 = smooth sphere normals (no terrain detail), 1 = full mesh normals (maximum terrain detail).
         _NormalStrength("Normal Strength", Range(0, 1)) = 0.5
 
-        [Header(Canopy Noise)]
-        _CanopyNoiseScale("Noise Tile Scale", Float) = 200.0
-        // Controls how many Voronoi crown cells appear per noise tile.
-        [Range(0, 1)] _CanopyNoiseStrength("Noise Perturbation Strength", Range(0, 1)) = 0.2
-
         [Header(Albedo Noise)]
+        // Noise cells per metre (one cell ~ 1/scale m). Breaks up texture tiling on bare ground.
         _AlbedoNoiseScale("Noise Scale", Float) = 0.3
         [Range(0, 1)] _AlbedoNoiseStrength("Noise Strength", Range(0, 1)) = 0.2
-
-        [Header(Canopy Mask)]
-        [NoScaleOffset] _CanopyMaskAtlas("Canopy Mask Atlas", 2D) = "white" {}
-        _CanopyMaskAtlasSize("Mask Atlas Size (pixels)", Float) = 128
+        // Tileable value noise, R = base octave (32 cells per tile), G = double-frequency octave.
+        // Generated at runtime by ChunkMaterialManager; "gray" fallback = no tint.
+        [NoScaleOffset] _TerrainNoiseTex("Noise Texture (runtime-generated)", 2D) = "gray" {}
 
         // Uniform cell path: when USE_SINGLE_LAYER is active, this float selects
         // which layer index from _LayerDiffuseArray to sample (no splatmap needed).
@@ -100,13 +95,19 @@ Shader "Custom/TerrainCustomShader"
             #pragma multi_compile _ _ADDITIONAL_LIGHT_SHADOWS
             #pragma multi_compile _ _CLUSTER_LIGHT_LOOP
             #pragma multi_compile_fragment _ _SCREEN_SPACE_OCCLUSION
-            #pragma multi_compile _ _FORWARD_PLUS
             #pragma multi_compile _ _LIGHT_LAYERS
             #pragma multi_compile _ LIGHTMAP_SHADOW_MIXING
             #pragma multi_compile _ SHADOWS_SHADOWMASK
             #pragma multi_compile_fragment _ _LIGHT_COOKIES
             #pragma multi_compile _ EVALUATE_SH_MIXED EVALUATE_SH_VERTEX
             #pragma multi_compile_fog
+
+            // GpuCostProbe measurement switches. Uniform (dynamic) branches: no extra variants,
+            // all off in normal play. Enabled one at a time via Shader.EnableKeyword by the probe.
+            #pragma dynamic_branch _ TERRAIN_PROBE_NO_NOISE
+            #pragma dynamic_branch _ TERRAIN_PROBE_ONE_PLANE
+            #pragma dynamic_branch _ TERRAIN_PROBE_NO_TEX
+            #pragma dynamic_branch _ TERRAIN_PROBE_UNLIT
 
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
@@ -120,7 +121,6 @@ Shader "Custom/TerrainCustomShader"
                 float4 uv1 : TEXCOORD1;
                 float2 uv2 : TEXCOORD2; // (normalSliceIndex, normalTier) per vertex
                 float2 uv3 : TEXCOORD3; // precomputed normal UV with normal-tile border compensation
-                float2 uv4 : TEXCOORD4; // canopy mask UV (local chunk UV for atlas sampling)
             #endif
             };
 
@@ -143,15 +143,6 @@ Shader "Custom/TerrainCustomShader"
                 nointerpolation float normalSliceIndex : TEXCOORD9;
                 nointerpolation float normalTier : TEXCOORD10;
                 float2 normalUV : TEXCOORD11;
-            #ifdef BATCHED_CHUNKS
-                // Canopy palette index (0-4) and canopy mode in y.
-                // y = 0: no canopy, 1: palette-only canopy, 2: atlas-colour canopy.
-                // Alpha: 1.0 on tree sites, tapers to 0 at edges via Chebyshev smoothing.
-                // nointerpolation on index for crisp edges; normal interpolation on alpha for fade.
-                nointerpolation float canopyIndex : TEXCOORD12;
-                float canopyAlpha : TEXCOORD13;
-                float2 canopyMaskUV : TEXCOORD14; // local chunk UV for canopy mask atlas sampling
-            #endif
             };
 
             TEXTURE2D_ARRAY(_LayerDiffuseArray);
@@ -178,7 +169,7 @@ Shader "Custom/TerrainCustomShader"
             TEXTURE2D_ARRAY(_NormalmapArray_T2);
             TEXTURE2D_ARRAY(_NormalmapArray_T3);
 
-            TEXTURE2D(_CanopyMaskAtlas);
+            TEXTURE2D(_TerrainNoiseTex);
 
             CBUFFER_START(UnityPerMaterial)
                 float _SplatSliceIndex;
@@ -194,17 +185,8 @@ Shader "Custom/TerrainCustomShader"
                 half4 _GroundAmbientColor;
                 float _TexLODBias;
                 float _NormalStrength;
-                float _CanopyNoiseScale;
-                float _CanopyNoiseStrength;
                 float _AlbedoNoiseScale;
                 float _AlbedoNoiseStrength;
-                float _CanopyMaskAtlasSize;
-                float _CanopyMaskAtlasSizeInv;
-                // Canopy overlay palette (runtime far-LOD batched chunks only).
-                // Uploaded by ChunkMaterialManager.UploadCanopyPalette() at startup.
-                // Indexed directly as _CanopyPalette[canopyIndex] (slot 0 -> [0], slot 4 -> [4]).
-                // Stored in linear space; no texture fetch needed at runtime.
-                float4 _CanopyPalette[5];
                 float _UniformDominantLayer;
             CBUFFER_END
 
@@ -224,12 +206,6 @@ Shader "Custom/TerrainCustomShader"
                 OUT.normalSliceIndex = IN.uv2.x;
                 OUT.normalTier = IN.uv2.y;
                 OUT.normalUV = IN.uv3;
-                // UV0.xy carries canopy data: x = palette index (0-4), y = canopy mode.
-                // Both written by ChunkBatcher canopy marking + smoothing passes.
-                OUT.canopyIndex = IN.uv.x;
-                OUT.canopyAlpha = IN.uv.y;
-                // UV4.xy carries canopy mask local UV for atlas sampling.
-                OUT.canopyMaskUV = IN.uv4;
             #else
                 float2 uv = IN.uv * _UVOffsetScale.zw + _UVOffsetScale.xy;
                 OUT.splatUV = clamp(uv, float2(1e-5, 1e-5), float2(1.0 - 1e-5, 1.0 - 1e-5));
@@ -288,76 +264,6 @@ Shader "Custom/TerrainCustomShader"
                 return normalize(packed.rgb * 2.0 - 1.0);
             }
 
-            // Simple 2D hash function: maps a 2D integer grid cell to a pseudo-random float in [0,1].
-            float Hash2D(float2 p)
-            {
-                float h = dot(p, float2(127.1, 311.7));
-                return frac(sin(h) * 43758.5453);
-            }
-
-            // Pseudo-random 2D gradient: returns a unit-length direction vector for integer cell (i, j).
-            float2 GradientHash(float2 cell)
-            {
-                float h = dot(cell, float2(127.1, 311.7));
-                float angle = frac(sin(h) * 43758.5453) * 6.283185; // 2*PI
-                return float2(cos(angle), sin(angle));
-            }
-
-            // Perlin 2D gradient noise. Returns smooth values in [-1, 1] with no visible grid cells.
-            // Each integer lattice cell has a pseudo-random gradient; the output is the dot product
-            // of that gradient with the fractional offset, smoothly blended with bilinear hermite
-            // interpolation over the 2×2 neighborhood.
-            float PerlinNoise(float2 uv)
-            {
-                float2 i = floor(uv);
-                float2 f = frac(uv);
-
-                // Hermite smoothstep
-                float2 u = f * f * (3.0 - 2.0 * f);
-
-                float2 g00 = GradientHash(i + float2(0, 0));
-                float2 g10 = GradientHash(i + float2(1, 0));
-                float2 g01 = GradientHash(i + float2(0, 1));
-                float2 g11 = GradientHash(i + float2(1, 1));
-
-                float2 d00 = f - float2(0, 0);
-                float2 d10 = f - float2(1, 0);
-                float2 d01 = f - float2(0, 1);
-                float2 d11 = f - float2(1, 1);
-
-                float n00 = dot(g00, d00);
-                float n10 = dot(g10, d10);
-                float n01 = dot(g01, d01);
-                float n11 = dot(g11, d11);
-
-                float nx0 = lerp(n00, n10, u.x);
-                float nx1 = lerp(n01, n11, u.x);
-
-                return lerp(nx0, nx1, u.y); // output in [-1, 1]
-            }
-
-            // Worley (cellular) noise: returns a height value in [0,1] where 1 = cell centre
-            // (crown peak) and 0 = cell boundary (valley between crowns). Each Voronoi cell
-            // naturally maps to one tree crown dome, giving a convincing canopy silhouette when
-            // used as a bump height field and differentiated for normal perturbation.
-            // The cell feature point is jittered by Hash2D so crowns are irregularly spaced.
-            float CanopyWorley(float2 uv)
-            {
-                float2 cell = floor(uv);
-                float minDist = 1e9;
-                for (int dy = -1; dy <= 1; dy++)
-                for (int dx = -1; dx <= 1; dx++)
-                {
-                    float2 neighbor = cell + float2(dx, dy);
-                    // Two independent hash channels for x/y jitter of the feature point.
-                    float2 pt = neighbor + float2(Hash2D(neighbor), Hash2D(neighbor + float2(97.3, 31.7)));
-                    minDist = min(minDist, length(uv - pt));
-                }
-                // Invert and scale: 0 at cell edge (~0.55 apart), 1 at cell centre.
-                // Factor 1.8 maps the typical min-distance range [0, ~0.55] → [0, ~1].
-                return 1.0 - saturate(minDist * 1.8);
-            }
-
             // Per-pixel triplanar setup, computed ONCE per pixel instead of once per layer.
             // Both the blend weights and the position derivatives are layer-independent —
             // previously they were recomputed inside SampleLayerDiffuse for every active layer,
@@ -409,6 +315,17 @@ Shader "Custom/TerrainCustomShader"
                 float2 tileSize = max(layerParams.xy, float2(1e-5, 1e-5));
                 float2 tileOffset = layerParams.zw;
                 float2 invTile = 1.0 / tileSize;
+
+                // Probe: only the dominant projection plane (measures what triplanar blending costs).
+                if (TERRAIN_PROBE_ONE_PLANE)
+                {
+                    float2 uv1p; float2 g1x; float2 g1y;
+                    if (ctx.blend.x >= ctx.blend.y && ctx.blend.x >= ctx.blend.z) { uv1p = positionWS.yz; g1x = ctx.dYZ_dx; g1y = ctx.dYZ_dy; }
+                    else if (ctx.blend.y >= ctx.blend.z)                          { uv1p = positionWS.xz; g1x = ctx.dXZ_dx; g1y = ctx.dXZ_dy; }
+                    else                                                          { uv1p = positionWS.xy; g1x = ctx.dXY_dx; g1y = ctx.dXY_dy; }
+                    return SAMPLE_TEXTURE2D_ARRAY_GRAD(_LayerDiffuseArray, sampler_linear_repeat, uv1p * invTile + tileOffset, layerIndex,
+                               g1x * invTile, g1y * invTile).rgb;
+                }
 
                 float3 result = float3(0, 0, 0);
 
@@ -480,7 +397,12 @@ Shader "Custom/TerrainCustomShader"
                 // inside every SampleLayerDiffuse call.
                 TriplanarCtx triCtx = BuildTriplanarCtx(IN.positionWS, normalWS);
 
-                if (uniformDL >= 0.0)
+                if (TERRAIN_PROBE_NO_TEX)
+                {
+                    // Probe: constant albedo, no splat or diffuse fetches.
+                    blended = float3(0.35, 0.40, 0.30);
+                }
+                else if (uniformDL >= 0.0)
                 {
                     // Single-layer path: skip splatmap entirely, sample the dominant layer's diffuse.
                     // _UniformDominantLayer is set per-chunk by ChunkMaterialManager on the material;
@@ -524,9 +446,10 @@ Shader "Custom/TerrainCustomShader"
                     // and its cost grew with the layer count — making 12 layers strictly more
                     // expensive than 8. Selecting the N strongest weights up front makes the shader
                     // cost FIXED regardless of how many layers exist, so 12 layers costs exactly
-                    // what 4 does. In practice only 2-3 layers overlap (biome edges), and a 5th
+                    // what 3 does. In practice only 2-3 layers overlap (biome edges), and a 4th
                     // layer at a few percent weight is not perceptible, so nothing visible is lost.
-                    #define BLEND_LAYER_COUNT 4
+                    // All 12 layers stay paintable; only the 3 strongest per pixel are sampled.
+                    #define BLEND_LAYER_COUNT 3
                     int   bestIdx[BLEND_LAYER_COUNT];
                     float bestW[BLEND_LAYER_COUNT];
 
@@ -574,20 +497,22 @@ Shader "Custom/TerrainCustomShader"
                     }
                 }
 
-                // Cheap albedo noise: modulate the final blended color in world space.
-                // Uses Perlin gradient noise to break up repeated triplanar texture patterns
-                // without visible grid artifacts.
+                // Cheap albedo noise: modulate the final blended color in world space to break up
+                // repeated triplanar texture patterns. One fetch from a small tileable noise
+                // texture (R = base octave, G = double-frequency octave) replaces the old
+                // sine-hash Perlin math. 32 noise cells per texture tile, so 1/32 maps one cell
+                // to 1/_AlbedoNoiseScale metres, same scale as before.
                 // The noise amount is scaled by surface brightness: bright surfaces (snow)
                 // get almost no noise so they don't look dirty; dark surfaces get full noise.
-                if (_AlbedoNoiseStrength > 0.0001)
+                if (_AlbedoNoiseStrength > 0.0001 && !TERRAIN_PROBE_NO_NOISE)
                 {
                     float brightness = dot(blended, float3(0.299, 0.587, 0.114));
                     float noiseAmount = lerp(_AlbedoNoiseStrength * 1.4, _AlbedoNoiseStrength * 0.15, brightness);
 
-                    float2 noiseUV = IN.positionWS.xz * _AlbedoNoiseScale;
-                    // PerlinNoise returns in [-1, 1]; remap to [0, 1].
-                    float n1 = PerlinNoise(noiseUV) * 0.5 + 0.5;
-                    float n2 = PerlinNoise(noiseUV * 2.0 + float2(17.0, 31.0)) * 0.5 + 0.5;
+                    float2 noiseUV = IN.positionWS.xz * (_AlbedoNoiseScale * (1.0 / 32.0));
+                    half2 nn = SAMPLE_TEXTURE2D(_TerrainNoiseTex, sampler_linear_repeat, noiseUV).rg;
+                    float n1 = nn.r;
+                    float n2 = nn.g;
 
                     float tint = lerp(1.0 - noiseAmount, 1.0 + noiseAmount, n1);
                     float tint2 = lerp(1.0 - noiseAmount * 0.35, 1.0 + noiseAmount * 0.35, n2);
@@ -595,75 +520,16 @@ Shader "Custom/TerrainCustomShader"
                     blended *= lerp(tint, tint2, 0.35);
                 }
 
-                // Far-LOD canopy overlay: smooth blend with alpha fade (batched path only).
-                // Samples a per-chunk mask texture from the canopy mask atlas using UV4.
-                // The mask provides smooth soft-edged tree footprints; the palette index
-                // selects the canopy colour. Bilinear filtering on the atlas gives smooth
-                // transitions even on very low-poly (4-vertex) chunks.
-                #ifdef BATCHED_CHUNKS
+                // Probe: plain N.L, skips shadows, SH, light loop and fog (measures lighting cost).
+                if (TERRAIN_PROBE_UNLIT)
                 {
-                    int ci = round(IN.canopyIndex);
-                    float canopyMode = IN.canopyAlpha;
-                    if (canopyMode > 0.001)
-                    {
-                        float blendAlpha = 0.0;
-                        float3 canopyColor = float3(0.0, 0.0, 0.0);
-
-                        if (canopyMode > 1.5)
-                        {
-                            float4 canopySample = SAMPLE_TEXTURE2D(_CanopyMaskAtlas, sampler_linear_clamp, IN.canopyMaskUV);
-                            blendAlpha = canopySample.a;
-                            canopyColor = canopySample.rgb;
-                        }
-                        else if (ci >= 0 && ci < 5)
-                        {
-                            blendAlpha = 1.0;
-                            canopyColor = _CanopyPalette[ci].rgb;
-                        }
-
-                        blended = lerp(blended, canopyColor, blendAlpha);
-
-                        // Canopy normal perturbation: treat Worley noise as a height field and
-                        // differentiate it with finite differences to get a surface gradient.
-                        // The gradient tells us which way the surface slopes at each pixel,
-                        // producing proper shadowed peaks (crown centres) and valleys (gaps
-                        // between crowns) instead of a uniform directional tilt.
-                        // Each Voronoi cell ≈ one tree crown dome; the pattern is shifted
-                        // per chunk via the seed offset so adjacent chunks don't tile visibly.
-                        if (_CanopyNoiseStrength > 0.001 && blendAlpha > 0.001)
-                        {
-                            float seed = IN.sliceIndex * 7.0 + IN.tier * 13.0;
-                            // Shift UV per chunk so Worley cells don't repeat at chunk boundaries.
-                            float2 noiseUV = IN.splatUV * _CanopyNoiseScale
-                                           + float2(frac(seed * 0.1370), frac(seed * 0.2510));
-
-                            // Crown density: scale the Worley input independently from the
-                            // cells = sparser crowns matching a low-density tree distribution.
-                            float2 worleyUV = noiseUV;
-
-                            // Finite-difference gradient: sample height at centre + 2 offsets.
-                            // eps is in worleyUV space so gradient magnitude stays consistent.
-                            float eps = 0.02;
-                            float h0  = CanopyWorley(worleyUV);
-                            float hDx = CanopyWorley(worleyUV + float2(eps, 0.0));
-                            float hDy = CanopyWorley(worleyUV + float2(0.0, eps));
-                            float dHdx = (hDx - h0) / eps;
-                            float dHdy = (hDy - h0) / eps;
-
-                            float3 tangent = normalize(cross(normalWS, float3(0, 1, 0)));
-                            if (dot(tangent, tangent) < 0.1) tangent = normalize(cross(normalWS, float3(1, 0, 0)));
-                            float3 bitangent = cross(normalWS, tangent);
-
-                            // Negate gradient: surface tilts away from the uphill direction.
-                            float perturbStrength = _CanopyNoiseStrength * blendAlpha;
-                            normalWS += (-tangent * dHdx - bitangent * dHdy) * perturbStrength;
-                            normalWS = normalize(normalWS);
-                        }
-                    }
+                    half nlp = saturate(dot(normalWS, _MainLightPosition.xyz));
+                    return half4(blended * (nlp * 0.8h + 0.2h), 1);
                 }
-                #endif
 
-                // URP Standard PBR Lighting matching built-in Unity Terrain Lit
+                // Simple diffuse lighting (cartoon look): sun N.L with shadows, hemisphere + SH
+                // ambient, additional lights as Lambert. No PBR BRDF, no specular, no reflection
+                // probe sampling.
                 InputData inputData = (InputData)0;
                 inputData.positionWS = IN.positionWS;
                 inputData.normalWS = normalWS; // already normalized
@@ -705,7 +571,7 @@ Shader "Custom/TerrainCustomShader"
                 surfaceData.alpha = 1.0;
                 surfaceData.metallic = 0.0;
                 surfaceData.specular = half3(0, 0, 0);
-                surfaceData.smoothness = 0.2; // Mild smoothness matching packed terrain standard
+                surfaceData.smoothness = 0.0; // diffuse only (no _SPECULAR_COLOR -> no specular term)
                 surfaceData.normalTS = half3(0, 0, 1);
                 surfaceData.emission = half3(0, 0, 0);
                 surfaceData.occlusion = 1.0;
@@ -721,7 +587,7 @@ Shader "Custom/TerrainCustomShader"
                     return half4(normalWS * 0.5 + 0.5, 1);
                 #endif
 
-                half4 finalColor = UniversalFragmentPBR(inputData, surfaceData);
+                half4 finalColor = UniversalFragmentBlinnPhong(inputData, surfaceData);
                 finalColor.rgb = MixFog(finalColor.rgb, inputData.fogCoord);
 
                 return finalColor;

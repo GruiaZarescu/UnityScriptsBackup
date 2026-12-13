@@ -33,7 +33,6 @@ public class TreeRenderer : MonoBehaviour
 
 public class TreePrototypeRegistry : ScriptableObject
 {
-    public Color[] canopyPalette = Array.Empty<Color>();
     public TreePrototypeEntry[] prototypes = Array.Empty<TreePrototypeEntry>();
 
     [Serializable]
@@ -52,17 +51,11 @@ public class TreePrototypeRegistry : ScriptableObject
         public float blotchDensity = 1f;
         public byte conflictCategory = 4;
         public byte cullLOD = 255;
-        public bool canopyOverlayEnabled = false;
-        public int canopyPaletteIndex = 0;
-        public CanopyMaskSettings[] canopyMaskByLOD = System.Array.Empty<CanopyMaskSettings>();
 
         public bool IsValid => false;
         public Mesh GetMeshForLOD(int lod) => null;
-        public CanopyMaskSettings GetCanopyMaskSettingsForLOD(int lod) => null;
         public void CacheMeshData() { }
     }
-
-    public int canopyMaskAtlasSize = 512;
 }
 
 public class TreeColliderManager : MonoBehaviour

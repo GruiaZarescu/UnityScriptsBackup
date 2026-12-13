@@ -259,10 +259,6 @@ public class TextureBaker
         // Step 1: Bake terrain layer textures (shared across all terrains)
         BakeTerrainLayers(referenceTerrain.terrainData, layerFolder, settings);
 
-        // NOTE: Bake-time overlay system (TreeOverlayShape, overlay stamping) has been removed
-        // and replaced by the runtime canopy overlay system. See ChunkBatcher.Add() for
-        // runtime per-vertex canopy marking with alpha smoothing on LOD1+ chunks.
-
         // Step 2: Bake splatmaps per heightmap cell for each face.
         // Collect raw byte blobs keyed by (face, origTerrainX, origTerrainY) for grouped file output.
         int totalCells = totalTerrainCount * heightmapSubdivisionsPowerOf2 * heightmapSubdivisionsPowerOf2;
@@ -1910,30 +1906,6 @@ public class TextureBaker
         }
     }
 
-    // =====================================================================
-    // ============= CANOPY OVERLAY (BAKE-TIME, RUNTIME-FREE) ==============
-    // =====================================================================
-    // Modifies splatmap weights at bake to fake far-distance tree canopies.
-    // Strictly bake-side: no runtime data, no new file fields, no consumer changes.
-    // The runtime reads identical splatmap bytes — they just contain extra color
-    // contribution in tiers where trees are culled.
-    // =====================================================================
-
-    /// <summary>
-    /// One canopy stamp in plane-pixel coordinates of a single terrain's full alphamap.
-    /// </summary>
-    private struct TreeStamp
-    {
-        public float pxFull;        // Plane-space pixel x within the terrain's full alphamap
-        public float pyFull;        // Plane-space pixel y within the terrain's full alphamap
-        public float radiusPx;      // Stamp radius in alphamap pixels
-        public byte prototypeIndex;
-    }
-
-    // NOTE: Bake-time overlay system (OverlayBakeContext, BuildOverlayContext, etc.) has been removed.
-    // Overlay functionality is now handled at runtime by ChunkBatcher.SmoothCanopyAlpha()
-    // which marks tree coverage per-vertex and smooths alpha across LOD1+ chunks.
-
     /// <summary>
     /// Brute-force "closest point on the probability simplex with positions = layerColors".
     /// Enumerates all subsets of size 1, 2, 3 and keeps the lowest-residual constrained LS.
@@ -2006,37 +1978,6 @@ public class TextureBaker
 
         return best;
     }
-
-    // NOTE: Bake-time tree stamp collection has been removed (replaced by runtime canopy system)
-
-    private static List<TreeStamp> FilterStampsForCell(
-        List<TreeStamp> terrainStamps,
-        int cellX, int cellY, int cellSize, int border)
-    {
-        List<TreeStamp> result = null;
-        // Extract region in full-alphamap pixel coords:
-        //   [cellX*cellSize - border, (cellX+1)*cellSize + border)
-        float x0 = cellX * cellSize - border;
-        float y0 = cellY * cellSize - border;
-        float x1 = (cellX + 1) * cellSize + border;
-        float y1 = (cellY + 1) * cellSize + border;
-        for (int i = 0; i < terrainStamps.Count; i++)
-        {
-            var s = terrainStamps[i];
-            if (s.pxFull + s.radiusPx < x0) continue;
-            if (s.pxFull - s.radiusPx > x1) continue;
-            if (s.pyFull + s.radiusPx < y0) continue;
-            if (s.pyFull - s.radiusPx > y1) continue;
-            if (result == null) result = new List<TreeStamp>(8);
-            // Translate to cell-with-border local coords.
-            s.pxFull -= x0;
-            s.pyFull -= y0;
-            result.Add(s);
-        }
-        return result;
-    }
-
-    // NOTE: Bake-time overlay stamping methods have been removed (replaced by runtime canopy system)
 
     #endif
 }

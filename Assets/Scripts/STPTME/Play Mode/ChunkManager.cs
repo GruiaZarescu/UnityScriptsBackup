@@ -46,10 +46,6 @@ public class ChunkManager : MonoBehaviour
     public int CurrentPackedChunk => packedCurrentIndices;
     public FaceId CurrentPackedChunkFace => packedCurrentFace;
 
-    // Legacy accessors (used by ChunkRegistry canopy path — stubs until fully ported)
-    public TreePrototypeRegistry TreePrototypes => null;
-    public ArraySegment<TreeDecoder.DecodedTreeInstance> GetDecodedTreesForChunk(int packed, FaceId face) => default;
-
     //Gen state tracking
     public int chunkGenerationVersion = 0;
 
@@ -370,13 +366,6 @@ public class ChunkManager : MonoBehaviour
 
         SetHeightmapsToLoad(true);
         StartCoroutine(ChunkManagementLoop());
-
-        // Load the baked canopy UV cache if it exists. Until the first bake the cache is
-        // absent and ChunkBatcher falls back to mesh-projection (slower but correct).
-        var uvCache = CanopyUVCache.LoadFromStreamingAssets(totalStorageSlots);
-        if (uvCache != null)
-            chunkRegistry.SetCanopyUVCache(uvCache);
-
     }
 
 
@@ -1868,150 +1857,6 @@ public class ChunkManager : MonoBehaviour
         if(chunkRegistry != null)
         {
             chunkRegistry.ReloadAll();
-        }
-    }
-
-    // ===== CANOPY UV CACHE BAKE =====
-
-    /// <summary>
-    /// Trigger the one-time canopy UV cache bake from the Inspector context menu (Play mode only).
-    /// Right-click the ChunkManager component header → “Bake Canopy UV Cache”.
-    /// Iterates every valid chunk in the world, loads its tree data, projects each tree onto
-    /// the chunk mesh to find its splatmap UV, quantizes to 2 bytes, and saves the result to
-    /// StreamingAssets/MapAssets/CanopyUVCache.bytes.
-    /// After saving, the new cache is hot-reloaded so subsequent generation cycles use it
-    /// immediately without restarting Play mode.
-    /// </summary>
-    [ContextMenu("Bake Canopy UV Cache")]
-    public void BakeCanopyUVCacheMenu()
-    {
-        if (!Application.isPlaying)
-        {
-            Debug.LogError("[CanopyUVCache] Bake must be triggered in Play mode.");
-            return;
-        }
-        StartCoroutine(BakeCanopyUVCacheCoroutine());
-    }
-
-    public System.Collections.IEnumerator BakeCanopyUVCacheCoroutine()
-    {
-        Debug.Log("[CanopyUVCache] Bake started — iterating all valid chunks...");
-        int totalSlots = totalStorageSlots;
-        int[] offsets   = new int[totalSlots];
-        for (int i = 0; i < totalSlots; i++) offsets[i] = -1;
-
-        // Use a List<byte> as a growable UV data stream; convert to array at the end.
-        var uvList = new System.Collections.Generic.List<byte>(1 << 21); // pre-alloc 2 MB
-
-        // Reusable managed arrays for mesh projection (same pattern as ChunkBatcher).
-        int[]     trisStaging  = Array.Empty<int>();
-        Vector3[] vertsStaging = Array.Empty<Vector3>();
-        Vector2[] uvsStaging   = Array.Empty<Vector2>();
-
-        int processedChunks = 0;
-        int totalTrees      = 0;
-        int skippedChunks   = 0;
-
-        int mapsPerRow = maxX - minX + 1;
-
-        var allFaces = (FaceId[])Enum.GetValues(typeof(FaceId));
-
-        for (sbyte mapX = minX; mapX <= maxX; mapX++)
-        {
-            for (sbyte mapY = minX; mapY <= maxX; mapY++)
-            {
-                foreach (FaceId face in allFaces)
-                {
-                    for (sbyte cY = 0; cY < numberOfChunks; cY++)
-                    {
-                        for (sbyte cX = 0; cX < numberOfChunks; cX++)
-                        {
-                            int packed     = STPTMEUtils.WriteFourSBytesInInt(mapX, mapY, cX, cY);
-                            int globalIdx  = globalIndexCalculator.GetIndex(packed);
-                            int slot       = FaceIdUtility.GetStorageIndex(globalIdx, face);
-
-                            if (!angularChunkData[slot].HasValue) continue;
-
-                            // Sync-load raw trees (loads cell from disk if not cached).
-                            var rawTrees = cellReader.GetTreesForPackedChunkSync(packed, face, numberOfChunks);
-                            if (rawTrees.Count == 0) { processedChunks++; continue; }
-
-                            // Generate LOD0 mesh for UV projection.
-                            var meshData = GenerateMeshData(packed, 0, face);
-                            if (!meshData.isValid)
-                            {
-                                meshData.Dispose();
-                                skippedChunks++;
-                                continue;
-                            }
-
-                            // Copy NativeArrays to managed once per chunk.
-                            if (trisStaging.Length  < meshData.triCount)  trisStaging  = new int[meshData.triCount];
-                            if (vertsStaging.Length < meshData.vertCount) vertsStaging = new Vector3[meshData.vertCount];
-                            if (uvsStaging.Length   < meshData.vertCount) uvsStaging   = new Vector2[meshData.vertCount];
-                            NativeArray<int>.Copy(meshData.tris,   trisStaging,  meshData.triCount);
-                            NativeArray<Vector3>.Copy(meshData.verts, vertsStaging, meshData.vertCount);
-                            NativeArray<Vector2>.Copy(meshData.uvs,   uvsStaging,   meshData.vertCount);
-                            int savedTriCount  = meshData.triCount;
-                            int savedVertCount = meshData.vertCount;
-                            meshData.Dispose();
-
-                            // Tree decoding moved to blotch system — stub.
-                            var geo = default(TreeDecoder.ChunkGeometry);
-
-                            offsets[slot] = uvList.Count;
-
-                            int srcEnd = rawTrees.Offset + rawTrees.Count;
-                            for (int ti = rawTrees.Offset; ti < srcEnd; ti++)
-                            {
-                                var decoded = TreeDecoder.DecodeTree(
-                                    rawTrees.Array[ti], geo, sphereCenter, sphereRadius, treeMaxHeight);
-
-                                Vector2 uv;
-                                if (!ChunkRegistry.TryProjectPointToChunkUV(
-                                        decoded.worldPosition,
-                                        savedTriCount, trisStaging,
-                                        savedVertCount, vertsStaging, uvsStaging,
-                                        out uv))
-                                {
-                                    uv = new Vector2(0.5f, 0.5f); // centre fallback
-                                }
-
-                                uvList.Add((byte)Mathf.Clamp(Mathf.RoundToInt(uv.x * 255f), 0, 255));
-                                uvList.Add((byte)Mathf.Clamp(Mathf.RoundToInt(uv.y * 255f), 0, 255));
-                                totalTrees++;
-                            }
-
-                            processedChunks++;
-
-                            // Yield every 25 chunks to keep the editor responsive.
-                            if (processedChunks % 25 == 0)
-                            {
-                                Debug.Log($"[CanopyUVCache] Baked {processedChunks} chunks, " +
-                                          $"{totalTrees:N0} trees so far...");
-                                yield return null;
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
-        byte[] uvData = uvList.ToArray();
-        string savePath = System.IO.Path.Combine(
-            Application.streamingAssetsPath, CanopyUVCache.ASSET_RELATIVE_PATH);
-        CanopyUVCache.Save(savePath, offsets, uvData);
-
-        Debug.Log($"[CanopyUVCache] Bake complete: {processedChunks} chunks, " +
-                  $"{totalTrees:N0} trees, {skippedChunks} skipped, " +
-                  $"{uvData.Length / 1024} KB — saved to {savePath}");
-
-        // Hot-reload the new cache so the running session benefits immediately.
-        var newCache = CanopyUVCache.LoadFromStreamingAssets(totalSlots);
-        if (newCache != null && chunkRegistry != null)
-        {
-            chunkRegistry.SetCanopyUVCache(newCache);
-            Debug.Log("[CanopyUVCache] Cache hot-reloaded into ChunkRegistry.");
         }
     }
 

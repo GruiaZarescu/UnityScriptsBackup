@@ -56,8 +56,7 @@ public static class MeshUtils
         NativeArray<Vector3> normals, int vertCount, int triCount,
         NativeArray<Vector4> uv1 = default,
         NativeArray<Vector2> uv2 = default,
-        NativeArray<Vector2> uv3 = default,
-        NativeArray<Vector2> uv4 = default)
+        NativeArray<Vector2> uv3 = default)
         {
             mesh.Clear();
 
@@ -65,11 +64,10 @@ public static class MeshUtils
             var meshData = meshDataArray[0];
 
             bool hasUV1 = uv1.IsCreated && uv1.Length >= vertCount;
-            bool hasUV2 = uv2.IsCreated && uv2.Length >= vertCount;
-            bool hasUV3 = uv3.IsCreated && uv3.Length >= vertCount;
-            bool hasUV4 = uv4.IsCreated && uv4.Length >= vertCount;
+            // UV2 and UV3 travel together (UV023Layout); a batch supplies both or neither.
+            bool hasUV23 = uv2.IsCreated && uv2.Length >= vertCount && uv3.IsCreated && uv3.Length >= vertCount;
             bool hasNormals = normals.IsCreated && normals.Length >= vertCount;
-            int attributeCount = 1 + (hasNormals ? 1 : 0) + 1 + (hasUV1 ? 1 : 0) + (hasUV2 ? 1 : 0) + (hasUV3 ? 1 : 0) + (hasUV4 ? 1 : 0);
+            int attributeCount = 1 + (hasNormals ? 1 : 0) + 1 + (hasUV1 ? 1 : 0) + (hasUV23 ? 2 : 0);
 
             var attributes = new NativeArray<VertexAttributeDescriptor>(attributeCount, Allocator.Temp);
             int attrIdx = 0;
@@ -87,23 +85,14 @@ public static class MeshUtils
                 attributes[attrIdx++] = new VertexAttributeDescriptor(VertexAttribute.Normal, VertexAttributeFormat.Float32, 3, stream: streamIdx);
             }
 
-            // Stream 2: TexCoord0 + TexCoord2 + TexCoord3 + TexCoord4 interleaved (max 4 streams total)
+            // Stream 2: TexCoord0 + TexCoord2 + TexCoord3 interleaved (max 4 streams total)
             streamIdx++;
             int uv0StreamIdx = streamIdx;
             attributes[attrIdx++] = new VertexAttributeDescriptor(VertexAttribute.TexCoord0, VertexAttributeFormat.Float32, 2, stream: streamIdx);
-            if (hasUV2)
+            if (hasUV23)
             {
-                // Same stream as UV0 — interleaved
                 attributes[attrIdx++] = new VertexAttributeDescriptor(VertexAttribute.TexCoord2, VertexAttributeFormat.Float32, 2, stream: streamIdx);
-            }
-            if (hasUV3)
-            {
                 attributes[attrIdx++] = new VertexAttributeDescriptor(VertexAttribute.TexCoord3, VertexAttributeFormat.Float32, 2, stream: streamIdx);
-            }
-            if (hasUV4)
-            {
-                // Same stream as UV0/UV2/UV3 — interleaved to stay within 4-stream limit
-                attributes[attrIdx++] = new VertexAttributeDescriptor(VertexAttribute.TexCoord4, VertexAttributeFormat.Float32, 2, stream: streamIdx);
             }
 
             // Stream 3: TexCoord1 (optional)
@@ -129,18 +118,17 @@ public static class MeshUtils
                 NativeArray<Vector3>.Copy(normals, 0, normalStream, 0, vertCount);
             }
 
-            if (hasUV2 || hasUV3 || hasUV4)
+            if (hasUV23)
             {
-                // UV0, UV2, UV3, and UV4 are interleaved in the same stream.
-                var uv0234Stream = meshData.GetVertexData<UV0234Layout>(uv0StreamIdx);
+                // UV0, UV2 and UV3 are interleaved in the same stream.
+                var uv023Stream = meshData.GetVertexData<UV023Layout>(uv0StreamIdx);
                 for (int i = 0; i < vertCount; i++)
                 {
-                    uv0234Stream[i] = new UV0234Layout
+                    uv023Stream[i] = new UV023Layout
                     {
                         uv0 = uvs[i],
-                        uv2 = hasUV2 ? uv2[i] : default,
-                        uv3 = hasUV3 ? uv3[i] : default,
-                        uv4 = hasUV4 ? uv4[i] : default
+                        uv2 = uv2[i],
+                        uv3 = uv3[i]
                     };
                 }
             }
@@ -189,17 +177,8 @@ public static class MeshUtils
     //   Stream 3: UV1 float4                                   = 16 B/vert  (VertexAttribute.TexCoord1)
     //                                                 Total:    64 B/vert
     //
-    //   UV0.x   Canopy palette index (integer 0-4 stored as float).
-    //           Written by ChunkBatcher.Add() per-triangle from decoded tree positions.
-    //           Canopy visibility is controlled by UV0.y; UV0.x selects the colour slot.
-    //           0-4 = slot in TreePrototypeRegistry.canopyPalette.
-    //           CONSUMED in TerrainCustomShader.shader via nointerpolation varying canopyIndex.
-    //           Only active on LOD >= TerrainManagementSettings.canopyStartLOD (default LOD1+).
-    //
-    //   UV0.y   Canopy alpha fade (0-1). Smoothed across vertex neighbours to eliminate pixelation.
-    //           Written by ChunkBatcher canopy smoothing pass (Chebyshev neighbor averaging).
-    //           CONSUMED in shader via lerp(blended, canopyColor, alpha).
-    //           Smooth transitions: full opacity where trees are, soft fade at edges.
+    //   UV0.xy  Plain local chunk UV (0-1), copied from the chunk mesh. Not read by the batched
+    //           shader path (it uses the pre-baked UV1/UV3); kept so the layout stays uniform.
     //
     //   UV1.xy  Pre-computed splatmap UV with offset+scale baked per chunk, edges clamped to [1e-5, 1-1e-5].
     //           CONSUMED in TerrainCustomShader vert() batched branch: OUT.splatUV = IN.uv1.xy
@@ -230,24 +209,15 @@ public static class MeshUtils
     {
         public Vector3 position;  // World-space XYZ. Written by ApplyMeshData (non-batched stream 0).
         public Vector3 normal;    // World-space surface normal. Written by ApplyMeshData.
-        public Vector2 uv;        // UV0: splat UV (non-batched) | x = canopy index, y = canopy alpha (batched)
+        public Vector2 uv;        // UV0: local chunk UV (splat/normal UV source for non-batched chunks)
     }
 
     [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
     public struct UV023Layout
     {
-        public Vector2 uv0;  // x = canopy palette index (0-5), y = canopy alpha fade (0-1) after smoothing
+        public Vector2 uv0;  // local chunk UV (unused by the batched shader path)
         public Vector2 uv2;  // x = normal atlas slice index, y = normal tier (0-3)
         public Vector2 uv3;  // xy = pre-computed normal UV (offset+scale baked, clamped)
-    }
-
-    [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
-    public struct UV0234Layout
-    {
-        public Vector2 uv0;  // x = canopy palette index (0-5), y = canopy enable (0 or 1)
-        public Vector2 uv2;  // x = normal atlas slice index, y = normal tier (0-3)
-        public Vector2 uv3;  // xy = pre-computed normal UV (offset+scale baked, clamped)
-        public Vector2 uv4;  // xy = canopy mask atlas UV for bilinear-sampled mask
     }
 }
 

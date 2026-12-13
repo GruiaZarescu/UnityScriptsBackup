@@ -227,6 +227,11 @@ public class ChunkMaterialManager
         sharedBatchedMaterial.name = "Terrain Chunk Material (Batched)";
         sharedBatchedMaterial.EnableKeyword("BATCHED_CHUNKS");
 
+        // Albedo tiling-breakup noise (replaces the shader's sine-hash Perlin math).
+        if (terrainNoiseTex == null) terrainNoiseTex = BuildTerrainNoiseTexture();
+        sharedMaterial.SetTexture(Prop_TerrainNoiseTex, terrainNoiseTex);
+        sharedBatchedMaterial.SetTexture(Prop_TerrainNoiseTex, terrainNoiseTex);
+
         // --- Per-tier structures ---
         splatmapArrays    = new Texture2DArray[tierCount][];
         tierWidths        = new int[tierCount];
@@ -937,35 +942,61 @@ public class ChunkMaterialManager
         return new Vector4(offsetU, offsetV, scaleU, scaleV);
     }
 
-    // ========== CANOPY PALETTE ==========
+    // ========== ALBEDO NOISE TEXTURE ==========
+
+    private static readonly int Prop_TerrainNoiseTex = Shader.PropertyToID("_TerrainNoiseTex");
+    private Texture2D terrainNoiseTex;
 
     /// <summary>
-    /// Uploads the canopy colour palette to the terrain shader constant buffer
-    /// (<c>_CanopyPalette[5]</c>). Should be called once after <see cref="Init"/> and
-    /// again whenever the palette colours are changed at runtime.
-    /// <para>
-    /// Slots are 1-based in <see cref="TreePrototypeEntry.canopyPaletteIndex"/> but
-    /// 0-based in this array: slot 1 -> <paramref name="palette"/>[0], slot 5 -> [4].
-    /// </para>
-    /// <para>
-    /// The non-batched material also receives the upload (harmless; it never samples
-    /// <c>_CanopyPalette</c>). Colours are converted to linear space before upload so
-    /// the shader sees correct values regardless of the project's colour-space setting.
-    /// </para>
+    /// Builds the terrain's tiling-breakup noise once: 256x256 RG8, tileable value noise.
+    /// R = base octave with 32 cells per tile, G = an independent octave at 64 cells.
+    /// The shader samples it at positionWS.xz * scale / 32, so one R cell spans
+    /// 1/_AlbedoNoiseScale metres (same scale the old procedural Perlin used).
+    /// Quality is deliberately modest; it only has to hide obvious texture repetition.
     /// </summary>
-    public void UploadCanopyPalette(Color[] palette)
+    private static Texture2D BuildTerrainNoiseTexture()
     {
-        const int SIZE = 5;
-        var vectors = new Vector4[SIZE];
-        for (int i = 0; i < SIZE; i++)
+        const int size = 256;
+        var tex = new Texture2D(size, size, TextureFormat.RG16, true, true)
         {
-            Color lin = (palette != null && i < palette.Length)
-                ? palette[i].linear
-                : Color.black;
-            vectors[i] = new Vector4(lin.r, lin.g, lin.b, 1f);
+            name = "TerrainAlbedoNoise",
+            wrapMode = TextureWrapMode.Repeat,
+            filterMode = FilterMode.Trilinear,
+            anisoLevel = 1
+        };
+        var px = new byte[size * size * 2];
+        for (int y = 0; y < size; y++)
+        for (int x = 0; x < size; x++)
+        {
+            int i = (y * size + x) * 2;
+            px[i]     = (byte)Mathf.RoundToInt(TileableValueNoise(x, y, size, 32, 0x1234567u) * 255f);
+            px[i + 1] = (byte)Mathf.RoundToInt(TileableValueNoise(x, y, size, 64, 0x89ABCDEu) * 255f);
         }
-        sharedBatchedMaterial?.SetVectorArray("_CanopyPalette", vectors);
-        sharedMaterial?.SetVectorArray("_CanopyPalette", vectors);
+        tex.SetPixelData(px, 0);
+        tex.Apply(true, true); // build mips, drop the CPU copy
+        return tex;
+    }
+
+    private static float TileableValueNoise(int x, int y, int size, int cells, uint seed)
+    {
+        float fx = (x + 0.5f) * cells / size;
+        float fy = (y + 0.5f) * cells / size;
+        int ix = Mathf.FloorToInt(fx), iy = Mathf.FloorToInt(fy);
+        float tx = fx - ix, ty = fy - iy;
+        tx = tx * tx * (3f - 2f * tx);
+        ty = ty * ty * (3f - 2f * ty);
+        int x0 = ix % cells, y0 = iy % cells;
+        int x1 = (ix + 1) % cells, y1 = (iy + 1) % cells;
+        float a = LatticeHash(x0, y0, seed), b = LatticeHash(x1, y0, seed);
+        float c = LatticeHash(x0, y1, seed), d = LatticeHash(x1, y1, seed);
+        return Mathf.Lerp(Mathf.Lerp(a, b, tx), Mathf.Lerp(c, d, tx), ty);
+    }
+
+    private static float LatticeHash(int x, int y, uint seed)
+    {
+        uint h = (uint)x * 0x8DA6B343u ^ (uint)y * 0xD8163841u ^ seed;
+        h ^= h >> 13; h *= 0x85EBCA6Bu; h ^= h >> 16; h *= 0xC2B2AE35u; h ^= h >> 15;
+        return (h & 0xFFFFFFu) / 16777215f;
     }
 
     // ========== CLEANUP ==========
@@ -978,6 +1009,12 @@ public class ChunkMaterialManager
     {
         if (sharedMaterial != null)
             UnityEngine.Object.Destroy(sharedMaterial);
+
+        if (terrainNoiseTex != null)
+        {
+            UnityEngine.Object.Destroy(terrainNoiseTex);
+            terrainNoiseTex = null;
+        }
 
             if (sharedBatchedMaterial != null)
                 UnityEngine.Object.Destroy(sharedBatchedMaterial);

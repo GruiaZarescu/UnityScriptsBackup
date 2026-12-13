@@ -573,7 +573,7 @@ public class ImpostorRenderer : MonoBehaviour
     private bool NeedsSolve()
     {
         if (_solvedVersion != _solveVersion) return true;
-        if (CullStatsEnabled || debugScaleProtoIndex >= 0) return true;              // measurement / debug want every frame
+        if (CullStatsEnabled || DebugTraceProto >= 0) return true;              // measurement / debug want every frame
         if (Time.unscaledTime - _lastSolveTime >= staticResolveInterval) return true;
         Camera cam = GetActiveCamera();
         if (cam == null) return true;
@@ -1321,7 +1321,7 @@ public class ImpostorRenderer : MonoBehaviour
         // (kernelExpand's chunk-LOD trace runs before the distance-mode dispatches below, so
         // this must happen before kernelExpand too — clearing afterward would wipe out whatever
         // kernelExpand had just written, before the async readback ever saw it).
-        if (debugScaleProtoIndex >= 0)
+        if (DebugTraceProto >= 0)
         {
             if (debugTraceOutputBuffer != null)
                 debugTraceOutputBuffer.SetData(new uint[3 * 4]);
@@ -2403,7 +2403,7 @@ public class ImpostorRenderer : MonoBehaviour
         // Also bound here so the shader compiles cleanly against a single global declaration
         // even though this kernel never writes it.
         impostorSolverCompute.SetBuffer(kernelGenerateDistance, "_DebugBlotchTraceBuffer", debugBlotchTraceBuffer);
-        impostorSolverCompute.SetInt("_DebugTraceProtoIdx", debugScaleProtoIndex);
+        impostorSolverCompute.SetInt("_DebugTraceProtoIdx", DebugTraceProto);
         // kernelExpand reads WidthMultiplierForLOD too, which indexes via _ProtoLODInfo.
         impostorSolverCompute.SetBuffer(kernelExpand, "_ProtoWidthMultipliers", protoWidthMultipliersBuffer);
         impostorSolverCompute.SetBuffer(kernelExpand, "_ProtoKeepFractions", protoKeepFractionsBuffer);
@@ -2831,9 +2831,14 @@ public class ImpostorRenderer : MonoBehaviour
     private uint[] _bucketPeakDemand;
 
     [Header("Scale Debug")]
-    [Tooltip("Prototype index to inspect with the instance scale readback. -1 = off. " +
+    [Tooltip("Turns the GPU debug traces + scale readback on for Debug Scale Proto Index. Costs GPU time " +
+             "(every instance of that prototype writes one shared trace slot) and disables the static-camera gate.")]
+    [SerializeField] private bool debugTraceEnabled = false;
+    [Tooltip("Prototype index to inspect with the instance scale readback (only while Debug Trace Enabled). " +
              "Reads the FIRST instance of that prototype's largest-count bucket.")]
     [SerializeField] private int debugScaleProtoIndex = 25;
+    /// <summary>Prototype traced on the GPU, or -1 when tracing is off.</summary>
+    private int DebugTraceProto => debugTraceEnabled ? debugScaleProtoIndex : -1;
     private float _lastScaleDebugTime;
 
     /// <summary>
@@ -2844,7 +2849,8 @@ public class ImpostorRenderer : MonoBehaviour
     /// </summary>
     private void DebugInstanceScale()
     {
-        if (debugScaleProtoIndex < 0 || buckets == null || instanceOutputBuffer == null) return;
+        if (impostorSolverCompute != null) impostorSolverCompute.SetInt("_DebugTraceProtoIdx", DebugTraceProto);   // live toggle
+        if (DebugTraceProto < 0 || buckets == null || instanceOutputBuffer == null) return;
         if (Time.time - _lastScaleDebugTime < 1f) return;
         _lastScaleDebugTime = Time.time;
 

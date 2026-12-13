@@ -10,30 +10,9 @@ using System;
 //   - LOD meshes for GPU instancing (LOD1+)
 //   - GameObjects for LOD0 interactive objects
 //   - Blotch parameters for the procedural foliage pipeline
-//   - Canopy overlay settings for far-LOD terrain
 //
 // Index in the entries[] array = the prototypeIndex used in baked cell files.
 // ---------------------------------------------------------------------------
-
-/// <summary>
-/// Per-entry LOD configuration for the canopy mask system.
-/// Controls the per-chunk mask texture that softens tree blobs at far LODs.
-/// </summary>
-[Serializable]
-public class CanopyMaskSettings
-{
-    [Tooltip("Enable per-chunk canopy mask texture for this LOD. Disabled = uses vertex-only alpha (no mask).")]
-    public bool enabled = true;
-    [Tooltip("Resolution of the canopy mask texture per chunk (e.g. 16 = 16x16 pixels). "
-           + "Higher = smoother edges but more atlas memory. 8-16 is usually sufficient for far LODs.")]
-    public int maskSize = 16;
-    [Range(0.1f, 1f), Tooltip("Softness of tree footprint edges in the mask. "
-           + "0.1 = hard edges, 0.5 = soft, 1.0 = very soft / wide.")]
-    public float softRadius = 0.35f;
-    [Range(0f, 1f), Tooltip("Opacity of this prototype's canopy overlay at this LOD. "
-           + "1.0 = fully opaque, 0.0 = invisible. Scales how much each tree blob contributes.")]
-    public float alphaMultiplier = 1f;
-}
 
 /// <summary>
 /// Size variability mode for procedural instance scaling.
@@ -388,47 +367,6 @@ public class MapObjectPrototypeRegistry : ScriptableObject
         [Tooltip("Original prefab reference (for editor/debug LOD0 spawning, not used at runtime)")]
         public GameObject sourcePrefab;
 
-        // ===== Far-LOD canopy vertex overlay =====
-        // Written into UV0.x of batched (far-LOD) chunk meshes during ChunkBatcher.Add().
-        // In the batched shader path UV0 is free (splatmap UV lives in UV1.xy instead),
-        // so UV0.x is repurposed to carry an integer canopy palette index per vertex:
-        //   0..4  = palette slot -> MapObjectPrototypeRegistry.canopyPalette[index]
-        //
-        // All 3 verts of any triangle whose footprint contains >= 1 tree of a canopy-enabled
-        // prototype are stamped with canopyPaletteIndex at mesh-build time (ChunkBatcher.Add).
-        // nointerpolation in the shader's Varyings keeps the value crisp at triangle edges;
-        // since every vert in a canopy triangle shares the same index this is lossless.
-        //
-        // Non-batched (LOD0) chunks use UV0 for terrain splat UVs and are NEVER affected.
-        // Re-entering play mode is required when canopyOverlayEnabled/canopyPaletteIndex changes
-        // (UV0.x is written at runtime mesh-build time, not serialized).
-        // Colour changes to MapObjectPrototypeRegistry.canopyPalette do NOT require re-baking.
-
-        [Header("Far-LOD Canopy Vertex Overlay")]
-        [Tooltip("Mark batched far-LOD chunk triangles containing instances of this prototype with a "
-               + "solid canopy colour overlay. No effect on non-batched (close LOD0) chunks.")]
-        public bool canopyOverlayEnabled = false;
-
-        [Tooltip("Zero-based palette slot from MapObjectPrototypeRegistry.canopyPalette. "
-             + "Valid range is 0..4 for the default 5-color palette.")]
-        public int canopyPaletteIndex = 0;
-
-        [Header("Per-LOD Canopy Mask Settings")]
-        [Tooltip("Per-LOD canopy mask configuration for this prototype. "
-               + "Controls mask resolution, blob soft-radius and opacity per LOD. "
-               + "LOD 0 is disabled by default (close chunks show real objects, not blobs).")]
-        public CanopyMaskSettings[] canopyMaskByLOD = new CanopyMaskSettings[]
-        {
-            new CanopyMaskSettings { enabled = false, maskSize = 8  },  // LOD 0 — real objects visible
-            new CanopyMaskSettings { enabled = true,  maskSize = 32 },  // LOD 1
-            new CanopyMaskSettings { enabled = true,  maskSize = 32 },  // LOD 2
-            new CanopyMaskSettings { enabled = true,  maskSize = 32 },  // LOD 3
-            new CanopyMaskSettings { enabled = true,  maskSize = 16 },  // LOD 4
-            new CanopyMaskSettings { enabled = true,  maskSize = 16 },  // LOD 5
-            new CanopyMaskSettings { enabled = true,  maskSize = 16 },  // LOD 6
-            new CanopyMaskSettings { enabled = true,  maskSize = 8  },  // LOD 7
-        };
-
         [Header("Use screen space LOD instead of per-chunk LOD")]
         public bool useDistanceLOD = false;
 
@@ -530,22 +468,6 @@ public class MapObjectPrototypeRegistry : ScriptableObject
         [Tooltip("Instanced copies of this prototype cast no shadows at all (prefabs still do).")]
         public bool noInstancedShadows = false;
 
-        /// <summary>
-        /// Returns canopy mask settings for this prototype at the given chunk LOD.
-        /// The index is clamped to the last valid tree LOD (lodMeshes.Length - 1) so that
-        /// extra canopyMaskByLOD entries beyond the prototype's actual LOD count are ignored,
-        /// and the last entry is reused for all further-out chunks.
-        /// Returns null if the array is empty or lod is negative.
-        /// </summary>
-        public CanopyMaskSettings GetCanopyMaskSettingsForLOD(int lod)
-        {
-            if (canopyMaskByLOD == null || canopyMaskByLOD.Length == 0 || lod < 0)
-                return null;
-            int maxLOD = (lodMeshes != null && lodMeshes.Length > 0) ? lodMeshes.Length - 1 : canopyMaskByLOD.Length - 1;
-            int clampedLod = Mathf.Min(lod, maxLOD);
-            clampedLod = Mathf.Min(clampedLod, canopyMaskByLOD.Length - 1);
-            return canopyMaskByLOD[clampedLod];
-        }
 
 
         public bool ShouldSpawnAsPrefabAtLOD(int chunkLOD)
@@ -694,24 +616,6 @@ public class MapObjectPrototypeRegistry : ScriptableObject
 #endif
 
 
-    // ── Far-LOD canopy colour palette ────────────────────────────────────
-    [Header("Far-LOD Canopy Palette")]
-    [ColorUsage(showAlpha: false),
-     Tooltip("Up to 5 canopy colours for the far-LOD batched terrain shader. "
-           + "canopyPaletteIndex 0 -> slot [0], index 4 -> slot [4].")]
-    public Color[] canopyPalette = new Color[5]
-    {
-        new Color(0.18f, 0.32f, 0.12f), // slot 0 - dark conifer
-        new Color(0.30f, 0.42f, 0.18f), // slot 1 - medium deciduous
-        new Color(0.38f, 0.50f, 0.22f), // slot 2 - light birch / poplar
-        new Color(0.22f, 0.30f, 0.10f), // slot 3 - dense spruce
-        new Color(0.40f, 0.48f, 0.28f), // slot 4 - mixed light forest
-    };
-
-    [Header("Canopy Mask Atlas")]
-    [Tooltip("Global atlas size for canopy mask tiles. Must be a power of two.")]
-    public int canopyMaskAtlasSize = 512;
-
     // ── Lookup ───────────────────────────────────────────────────────────
 
     /// <summary>
@@ -779,14 +683,6 @@ public class MapObjectPrototypeRegistry : ScriptableObject
                 if (p.sourcePrefab == null)
                     Debug.LogWarning($"[MapObjectPrototypeRegistry] {name}: Entry[{i}] '{p.name}' has no sourcePrefab (required when shouldInstance=false)");
             }
-
-            if (p.canopyMaskByLOD != null && p.lodMeshes != null
-                && p.canopyMaskByLOD.Length > p.lodMeshes.Length)
-                Debug.LogWarning($"[MapObjectPrototypeRegistry] {name}: Entry[{i}] '{p.name}' "
-                    + $"canopyMaskByLOD has {p.canopyMaskByLOD.Length} entries but only "
-                    + $"{p.lodMeshes.Length} LOD mesh(es). "
-                    + $"Entries [{p.lodMeshes.Length}..{p.canopyMaskByLOD.Length - 1}] will be ignored; "
-                    + $"entry [{p.lodMeshes.Length - 1}] is used for all further LODs.");
 
             if (p.lodMeshes != null && p.billboardStartLOD >= p.lodMeshes.Length)
                 Debug.Log($"[MapObjectPrototypeRegistry] {name}: Entry[{i}] '{p.name}' billboardStartLOD="
