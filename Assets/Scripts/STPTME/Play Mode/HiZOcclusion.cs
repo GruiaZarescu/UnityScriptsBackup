@@ -21,8 +21,10 @@ public static class HiZOcclusion
     /// <summary>Probe: build the pyramid even with Hi-Z mode Off (isolates the pass cost).</summary>
     public static bool ForceBuild;
 
+    /// <summary>Words [0, HeaderWords) = level table (uint4 per level: w, h, offset, 0, stored as raw bits);
+    /// pyramid texels follow. One buffer because the solver kernel sits at D3D11's 32-buffer limit.</summary>
     public static GraphicsBuffer Pyramid { get; private set; }
-    public static GraphicsBuffer LevelInfo { get; private set; }   // uint4 per level: (w, h, offset, 0)
+    public const int HeaderWords = MaxLevels * 4;
     public static int LevelCount { get; private set; }
     public static Vector2Int DepthSize { get; private set; }
     public static Matrix4x4 ViewProj { get; private set; }
@@ -57,7 +59,6 @@ public static class HiZOcclusion
     public static void Release()
     {
         Pyramid?.Release(); Pyramid = null;
-        LevelInfo?.Release(); LevelInfo = null;
         LevelCount = 0;
         DepthSize = Vector2Int.zero;
     }
@@ -79,7 +80,7 @@ public static class HiZOcclusion
         if (Pyramid != null && DepthSize.x == w && DepthSize.y == h) return true;
         Release();
 
-        int lw = (w + 1) / 2, lh = (h + 1) / 2, offset = 0, n = 0;
+        int lw = (w + 1) / 2, lh = (h + 1) / 2, offset = HeaderWords, n = 0;
         while (n < MaxLevels)
         {
             _levels[n] = new Vector3Int(lw, lh, offset);
@@ -96,8 +97,7 @@ public static class HiZOcclusion
             _levelData[i * 4 + 2] = (uint)_levels[i].z;
         }
         Pyramid = new GraphicsBuffer(GraphicsBuffer.Target.Structured, offset, sizeof(float)) { name = "HiZPyramid" };
-        LevelInfo = new GraphicsBuffer(GraphicsBuffer.Target.Structured, MaxLevels, sizeof(uint) * 4) { name = "HiZLevelInfo" };
-        LevelInfo.SetData(_levelData);
+        Pyramid.SetData(_levelData, 0, 0, HeaderWords);
         LevelCount = n;
         DepthSize = new Vector2Int(w, h);
         return true;

@@ -162,7 +162,7 @@ public class ImpostorRenderer : MonoBehaviour
     [SerializeField] private HiZMode hiZMode = HiZMode.Cull;
     public HiZMode HiZ { get => hiZMode; set => hiZMode = value; }
     private int _hizActiveMode;                       // what the GPU got this frame (0 when no fresh pyramid)
-    private GraphicsBuffer hizDummyPyramid, hizDummyLevelInfo;
+    private GraphicsBuffer hizDummyPyramid;
     private ulong[] hizTestedSum, hizOccludedSum;
     private int hizSamples, hizPending;
     private float hizLogStart;
@@ -379,8 +379,7 @@ public class ImpostorRenderer : MonoBehaviour
 
     // -- Arena (read-write, GPU manages internally) --
     // Baked ground-cover conflicts (ConflictBake) — replace the old per-frame conflict grid arena.
-    private ComputeBuffer conflictBitsBuffer;           // StructuredBuffer<uint>: 1 = instance rejected
-    private ComputeBuffer conflictRangeBuffer;          // StructuredBuffer<uint2> per blotch: (bitStart, bitCount)
+    private ComputeBuffer conflictDataBuffer;           // per-blotch (bitStart, bitCount) pairs, then the bits (1 = rejected)
     private bool conflictBitsActive;
     public string ConflictBitsStatus { get; private set; } = "not loaded";
     private ComputeBuffer instanceOutputBuffer;         // RWStructuredBuffer<InstanceData>
@@ -880,11 +879,11 @@ public class ImpostorRenderer : MonoBehaviour
         kernelGenerateDistance= impostorSolverCompute.FindKernel("CSGenerateDistanceInstances");
         HiZOcclusion.Configure(impostorSolverCompute);
         hizDummyPyramid?.Release();
-        hizDummyLevelInfo?.Release();
-        hizDummyPyramid = new GraphicsBuffer(GraphicsBuffer.Target.Structured, 1, sizeof(float));
-        hizDummyLevelInfo = new GraphicsBuffer(GraphicsBuffer.Target.Structured, 1, sizeof(uint) * 4);
-        hizDummyPyramid.SetData(new float[1]);
-        hizDummyLevelInfo.SetData(new uint[4] { 1, 1, 0, 0 });
+        // Header (level 0 = 1x1 at offset HeaderWords) + one texel; only bound while Hi-Z is inactive.
+        hizDummyPyramid = new GraphicsBuffer(GraphicsBuffer.Target.Structured, HiZOcclusion.HeaderWords + 1, sizeof(float));
+        var dummy = new uint[HiZOcclusion.HeaderWords + 1];
+        dummy[0] = 1; dummy[1] = 1; dummy[2] = (uint)HiZOcclusion.HeaderWords;
+        hizDummyPyramid.SetData(dummy);
 
         if (kernelCountDistance < 0 || kernelFillBatchArgs < 0 || kernelGenerateDistance < 0)
         {
@@ -2609,8 +2608,7 @@ public class ImpostorRenderer : MonoBehaviour
     {
         globalBlotchBuffer?.Release();        globalBlotchBuffer = null;
         chunkVisibilityBuffer?.Release();     chunkVisibilityBuffer = null;
-        conflictBitsBuffer?.Release();        conflictBitsBuffer = null;
-        conflictRangeBuffer?.Release();       conflictRangeBuffer = null;
+        conflictDataBuffer?.Release();        conflictDataBuffer = null;
         instanceOutputBuffer?.Release();      instanceOutputBuffer = null;
         argsBuffer?.Release();                argsBuffer = null;
         visibleChunkListBuffer?.Release();    visibleChunkListBuffer = null;
@@ -2618,7 +2616,6 @@ public class ImpostorRenderer : MonoBehaviour
         atomicCounters?.Release();            atomicCounters = null;
         cullStatsBuffer?.Release();           cullStatsBuffer = null;
         hizDummyPyramid?.Release();           hizDummyPyramid = null;
-        hizDummyLevelInfo?.Release();         hizDummyLevelInfo = null;
         protoBoundsBuffer?.Release();         protoBoundsBuffer = null;
         mixHeadersBuffer?.Release();          mixHeadersBuffer = null;
         bucketCullableBuffer?.Release();      bucketCullableBuffer = null;
@@ -2684,12 +2681,8 @@ public class ImpostorRenderer : MonoBehaviour
         }
         if (hizDummyPyramid == null || kernelExpand < 0 || kernelGenerateDistance < 0) return;
         GraphicsBuffer pyr = ready ? HiZOcclusion.Pyramid : hizDummyPyramid;
-        GraphicsBuffer info = ready ? HiZOcclusion.LevelInfo : hizDummyLevelInfo;
         foreach (int k in new[] { kernelExpand, kernelGenerateDistance })
-        {
             impostorSolverCompute.SetBuffer(k, "_HiZPyramid", pyr);
-            impostorSolverCompute.SetBuffer(k, "_HiZLevelInfo", info);
-        }
     }
 
     /// <summary>Reads the GPU's heightmap slice requests, hands them to the streamer, clears them.</summary>
@@ -2700,6 +2693,7 @@ public class ImpostorRenderer : MonoBehaviour
              "at mesh LOD0, exactly where the old runtime conflict grid worked.")]
     [SerializeField] private bool conflictBitsAllLODs = false;
     private bool conflictBakeRunning;
+    private int conflictBitsBase = 2;
 
     private float ChunkSizeMeters => halfChunkLinearSize * 2f;
 
@@ -2712,9 +2706,9 @@ public class ImpostorRenderer : MonoBehaviour
     /// Stale / missing bits are an ERROR (ground cover then spawns without any conflict rejection).</summary>
     private void LoadConflictBits(BlotchData[] blotches)
     {
-        conflictBitsBuffer?.Release(); conflictBitsBuffer = null;
-        conflictRangeBuffer?.Release(); conflictRangeBuffer = null;
+        conflictDataBuffer?.Release(); conflictDataBuffer = null;
         conflictBitsActive = false;
+        conflictBitsBase = 2;
 
         uint[] ranges = null;
         ulong totalBits = 0;
@@ -2734,10 +2728,10 @@ public class ImpostorRenderer : MonoBehaviour
                               "auto thinning, LOD0 keep fraction), the forest mix palette or the LOD0 density multiplier changed since the bake";
                 else
                 {
-                    conflictBitsBuffer = new ComputeBuffer(Mathf.Max(1, words.Length), sizeof(uint));
-                    conflictBitsBuffer.SetData(words);
-                    conflictRangeBuffer = new ComputeBuffer(blotches.Length, sizeof(uint) * 2);
-                    conflictRangeBuffer.SetData(ranges);
+                    conflictDataBuffer = new ComputeBuffer(ranges.Length + Mathf.Max(1, words.Length), sizeof(uint));
+                    conflictDataBuffer.SetData(ranges, 0, 0, ranges.Length);
+                    conflictDataBuffer.SetData(words, 0, ranges.Length, words.Length);
+                    conflictBitsBase = ranges.Length;
                     conflictBitsActive = true;
                     ConflictBitsStatus = $"active: {totalBits:N0} candidate instances, {words.Length * 4 / 1048576f:F1} MB";
                 }
@@ -2752,10 +2746,9 @@ public class ImpostorRenderer : MonoBehaviour
                 Debug.LogError("[ConflictBits] Ground-cover conflict bits are NOT applied: " + problem + ". " +
                     "Grass spawns without spacing or clearing around trunks/objects until you re-bake: enter play mode and run " +
                     "ImpostorRenderer > 'Bake Conflict Bits' (context menu).");
-            conflictBitsBuffer = new ComputeBuffer(1, sizeof(uint));
-            conflictBitsBuffer.SetData(new uint[1]);
-            conflictRangeBuffer = new ComputeBuffer(1, sizeof(uint) * 2);
-            conflictRangeBuffer.SetData(new uint[] { ConflictBake.NoRange, 0u });
+            conflictDataBuffer = new ComputeBuffer(3, sizeof(uint));
+            conflictDataBuffer.SetData(new uint[] { ConflictBake.NoRange, 0u, 0u });
+            conflictBitsBase = 2;
         }
         else Debug.Log("[ConflictBits] " + ConflictBitsStatus);
         if (IsInitialized) BindConflictBits();
@@ -2763,9 +2756,9 @@ public class ImpostorRenderer : MonoBehaviour
 
     private void BindConflictBits()
     {
-        if (impostorSolverCompute == null || kernelExpand < 0 || conflictBitsBuffer == null) return;
-        impostorSolverCompute.SetBuffer(kernelExpand, "_ConflictBits", conflictBitsBuffer);
-        impostorSolverCompute.SetBuffer(kernelExpand, "_ConflictBitRange", conflictRangeBuffer);
+        if (impostorSolverCompute == null || kernelExpand < 0 || conflictDataBuffer == null) return;
+        impostorSolverCompute.SetBuffer(kernelExpand, "_ConflictData", conflictDataBuffer);
+        impostorSolverCompute.SetInt("_ConflictBitsBase", conflictBitsBase);
         impostorSolverCompute.SetInt("_ConflictBitsMode", !conflictBitsActive ? 0 : (conflictBitsAllLODs ? 2 : 1));
         MarkSolveDirty();
     }

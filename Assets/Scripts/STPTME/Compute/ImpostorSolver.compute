@@ -101,16 +101,17 @@ StructuredBuffer<uint> _GlobalChunkRingBuffer;
 // means the prototype has no chunkRingsPerLOD table -> mesh LOD = chunk LOD (legacy 1:1).
 StructuredBuffer<uint> _ProtoLODRings;
 // Baked ground-cover conflicts (ConflictBake.cs): bit = 1 -> instance rejected (spacing / footprint).
-// _ConflictBitRange[blotch] = (first bit, bit count), first bit 0xFFFFFFFF = not a candidate.
-StructuredBuffer<uint>  _ConflictBits;
-StructuredBuffer<uint2> _ConflictBitRange;
+// One buffer (the kernel is at D3D11's 32-buffer limit): [2b, 2b+1] = (first bit, bit count) per
+// blotch (first bit 0xFFFFFFFF = not a candidate), then the bit words from _ConflictBitsBase.
+StructuredBuffer<uint> _ConflictData;
+uint _ConflictBitsBase;
 uint _ConflictBitsMode;   // 0 = off (missing/stale bake), 1 = chunk-LOD0 + mesh LOD0 only, 2 = every LOD
 bool ConflictRejected(uint blotchIdx, uint inst)
 {
-    uint2 r = _ConflictBitRange[blotchIdx];
-    if (r.x == 0xFFFFFFFFu || inst >= r.y) return false;
-    uint bit = r.x + inst;
-    return ((_ConflictBits[bit >> 5] >> (bit & 31u)) & 1u) != 0u;
+    uint start = _ConflictData[blotchIdx * 2u];
+    if (start == 0xFFFFFFFFu || inst >= _ConflictData[blotchIdx * 2u + 1u]) return false;
+    uint bit = start + inst;
+    return ((_ConflictData[_ConflictBitsBase + (bit >> 5)] >> (bit & 31u)) & 1u) != 0u;
 }
 StructuredBuffer<uint> _BucketMap;
 
@@ -551,7 +552,12 @@ void EmitShadowCaster(uint g, float3 wp, uint packedUp, uint packedMeta, uint se
 // depth was rendered with); if its nearest point is behind the farthest depth over its screen
 // rectangle, something drawn last frame covered it completely.
 StructuredBuffer<float> _HiZPyramid;
-StructuredBuffer<uint4> _HiZLevelInfo;   // per level: (width, height, offset, 0)
+// Level table lives in the pyramid buffer's first 64 words (uint bits): level L = (w, h, offset, 0).
+uint4 HiZLevel(uint L)
+{
+    uint b = L * 4u;
+    return uint4(asuint(_HiZPyramid[b]), asuint(_HiZPyramid[b + 1u]), asuint(_HiZPyramid[b + 2u]), 0u);
+}
 float4x4 _HiZViewProj;
 uint _HiZMode;                            // 0 off, 1 count only, 2 cull
 uint _HiZLevelCount;
@@ -581,11 +587,11 @@ bool SphereOccluded(float3 c, float r)
     // Coarsest-enough level: the rectangle spans at most 2x2 texels there.
     float span = max(pMax.x - pMin.x, pMax.y - pMin.y);
     uint L = (uint)clamp(ceil(log2(max(span, 1.0))) - 1.0, 0.0, (float)(_HiZLevelCount - 1u));
-    uint4 info = _HiZLevelInfo[L];
+    uint4 info = HiZLevel(L);
     uint2 t0 = 0u, t1 = 0u;
     [loop] for (uint it = 0; it < 4u; it++)
     {
-        info = _HiZLevelInfo[L];
+        info = HiZLevel(L);
         float s = 1.0 / (float)(2u << L);      // 1 / 2^(L+1)
         t0 = (uint2)(pMin * s);
         t1 = (uint2)(pMax * s);
@@ -824,7 +830,7 @@ float SampleGlobalHeightAtLOD(uint chunkLOD, float globalLX, float globalLZ, uin
     // every LOD by one level and made the error uniform across all of them.)
     uint lodIndex = clamp(chunkLOD, 1u, lodCount) - 1u;
 
-    uint gridSize = _TerrainGridSizePerLOD[lodIndex];
+    uint gridSize = _TerrainGridSize;   // the slice grid is identical at every LOD (ChunkManager)
     if (gridSize == 0) gridSize = 1;
 
     float terrainXf = globalLX * gridSize;
