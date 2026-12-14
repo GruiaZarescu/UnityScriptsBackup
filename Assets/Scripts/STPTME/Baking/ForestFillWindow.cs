@@ -62,6 +62,7 @@ public class ForestFillWindow : EditorWindow
         // Forest mixes
         public bool useMix = false;          // stands get a palette mix: species picked per tree at runtime
         public string mixName = "";
+        public float lineClearance = 2f;     // extra metres kept clear on each side of excluded lines (roads, rivers)
         public float probeCell = 50f;        // probe: cell size for the spatial dispersion index
         public bool probeTreesOnly = true;   // probe: skip ground cover (instanceAlways prototypes)
     }
@@ -125,10 +126,21 @@ public class ForestFillWindow : EditorWindow
                 EditorGUILayout.LabelField("  excluding", S.exclude[i]);
                 if (GUILayout.Button("X", GUILayout.Width(22))) { S.exclude.RemoveAt(i); _previewValid = false; GUIUtility.ExitGUI(); }
             }
-        var exNames = new List<string> { "Exclude a zone (holes: fields, lakes, towns)…" };
+        var exNames = new List<string> { "Exclude a zone (holes: fields, lakes, towns, roads, rivers)…" };
         foreach (var n in areaNames) if (n != S.zone && !S.exclude.Contains(n)) exNames.Add(n);
+        bool anyLineExcluded = false;
+        foreach (var z in db.zones)
+            if (db.IsLine(z) && z.points.Count >= 2)
+            {
+                if (S.exclude.Contains(z.name)) anyLineExcluded = true;
+                else if (!exNames.Contains(z.name)) exNames.Add(z.name);
+            }
         int ex = EditorGUILayout.Popup(" ", 0, exNames.ToArray());
         if (ex > 0) S.exclude.Add(exNames[ex]);
+        if (anyLineExcluded)
+            S.lineClearance = Mathf.Max(0f, EditorGUILayout.FloatField(new GUIContent("Line clearance (m)",
+                "Excluded roads/rivers remove a strip of their width (Zone Planner) plus this much on each side. " +
+                "Stands spill 'radius' past their centre, so clearance ≈ radius keeps trees off the road."), S.lineClearance));
         S.borderInset = Mathf.Max(0f, EditorGUILayout.FloatField(new GUIContent("Border inset (m)",
             "Stand centres stay this far inside the zone border. Stands still reach 'radius' past their centre, " +
             "so inset ≈ radius keeps trees inside the zone; 0 lets the forest edge spill a little past it."), S.borderInset));
@@ -332,12 +344,7 @@ public class ForestFillWindow : EditorWindow
         float Rs = atlas.sphereRadius + 1000f;
         var plane = new Plane(ZoneDatabase.Centroid(zone.points), Rs);
         if (!TryPoly(plane, zone.points, out var area)) { _report = "Zone is too large to project (over ~80° across)."; return; }
-        var holes = new List<Poly>();
-        foreach (var n in S.exclude)
-        {
-            var z = db.zones.Find(q => q.name == n && !db.IsLine(q) && q.points.Count >= 3);
-            if (z != null && TryPoly(plane, z.points, out var h)) holes.Add(h);
-        }
+        var holes = BuildHoles(db, plane);
 
         float r = S.spacing, r2 = r * r;
         float cell = r / 1.41421356f;
@@ -464,8 +471,7 @@ public class ForestFillWindow : EditorWindow
             _neededRadius = gaps[Mathf.Min(gaps.Count - 1, (int)(gaps.Count * 0.999f))];     // 99.9% of land covered
             _maxGap = gaps[gaps.Count - 1];
         }
-        float holesArea = 0f; foreach (var h in holes) holesArea += h.Area();
-        _areaM2 = Mathf.Max(1f, zoneArea - holesArea);
+        _areaM2 = Mathf.Max(1f, FreeArea(area, holes));
         _previewValid = _dirs.Count > 0;
 
         // Overlap: how many stands cover an average point (all centres incl. existing, over the filled area).
@@ -499,6 +505,82 @@ public class ForestFillWindow : EditorWindow
     {
         CustomTypes.BlotchData.EncodeDensity(d, out uint q, out uint sh);
         return q * 0.5f / (1 << (int)sh);
+    }
+
+    /// <summary>Something excluded from the fill: an area zone (polygon) or a line zone (road, river) as a
+    /// strip of half its width plus the line clearance on each side. Same projection as the fill zone
+    /// (gnomonic keeps the great-circle segments straight, so the strip is exact).</summary>
+    private sealed class Hole
+    {
+        private readonly Poly _poly;
+        private readonly Vector2[] _line;
+        private readonly float _half, _half2;
+        public readonly Rect bounds;
+
+        public Hole(Poly poly) { _poly = poly; bounds = poly.bounds; }
+        public Hole(Vector2[] line, float halfWidth)
+        {
+            _line = line; _half = halfWidth; _half2 = halfWidth * halfWidth;
+            float x0 = float.MaxValue, y0 = float.MaxValue, x1 = float.MinValue, y1 = float.MinValue;
+            foreach (var p in line) { x0 = Mathf.Min(x0, p.x); y0 = Mathf.Min(y0, p.y); x1 = Mathf.Max(x1, p.x); y1 = Mathf.Max(y1, p.y); }
+            bounds = Rect.MinMaxRect(x0 - halfWidth, y0 - halfWidth, x1 + halfWidth, y1 + halfWidth);
+        }
+
+        public bool Contains(Vector2 p)
+        {
+            if (_poly != null) return _poly.Contains(p);
+            if (!bounds.Contains(p)) return false;
+            for (int i = 0; i + 1 < _line.Length; i++)
+            {
+                Vector2 a = _line[i], ab = _line[i + 1] - a;
+                float t = ab.sqrMagnitude > 0f ? Mathf.Clamp01(Vector2.Dot(p - a, ab) / ab.sqrMagnitude) : 0f;
+                if ((a + ab * t - p).sqrMagnitude <= _half2) return true;
+            }
+            return false;
+        }
+    }
+
+    /// <summary>All excluded zones (areas and lines) projected onto the fill zone's plane.</summary>
+    private List<Hole> BuildHoles(ZoneDatabase db, Plane plane)
+    {
+        var holes = new List<Hole>();
+        foreach (var n in S.exclude)
+        {
+            var z = db.zones.Find(q => q.name == n);
+            if (z == null) continue;
+            if (db.IsLine(z))
+            {
+                if (z.points.Count < 2) continue;
+                var v = new Vector2[z.points.Count];
+                bool ok = true;
+                for (int i = 0; i < v.Length && ok; i++) ok = plane.Project(z.points[i], out v[i]);
+                if (ok) holes.Add(new Hole(v, db.WidthOf(z) * 0.5f + S.lineClearance));
+            }
+            else if (z.points.Count >= 3 && TryPoly(plane, z.points, out var h)) holes.Add(new Hole(h));
+        }
+        return holes;
+    }
+
+    /// <summary>Area of the zone minus the holes (only the parts of holes that overlap it), by sampling
+    /// a 512×512 grid over the zone's bounds.</summary>
+    private static float FreeArea(Poly area, List<Hole> holes)
+    {
+        const int N = 512;
+        Rect B = area.bounds;
+        float dx = B.width / N, dy = B.height / N;
+        long free = 0;
+        var near = new List<Hole>();
+        foreach (var h in holes) if (h.bounds.Overlaps(B)) near.Add(h);
+        for (int y = 0; y < N; y++)
+            for (int x = 0; x < N; x++)
+            {
+                var p = new Vector2(B.xMin + (x + 0.5f) * dx, B.yMin + (y + 0.5f) * dy);
+                if (!area.Contains(p)) continue;
+                bool hole = false;
+                foreach (var h in near) if (h.Contains(p)) { hole = true; break; }
+                if (!hole) free++;
+            }
+        return free * dx * dy;
     }
 
     private static bool TryPoly(Plane plane, List<Vector3> pts, out Poly poly)
@@ -631,12 +713,7 @@ public class ForestFillWindow : EditorWindow
         float Rs = atlas.sphereRadius + 1000f;
         var plane = new Plane(ZoneDatabase.Centroid(zone.points), Rs);
         if (!TryPoly(plane, zone.points, out var area)) { _report = "Zone is too large to project."; return; }
-        var holes = new List<Poly>();
-        foreach (var n in S.exclude)
-        {
-            var z = db.zones.Find(q => q.name == n && !db.IsLine(q) && q.points.Count >= 3);
-            if (z != null && TryPoly(plane, z.points, out var h)) holes.Add(h);
-        }
+        var holes = BuildHoles(db, plane);
 
         float g = S.cellSize;
         Rect B = area.bounds;
@@ -939,12 +1016,7 @@ public class ForestFillWindow : EditorWindow
         if (zone == null) return;
         var plane = new Plane(ZoneDatabase.Centroid(zone.points), atlas.sphereRadius + 1000f);
         TryPoly(plane, zone.points, out var area);
-        var holes = new List<Poly>();
-        foreach (var n in S.exclude)
-        {
-            var z = db.zones.Find(q => q.name == n && !db.IsLine(q) && q.points.Count >= 3);
-            if (z != null && TryPoly(plane, z.points, out var h)) holes.Add(h);
-        }
+        var holes = BuildHoles(db, plane);
 
         // Per-face grid origin, same as BlotchOverrideGizmoDrawer.RebuildCache.
         var gridMin = new Vector2[6]; var tileSize = new float[6];
@@ -1064,7 +1136,7 @@ public class ForestFillWindow : EditorWindow
         SceneView.RepaintAll();
     }
 
-    private int ClearElsewhere(CubeSphereAtlas atlas, Plane plane, Poly area, List<Poly> holes, Dictionary<Terrain, (int, List<TreeInstance>, List<Vector2>)> done)
+    private int ClearElsewhere(CubeSphereAtlas atlas, Plane plane, Poly area, List<Hole> holes, Dictionary<Terrain, (int, List<TreeInstance>, List<Vector2>)> done)
     {
         int n = 0;
         foreach (var (t, f) in TerrainsNear(atlas, plane, area.bounds))
@@ -1320,12 +1392,7 @@ public class ForestFillWindow : EditorWindow
         if (zone == null) { _report = "Zone not found."; return; }
         var plane = new Plane(ZoneDatabase.Centroid(zone.points), atlas.sphereRadius + 1000f);
         if (!TryPoly(plane, zone.points, out var area)) { _report = "Zone is too large to project (over ~80° across)."; return; }
-        var holes = new List<Poly>();
-        foreach (var n in S.exclude)
-        {
-            var z = db.zones.Find(q => q.name == n && !db.IsLine(q) && q.points.Count >= 3);
-            if (z != null && TryPoly(plane, z.points, out var h)) holes.Add(h);
-        }
+        var holes = BuildHoles(db, plane);
         var reg = BakeRegistry();
         if (reg == null || reg.entries == null) { _report = "No MapObjectPrototypeRegistry found."; return; }
         var overrides = FindOverrideDatabase();
@@ -1430,8 +1497,7 @@ public class ForestFillWindow : EditorWindow
         sb.Append($"Probe '{S.zone}': {stands:N0} stands ({mixStands:N0} mixed), {instances:N0} trees, {species} species, {sw.ElapsedMilliseconds} ms\n");
         // Density: trees over the zone minus excluded zones (at sea level, before any sea / slope /
         // texture filtering, so it reads a little low where the zone has water or bare rock).
-        double zoneM2 = area.Area();
-        foreach (var h in holes) zoneM2 -= h.Area();
+        double zoneM2 = FreeArea(area, holes);
         if (zoneM2 > 1) sb.Append($"Forest density ≈ {instances / zoneM2:F3} trees/m² over {zoneM2 / 1e6:F2} km² " +
                                   $"(use it as 'Forest density' to replicate; mixes store only species and patchiness).\n");
         foreach (var s in shares)
