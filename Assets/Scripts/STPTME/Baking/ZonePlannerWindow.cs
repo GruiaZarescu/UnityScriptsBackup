@@ -33,6 +33,12 @@ public class ZonePlannerWindow : EditorWindow
     [SerializeField] private Vector2 scroll;
     [SerializeField] private bool showTypes;
     [SerializeField] private int drawType;
+    [SerializeField] private string search = "";
+    [SerializeField] private int typeFilter = -1;        // bit per type index (-1 = all)
+    [SerializeField] private int visFilter;              // 0 all, 1 shown only, 2 hidden only
+    [SerializeField] private int shapeFilter;            // 0 all, 1 areas, 2 lines
+    private static readonly string[] VisFilterNames = { "Shown + hidden", "Shown", "Hidden" };
+    private static readonly string[] ShapeFilterNames = { "Areas + lines", "Areas", "Lines" };
 
     private int _extendZone = -1;          // drawing continues this line zone (draft = its points)
     private bool _extendAtStart;
@@ -171,7 +177,38 @@ public class ZonePlannerWindow : EditorWindow
         float R = (Atlas()?.sphereRadius ?? 7162f) + seaLevel;
         ZoneOverlay.SeaLevel = seaLevel;
 
-        for (int i = 0; i < database.zones.Count; i++)
+        // Search + filters
+        search = EditorGUILayout.TextField(search ?? "", EditorStyles.toolbarSearchField);
+        using (new EditorGUILayout.HorizontalScope())
+        {
+            var typeOnly = new string[database.types.Count];
+            for (int i = 0; i < typeOnly.Length; i++) typeOnly[i] = database.types[i].name;
+            typeFilter = EditorGUILayout.MaskField(typeFilter, typeOnly);
+            shapeFilter = EditorGUILayout.Popup(shapeFilter, ShapeFilterNames);
+            visFilter = EditorGUILayout.Popup(visFilter, VisFilterNames);
+            if (GUILayout.Button(new GUIContent("Clear", "Clear the search and all filters."), EditorStyles.miniButton, GUILayout.Width(42)))
+            { search = ""; typeFilter = -1; shapeFilter = 0; visFilter = 0; GUI.FocusControl(null); }
+        }
+        var shown = new List<int>();
+        for (int i = 0; i < database.zones.Count; i++) if (PassesFilter(database.zones[i])) shown.Add(i);
+        using (new EditorGUILayout.HorizontalScope())
+        {
+            EditorGUILayout.LabelField($"{shown.Count} of {database.zones.Count} zones", EditorStyles.miniLabel);
+            if (GUILayout.Button(new GUIContent("Show these", "Make every zone in this list visible in the Scene view."), EditorStyles.miniButton, GUILayout.Width(74)))
+                SetHidden(shown, false);
+            if (GUILayout.Button(new GUIContent("Hide these", "Hide every zone in this list in the Scene view."), EditorStyles.miniButton, GUILayout.Width(70)))
+                SetHidden(shown, true);
+            if (GUILayout.Button(new GUIContent("Only these", "Show this list, hide every other zone."), EditorStyles.miniButton, GUILayout.Width(70)))
+            {
+                var others = new List<int>();
+                for (int i = 0; i < database.zones.Count; i++) if (!shown.Contains(i)) others.Add(i);
+                Undo.RecordObject(database, "Zone visibility");
+                SetHidden(others, true, false);
+                SetHidden(shown, false, false);
+            }
+        }
+
+        foreach (int i in shown)
         {
             var z = database.zones[i];
             var t = database.TypeOf(z);
@@ -263,6 +300,29 @@ public class ZonePlannerWindow : EditorWindow
                                 "Stitch: hold Ctrl while dragging a point (or clicking while drawing) to snap onto another zone's point. Stitched points (ringed) move together; Shift+drag pulls one off.",
             MessageType.None);
         EditorGUILayout.EndScrollView();
+    }
+
+    /// <summary>Search: every space-separated term must appear (case-insensitive) in the zone's name,
+    /// type, variant or notes. Plus the type / shape / visibility filters.</summary>
+    private bool PassesFilter(ZoneDatabase.Zone z)
+    {
+        if (typeFilter != -1 && (z.type < 0 || z.type >= 32 || (typeFilter & (1 << z.type)) == 0)) return false;
+        bool line = database.IsLine(z);
+        if ((shapeFilter == 1 && line) || (shapeFilter == 2 && !line)) return false;
+        if ((visFilter == 1 && z.hidden) || (visFilter == 2 && !z.hidden)) return false;
+        if (string.IsNullOrWhiteSpace(search)) return true;
+        string hay = $"{z.name} {database.TypeOf(z)?.name} {z.variant} {z.notes}";
+        foreach (var term in search.Split(new[] { ' ' }, System.StringSplitOptions.RemoveEmptyEntries))
+            if (hay.IndexOf(term, System.StringComparison.OrdinalIgnoreCase) < 0) return false;
+        return true;
+    }
+
+    private void SetHidden(List<int> indices, bool hidden, bool record = true)
+    {
+        if (record) Undo.RecordObject(database, "Zone visibility");
+        foreach (int i in indices) database.zones[i].hidden = hidden;
+        EditorUtility.SetDirty(database);
+        SceneView.RepaintAll();
     }
 
     private void CreateDatabase()
