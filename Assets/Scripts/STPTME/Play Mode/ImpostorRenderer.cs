@@ -189,8 +189,7 @@ public class ImpostorRenderer : MonoBehaviour
     // top of per-chunk culling). Read back every frame and summed here.
     private ComputeBuffer cullStatsBuffer;      // 2 uints per bucket
     private ComputeBuffer protoBoundsBuffer;    // float2 per prototype: (centre height, radius)
-    private ComputeBuffer mixHeadersBuffer;     // uint4 per forest mix: (entry offset, count, patchiness·65536, 0)
-    private ComputeBuffer mixEntriesBuffer;     // uint per member: proto | cumulative bound << 16
+    private ComputeBuffer mixTableBuffer;       // uint: 4 header words per mix (abs entry offset, count, patchiness·65536, max LOD dist bits), then entries (proto | cumulative bound << 16)
     private ulong[] cullEmittedSum, cullOutsideSum;
     private int cullStatsSamples;
     private int cullStatsPending;
@@ -857,7 +856,7 @@ public class ImpostorRenderer : MonoBehaviour
     /// makes every mix blotch skip. Problems with a mix are logged once here.</summary>
     private void BuildForestMixBuffers()
     {
-        mixHeadersBuffer?.Release(); mixEntriesBuffer?.Release();
+        mixTableBuffer?.Release();
         var pal = prototypeRegistry != null ? prototypeRegistry.forestMixPalette : null;
         uint[] headers = { 0u, 0u, 0u, 0u }, entries = { 0u };
         int mixCount = 0;
@@ -873,10 +872,34 @@ public class ImpostorRenderer : MonoBehaviour
                     Debug.LogWarning($"[ImpostorRenderer] Forest mix {m} '{pal.MixName(m)}' has problems (renders using its first member's per-blotch settings):\n{problem}");
             }
         }
-        mixHeadersBuffer = new ComputeBuffer(Mathf.Max(1, headers.Length / 4), sizeof(uint) * 4);
-        mixHeadersBuffer.SetData(headers);
-        mixEntriesBuffer = new ComputeBuffer(Mathf.Max(1, entries.Length), sizeof(uint));
-        mixEntriesBuffer.SetData(entries);
+        // Single table: headers (entry offsets made absolute, w = largest max-LOD distance of the members,
+        // for distance-path mixes) followed by the entries.
+        int hLen = Mathf.Max(4, headers.Length);
+        var table = new uint[hLen + Mathf.Max(1, entries.Length)];
+        for (int m = 0; m * 4 < headers.Length; m++)
+        {
+            table[m * 4]     = headers[m * 4] + (uint)hLen;
+            table[m * 4 + 1] = headers[m * 4 + 1];
+            table[m * 4 + 2] = headers[m * 4 + 2];
+            float maxDist = 0f;
+            for (uint k = 0; k < headers[m * 4 + 1]; k++)
+            {
+                int proto = (int)(entries[headers[m * 4] + k] & 0xFFFFu);
+                var me = prototypeRegistry != null ? prototypeRegistry.GetEntry(proto) : null;
+                if (me != null && me.useDistanceLOD && me.lodDistancesVariable != null && me.lodDistancesVariable.Length > 0)
+                {
+                    float d = me.lodDistancesVariable[me.lodDistancesVariable.Length - 1];
+                    var bs = me.lodBandSettings;
+                    if (bs != null && bs.Length >= me.lodDistancesVariable.Length && bs[me.lodDistancesVariable.Length - 1] != null)
+                        d += bs[me.lodDistancesVariable.Length - 1].transitionWidth;   // dissolve zone (upper bound of the half-width)
+                    maxDist = Mathf.Max(maxDist, d);
+                }
+            }
+            table[m * 4 + 3] = System.BitConverter.ToUInt32(System.BitConverter.GetBytes(maxDist), 0);
+        }
+        for (int i = 0; i < entries.Length; i++) table[hLen + i] = entries[i];
+        mixTableBuffer = new ComputeBuffer(table.Length, sizeof(uint));
+        mixTableBuffer.SetData(table);
         impostorSolverCompute.SetInt("_MixCount", mixCount);
     }
 
@@ -2537,8 +2560,9 @@ public class ImpostorRenderer : MonoBehaviour
         impostorSolverCompute.SetBuffer(kernelFillArgs, "_ShadowGroupLimits", shadowGroupLimitsBuffer);
         impostorSolverCompute.SetBuffer(kernelFillArgs, "_ShadowArgs", shadowArgsBuffer);
         impostorSolverCompute.SetBuffer(kernelFillArgs, "_ShadowDrawGroup", shadowDrawGroupBuffer);
-        impostorSolverCompute.SetBuffer(kernelExpand, "_MixHeaders", mixHeadersBuffer);
-        impostorSolverCompute.SetBuffer(kernelExpand, "_MixEntries", mixEntriesBuffer);
+        impostorSolverCompute.SetBuffer(kernelExpand, "_MixTable", mixTableBuffer);
+        impostorSolverCompute.SetBuffer(kernelCountDistance, "_MixTable", mixTableBuffer);      // distance-path mixes
+        impostorSolverCompute.SetBuffer(kernelGenerateDistance, "_MixTable", mixTableBuffer);
 
         // ---- Count kernel (Phase A) ----
         impostorSolverCompute.SetBuffer(kernelCountDistance, ShaderIDs.ChunkVisibilityBuffer, chunkVisibilityBuffer);
@@ -2714,10 +2738,9 @@ public class ImpostorRenderer : MonoBehaviour
         cullStatsBuffer?.Release();           cullStatsBuffer = null;
         hizDummyPyramid?.Release();           hizDummyPyramid = null;
         protoBoundsBuffer?.Release();         protoBoundsBuffer = null;
-        mixHeadersBuffer?.Release();          mixHeadersBuffer = null;
+        mixTableBuffer?.Release();            mixTableBuffer = null;
         bucketCullableBuffer?.Release();      bucketCullableBuffer = null;
         ReleaseShadowBuffers();
-        mixEntriesBuffer?.Release();          mixEntriesBuffer = null;
         bucketLimitsBuffer?.Release();        bucketLimitsBuffer = null;
         bucketMapBuffer?.Release();           bucketMapBuffer = null;
         blotchOffsetBuffer?.Release();        blotchOffsetBuffer = null;

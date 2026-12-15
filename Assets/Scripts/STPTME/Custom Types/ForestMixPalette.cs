@@ -164,8 +164,11 @@ namespace CustomTypes
                 var e = registry != null ? registry.GetEntry(mb.prototypeIndex) : null;
                 if (e == null) { sb.AppendLine($"Member {mb.prototypeIndex} has no registry entry."); continue; }
                 if (!e.shouldInstance || !e.IsValid) sb.AppendLine($"'{e.name}' is not GPU-instanced (shouldInstance off or no LOD meshes).");
-                if (e.useDistanceLOD) sb.AppendLine($"'{e.name}' uses distance LOD; mixes only support chunk-ring LOD.");
                 if (first == null) { first = e; firstIdx = mb.prototypeIndex; continue; }
+                // A mix blotch runs on ONE path: the distance path (useDistanceLOD: ground cover) or the chunk path
+                // (chunk rings or per-instance distance LOD, which may be mixed freely).
+                if (e.useDistanceLOD != first.useDistanceLOD)
+                    sb.AppendLine($"'{e.name}' {(e.useDistanceLOD ? "is" : "is not")} on the distance path (useDistanceLOD) but '{first.name}' {(first.useDistanceLOD ? "is" : "is not")}: one mix can't span both paths.");
                 if (e.instanceAlways != first.instanceAlways) sb.AppendLine($"'{e.name}' instanceAlways differs from '{first.name}'.");
                 if (e.UsesPrefabBubble != first.UsesPrefabBubble) sb.AppendLine($"'{e.name}' prefab-bubble status differs from '{first.name}' (one has a prefab, the other not).");
                 if (e.conflictCategory != first.conflictCategory) sb.AppendLine($"'{e.name}' conflict category differs from '{first.name}'.");

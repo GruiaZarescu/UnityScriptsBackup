@@ -696,10 +696,12 @@ uint UnpackConflict(uint m) { return (m >> BLOTCH_CONFLICT_SHIFT) & BLOTCH_CONFL
 bool IsMixBlotch(uint m)    { return (m & BLOTCH_MIX_FLAG) != 0; }
 
 // ---- Forest mixes (ForestMixPalette.cs) ----
-// _MixHeaders[mix] = (entry offset, member count, patchiness·65536, 0); _MixEntries = proto | cumulative
-// bound << 16. Integer-only pick so the CPU (prefab bubble) gets exactly the same species.
-StructuredBuffer<uint4> _MixHeaders;
-StructuredBuffer<uint>  _MixEntries;
+// One table, one buffer slot (the expand and distance kernels sit at D3D11's 32-buffer limit):
+// header of mix m = _MixTable[m*4 .. m*4+3] = (absolute entry offset, member count, patchiness·65536,
+// largest max-LOD distance of its members as float bits — used by distance-path mixes); entries =
+// proto | cumulative bound << 16. Integer-only pick so the CPU (prefab bubble) gets exactly the same species.
+StructuredBuffer<uint> _MixTable;
+uint4 MixHeader(uint m) { uint b = m * 4u; return uint4(_MixTable[b], _MixTable[b + 1u], _MixTable[b + 2u], _MixTable[b + 3u]); }
 uint _MixCount;
 #define MIX_GOLDEN_STEP 40503u   // 0.6180339887 * 65536
 bool IsInstanceAlways(uint protoIdx) { return (_ProtoFlags[protoIdx] & 2u) != 0; }
@@ -1131,19 +1133,19 @@ uint MixBlotchHash(uint seedAndDensity, uint packedPos)
 uint MixRepresentative(uint mixIdx)
 {
     if (mixIdx >= _MixCount) return 0xFFFFFFFFu;
-    uint4 h = _MixHeaders[mixIdx];
-    return h.y == 0u ? 0xFFFFFFFFu : (_MixEntries[h.x] & 0xFFFFu);
+    uint4 h = MixHeader(mixIdx);
+    return h.y == 0u ? 0xFFFFFFFFu : (_MixTable[h.x] & 0xFFFFu);
 }
 // Species of instance `inst`: one species for the whole blotch on patch blotches, otherwise the
 // golden-ratio sequence through the cumulative weights. Caller guarantees mixIdx < _MixCount.
 uint MixPick(uint mixIdx, uint hb, uint inst)
 {
-    uint4 h = _MixHeaders[mixIdx];
+    uint4 h = MixHeader(mixIdx);
     uint u = (hb & 0xFFFFu) < h.z ? (hb >> 16) : (((hb >> 16) + inst * MIX_GOLDEN_STEP) & 0xFFFFu);
     uint last = h.y - 1u;
     [loop] for (uint i = 0; i < h.y; i++)
     {
-        uint e = _MixEntries[h.x + i];
+        uint e = _MixTable[h.x + i];
         if (u < (e >> 16) || i == last) return e & 0xFFFFu;
     }
     return 0xFFFFFFFFu;
@@ -1465,8 +1467,12 @@ void CSCountDistanceBlotches(uint3 gid : SV_GroupID, uint3 gtid : SV_GroupThread
     for (uint bi = range.start + t; bi < range.start + range.count; bi += 256)
     {
         BlotchData bl = _GlobalBlotchBuffer[bi];
-        if (IsMixBlotch(bl.packedMeta)) continue; // mixes are chunk-mode only
         uint protoIdx = UnpackProto(bl.packedMeta);
+        // Mixes: members share the path (validated), the first one decides it. Range and keep bound
+        // below are taken over ALL members so every species of the mix gets enough instances.
+        bool isMix = IsMixBlotch(bl.packedMeta);
+        uint mixIdx = protoIdx;
+        if (isMix) { protoIdx = MixRepresentative(mixIdx); if (protoIdx == 0xFFFFFFFFu) continue; }
         if (_ProtoLODModeBuffer[protoIdx] != 1u) continue; // distance-mode only
 
         uint face = UnpackFace(bl.packedMeta);
@@ -1495,7 +1501,8 @@ void CSCountDistanceBlotches(uint3 gid : SV_GroupID, uint3 gtid : SV_GroupThread
         // conservative (it may let through blotches that CSGenerateDistanceInstances then culls
         // precisely via the real heightmap-sampled instDist, which is harmless), but can no longer
         // wrongly reject one that is genuinely in range.
-        bool blotchInRange = (centerDist - radius <= GetMaxLODDistance(protoIdx) + vis.boundHalfH);
+        float maxLODDist = isMix ? asfloat(MixHeader(mixIdx).w) : GetMaxLODDistance(protoIdx);
+        bool blotchInRange = (centerDist - radius <= maxLODDist + vis.boundHalfH);
 
         // Traces the BLOTCH-LEVEL gate, one level upstream of CSGenerateDistanceInstances.
         // If this never fires with blotchInRange==true near the player, no BatchItem is ever
@@ -1530,7 +1537,16 @@ void CSCountDistanceBlotches(uint3 gid : SV_GroupID, uint3 gtid : SV_GroupThread
         // in dispatch order: grass appearing as isolated circular clumps.
         uint icFull = BlotchFullInstanceCount(radius, density);
         float slack = radius + vis.boundHalfH + 1.0;
-        float maxKeep = MaxKeepFractionInRange(protoIdx, max(centerDist - slack, 0.0), centerDist + slack);
+        float maxKeep;
+        if (!isMix) maxKeep = MaxKeepFractionInRange(protoIdx, max(centerDist - slack, 0.0), centerDist + slack);
+        else
+        {
+            uint4 mh = MixHeader(mixIdx);
+            maxKeep = 0.0;
+            [loop] for (uint mi = 0; mi < mh.y && maxKeep < 0.999; mi++)
+                maxKeep = max(maxKeep, MaxKeepFractionInRange(_MixTable[mh.x + mi] & 0xFFFFu,
+                                                              max(centerDist - slack, 0.0), centerDist + slack));
+        }
         uint icMax = maxKeep >= 0.999 ? icFull : min(icFull, (uint)ceil(icFull * maxKeep));
         if (icMax == 0) continue;
 
@@ -1586,6 +1602,13 @@ void CSGenerateDistanceInstances(uint3 gid : SV_GroupID, uint3 gtid : SV_GroupTh
 
     BlotchData bl = _GlobalBlotchBuffer[item.blotchIndex];
     uint protoIdx = UnpackProto(bl.packedMeta);
+    // Mix blotch: this instance's species (same pick as the chunk path); from here on everything is per
+    // prototype as before (its own LOD bands, keep, bucket, size).
+    if (IsMixBlotch(bl.packedMeta))
+    {
+        protoIdx = MixPick(protoIdx, MixBlotchHash(bl.seedAndDensity, bl.packedPos), inst);
+        if (protoIdx == 0xFFFFFFFFu) return;
+    }
     uint face = UnpackFace(bl.packedMeta);
     float base_lx = (bl.packedPos & 0xFFFFu) / 65535.0;
     float base_lz = ((bl.packedPos >> 16) & 0xFFFFu) / 65535.0;
