@@ -290,7 +290,8 @@ public class LODModeABTest : MonoBehaviour
         foreach (var se in snap.entries)
         {
             var e = reg.entries[se.index];
-            if (v == Variant.ChunkRing) { e.useDistanceLOD = se.useDistanceLOD; e.distanceLODInExpand = se.distanceLODInExpand; e.lodDistancesVariable = se.distances; e.lodBandSettings = se.bands; }
+            // ChunkRing = real chunk rings even after PerInstanceLODConverter (flag forced off; tables restored).
+            if (v == Variant.ChunkRing) { e.useDistanceLOD = se.useDistanceLOD; e.distanceLODInExpand = false; e.lodDistancesVariable = se.distances; e.lodBandSettings = se.bands; }
             else
             {
                 bool expand = v >= Variant.ExpandEqualArea;
