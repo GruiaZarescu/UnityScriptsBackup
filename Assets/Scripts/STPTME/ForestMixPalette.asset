@@ -38,3 +38,714 @@ MonoBehaviour:
       weight: 0.006
     - prototypeIndex: 2
       weight: 0.005
+  - name: Blue Spruce - Objects
+    patchiness: 0.3
+    members:
+    - prototypeIndex: 42
+      weight: 86.3
+    - prototypeIndex: 44
+      weight: 4
+    - prototypeIndex: 6
+      weight: 2
+    - prototypeIndex: 75
+      weight: 1.5
+    - prototypeIndex: 76
+      weight: 1.5
+    - prototypeIndex: 77
+      weight: 0.5
+    - prototypeIndex: 78
+      weight: 0.3
+    - prototypeIndex: 65
+      weight: 1
+    - prototypeIndex: 128
+      weight: 0.6
+    - prototypeIndex: 124
+      weight: 0.5
+    - prototypeIndex: 137
+      weight: 0.4
+    - prototypeIndex: 131
+      weight: 0.4
+    - prototypeIndex: 134
+      weight: 0.1
+    - prototypeIndex: 56
+      weight: 0.3
+    - prototypeIndex: 57
+      weight: 0.3
+    - prototypeIndex: 58
+      weight: 0.3
+  - name: Blue Spruce - Ground cover
+    patchiness: 0.5
+    members:
+    - prototypeIndex: 94
+      weight: 40
+    - prototypeIndex: 93
+      weight: 17
+    - prototypeIndex: 95
+      weight: 16
+    - prototypeIndex: 91
+      weight: 13
+    - prototypeIndex: 92
+      weight: 13
+    - prototypeIndex: 71
+      weight: 0.9
+    - prototypeIndex: 32
+      weight: 0.1
+  - name: Dark - Objects
+    patchiness: 0.3
+    members:
+    - prototypeIndex: 1
+      weight: 82
+    - prototypeIndex: 44
+      weight: 2.5
+    - prototypeIndex: 73
+      weight: 1.2
+    - prototypeIndex: 74
+      weight: 1.2
+    - prototypeIndex: 75
+      weight: 1.5
+    - prototypeIndex: 76
+      weight: 1.5
+    - prototypeIndex: 77
+      weight: 0.6
+    - prototypeIndex: 78
+      weight: 0.1
+    - prototypeIndex: 79
+      weight: 0.8
+    - prototypeIndex: 80
+      weight: 0.5
+    - prototypeIndex: 81
+      weight: 0.5
+    - prototypeIndex: 62
+      weight: 1.5
+    - prototypeIndex: 63
+      weight: 1.5
+    - prototypeIndex: 64
+      weight: 0.6
+    - prototypeIndex: 129
+      weight: 1
+    - prototypeIndex: 125
+      weight: 0.8
+    - prototypeIndex: 138
+      weight: 0.7
+    - prototypeIndex: 132
+      weight: 0.7
+    - prototypeIndex: 135
+      weight: 0.3
+    - prototypeIndex: 56
+      weight: 0.3
+    - prototypeIndex: 57
+      weight: 0.3
+    - prototypeIndex: 58
+      weight: 0.3
+    - prototypeIndex: 96
+      weight: 0.1
+    - prototypeIndex: 99
+      weight: 0.05
+  - name: Dark - Ground cover
+    patchiness: 0.5
+    members:
+    - prototypeIndex: 94
+      weight: 30
+    - prototypeIndex: 93
+      weight: 20
+    - prototypeIndex: 95
+      weight: 15
+    - prototypeIndex: 91
+      weight: 12
+    - prototypeIndex: 92
+      weight: 12
+    - prototypeIndex: 69
+      weight: 4
+    - prototypeIndex: 87
+      weight: 4
+    - prototypeIndex: 98
+      weight: 3
+  - name: Fir - Objects
+    patchiness: 0.3
+    members:
+    - prototypeIndex: 0
+      weight: 80
+    - prototypeIndex: 1
+      weight: 2
+    - prototypeIndex: 6
+      weight: 5
+    - prototypeIndex: 113
+      weight: 0.5
+    - prototypeIndex: 62
+      weight: 1.5
+    - prototypeIndex: 63
+      weight: 1.5
+    - prototypeIndex: 64
+      weight: 0.8
+    - prototypeIndex: 73
+      weight: 1
+    - prototypeIndex: 74
+      weight: 1
+    - prototypeIndex: 75
+      weight: 1.2
+    - prototypeIndex: 76
+      weight: 1.2
+    - prototypeIndex: 77
+      weight: 0.8
+    - prototypeIndex: 78
+      weight: 0.5
+    - prototypeIndex: 79
+      weight: 0.8
+    - prototypeIndex: 80
+      weight: 0.6
+    - prototypeIndex: 81
+      weight: 0.6
+    - prototypeIndex: 111
+      weight: 0.5
+    - prototypeIndex: 109
+      weight: 0.4
+    - prototypeIndex: 112
+      weight: 0.3
+    - prototypeIndex: 114
+      weight: 0.3
+    - prototypeIndex: 115
+      weight: 0.1
+    - prototypeIndex: 117
+      weight: 0.3
+    - prototypeIndex: 118
+      weight: 0.3
+    - prototypeIndex: 119
+      weight: 0.3
+    - prototypeIndex: 96
+      weight: 0.1
+    - prototypeIndex: 99
+      weight: 0.05
+  - name: Fir - Ground cover
+    patchiness: 0.5
+    members:
+    - prototypeIndex: 91
+      weight: 15
+    - prototypeIndex: 92
+      weight: 15
+    - prototypeIndex: 93
+      weight: 25
+    - prototypeIndex: 94
+      weight: 5
+    - prototypeIndex: 116
+      weight: 15
+    - prototypeIndex: 68
+      weight: 2
+    - prototypeIndex: 69
+      weight: 2
+    - prototypeIndex: 70
+      weight: 2
+    - prototypeIndex: 71
+      weight: 2
+    - prototypeIndex: 72
+      weight: 2
+    - prototypeIndex: 87
+      weight: 3
+    - prototypeIndex: 88
+      weight: 2
+    - prototypeIndex: 89
+      weight: 2
+    - prototypeIndex: 98
+      weight: 2
+  - name: Oak - Objects
+    patchiness: 0.3
+    members:
+    - prototypeIndex: 2
+      weight: 78
+    - prototypeIndex: 3
+      weight: 2
+    - prototypeIndex: 4
+      weight: 2
+    - prototypeIndex: 6
+      weight: 2
+    - prototypeIndex: 37
+      weight: 0.5
+    - prototypeIndex: 38
+      weight: 0.5
+    - prototypeIndex: 43
+      weight: 1
+    - prototypeIndex: 45
+      weight: 0.7
+    - prototypeIndex: 46
+      weight: 0.7
+    - prototypeIndex: 47
+      weight: 0.7
+    - prototypeIndex: 107
+      weight: 0.5
+    - prototypeIndex: 108
+      weight: 0.2
+    - prototypeIndex: 105
+      weight: 0.6
+    - prototypeIndex: 104
+      weight: 0.7
+    - prototypeIndex: 106
+      weight: 0.5
+    - prototypeIndex: 56
+      weight: 0.3
+    - prototypeIndex: 57
+      weight: 0.3
+    - prototypeIndex: 58
+      weight: 0.3
+    - prototypeIndex: 110
+      weight: 0.6
+    - prototypeIndex: 62
+      weight: 1.5
+    - prototypeIndex: 63
+      weight: 1.5
+    - prototypeIndex: 64
+      weight: 1.5
+    - prototypeIndex: 73
+      weight: 0.8
+    - prototypeIndex: 74
+      weight: 0.8
+    - prototypeIndex: 75
+      weight: 1
+    - prototypeIndex: 76
+      weight: 1
+    - prototypeIndex: 77
+      weight: 0.4
+    - prototypeIndex: 78
+      weight: 0.2
+    - prototypeIndex: 79
+      weight: 0.6
+    - prototypeIndex: 80
+      weight: 0.4
+    - prototypeIndex: 81
+      weight: 0.4
+  - name: Oak - Ground cover
+    patchiness: 0.5
+    members:
+    - prototypeIndex: 68
+      weight: 4
+    - prototypeIndex: 69
+      weight: 4
+    - prototypeIndex: 70
+      weight: 4
+    - prototypeIndex: 71
+      weight: 4
+    - prototypeIndex: 72
+      weight: 4
+    - prototypeIndex: 87
+      weight: 4
+    - prototypeIndex: 88
+      weight: 1.5
+    - prototypeIndex: 89
+      weight: 1.5
+    - prototypeIndex: 91
+      weight: 15
+    - prototypeIndex: 92
+      weight: 15
+    - prototypeIndex: 95
+      weight: 18
+    - prototypeIndex: 98
+      weight: 3
+  - name: Light - Objects
+    patchiness: 0.3
+    members:
+    - prototypeIndex: 45
+      weight: 25
+    - prototypeIndex: 46
+      weight: 33
+    - prototypeIndex: 47
+      weight: 33
+    - prototypeIndex: 2
+      weight: 1
+    - prototypeIndex: 6
+      weight: 1
+    - prototypeIndex: 49
+      weight: 0.1
+    - prototypeIndex: 50
+      weight: 0.3
+    - prototypeIndex: 133
+      weight: 0.25
+    - prototypeIndex: 136
+      weight: 0.05
+    - prototypeIndex: 126
+      weight: 0.3
+    - prototypeIndex: 130
+      weight: 0.3
+    - prototypeIndex: 139
+      weight: 0.25
+    - prototypeIndex: 121
+      weight: 0.3
+    - prototypeIndex: 122
+      weight: 0.3
+    - prototypeIndex: 123
+      weight: 0.3
+    - prototypeIndex: 127
+      weight: 0.2
+    - prototypeIndex: 62
+      weight: 1.5
+    - prototypeIndex: 63
+      weight: 1.5
+    - prototypeIndex: 64
+      weight: 2.5
+    - prototypeIndex: 73
+      weight: 0.4
+    - prototypeIndex: 74
+      weight: 0.4
+    - prototypeIndex: 75
+      weight: 0.6
+    - prototypeIndex: 76
+      weight: 0.6
+    - prototypeIndex: 79
+      weight: 0.3
+    - prototypeIndex: 100
+      weight: 0.1
+  - name: Light - Ground cover
+    patchiness: 0.5
+    members:
+    - prototypeIndex: 69
+      weight: 10
+    - prototypeIndex: 70
+      weight: 10
+    - prototypeIndex: 120
+      weight: 25
+    - prototypeIndex: 98
+      weight: 4
+    - prototypeIndex: 87
+      weight: 3
+    - prototypeIndex: 88
+      weight: 2
+    - prototypeIndex: 89
+      weight: 2
+  - name: Jungle - Objects
+    patchiness: 0.3
+    members:
+    - prototypeIndex: 2
+      weight: 0.5
+    - prototypeIndex: 7
+      weight: 0.1
+    - prototypeIndex: 43
+      weight: 4
+    - prototypeIndex: 48
+      weight: 0.5
+    - prototypeIndex: 50
+      weight: 0.1
+    - prototypeIndex: 51
+      weight: 0.8
+    - prototypeIndex: 52
+      weight: 0.4
+    - prototypeIndex: 62
+      weight: 2
+    - prototypeIndex: 63
+      weight: 2
+    - prototypeIndex: 64
+      weight: 0.4
+    - prototypeIndex: 6
+      weight: 4
+    - prototypeIndex: 73
+      weight: 1.2
+    - prototypeIndex: 74
+      weight: 1.2
+    - prototypeIndex: 75
+      weight: 1.5
+    - prototypeIndex: 76
+      weight: 1.5
+    - prototypeIndex: 77
+      weight: 0.8
+    - prototypeIndex: 78
+      weight: 0.6
+    - prototypeIndex: 79
+      weight: 1
+    - prototypeIndex: 80
+      weight: 0.8
+    - prototypeIndex: 81
+      weight: 0.8
+    - prototypeIndex: 12
+      weight: 0.638
+    - prototypeIndex: 13
+      weight: 0.535
+    - prototypeIndex: 14
+      weight: 0.832
+    - prototypeIndex: 15
+      weight: 0.488
+    - prototypeIndex: 16
+      weight: 0.764
+    - prototypeIndex: 17
+      weight: 0.663
+    - prototypeIndex: 18
+      weight: 0.48
+    - prototypeIndex: 19
+      weight: 0.747
+    - prototypeIndex: 20
+      weight: 0.468
+    - prototypeIndex: 21
+      weight: 0.703
+    - prototypeIndex: 22
+      weight: 0.487
+    - prototypeIndex: 23
+      weight: 0.499
+    - prototypeIndex: 24
+      weight: 0.697
+    - prototypeIndex: 4
+      weight: 44.07
+    - prototypeIndex: 3
+      weight: 23.73
+  - name: Jungle - Ground cover
+    patchiness: 0.5
+    members:
+    - prototypeIndex: 66
+      weight: 25
+    - prototypeIndex: 67
+      weight: 25
+    - prototypeIndex: 70
+      weight: 2
+    - prototypeIndex: 91
+      weight: 12
+    - prototypeIndex: 92
+      weight: 12
+    - prototypeIndex: 95
+      weight: 12
+    - prototypeIndex: 98
+      weight: 3
+    - prototypeIndex: 101
+      weight: 1
+  - name: Swamp Jungle - Objects
+    patchiness: 0.3
+    members:
+    - prototypeIndex: 4
+      weight: 0.65
+    - prototypeIndex: 3
+      weight: 0.35
+    - prototypeIndex: 2
+      weight: 0.2
+    - prototypeIndex: 43
+      weight: 1
+    - prototypeIndex: 7
+      weight: 0.1
+    - prototypeIndex: 48
+      weight: 0.3
+    - prototypeIndex: 50
+      weight: 0.05
+    - prototypeIndex: 51
+      weight: 0.3
+    - prototypeIndex: 52
+      weight: 0.1
+    - prototypeIndex: 62
+      weight: 3
+    - prototypeIndex: 63
+      weight: 3
+    - prototypeIndex: 64
+      weight: 0.2
+    - prototypeIndex: 90
+      weight: 0.2
+    - prototypeIndex: 12
+      weight: 0.099
+    - prototypeIndex: 13
+      weight: 0.055
+    - prototypeIndex: 14
+      weight: 0.061
+    - prototypeIndex: 15
+      weight: 0.087
+    - prototypeIndex: 16
+      weight: 0.107
+    - prototypeIndex: 17
+      weight: 0.083
+    - prototypeIndex: 18
+      weight: 0.072
+    - prototypeIndex: 19
+      weight: 0.109
+    - prototypeIndex: 20
+      weight: 0.05
+    - prototypeIndex: 21
+      weight: 0.101
+    - prototypeIndex: 22
+      weight: 0.065
+    - prototypeIndex: 23
+      weight: 0.056
+    - prototypeIndex: 24
+      weight: 0.055
+    - prototypeIndex: 36
+      weight: 89.55
+  - name: Swamp Jungle - Ground cover
+    patchiness: 0.5
+    members:
+    - prototypeIndex: 66
+      weight: 28
+    - prototypeIndex: 67
+      weight: 28
+    - prototypeIndex: 102
+      weight: 8
+    - prototypeIndex: 103
+      weight: 8
+    - prototypeIndex: 101
+      weight: 3
+    - prototypeIndex: 86
+      weight: 6
+    - prototypeIndex: 85
+      weight: 6
+    - prototypeIndex: 98
+      weight: 2
+  - name: Beach Jungle - Objects
+    patchiness: 0.3
+    members:
+    - prototypeIndex: 7
+      weight: 35
+    - prototypeIndex: 3
+      weight: 12
+    - prototypeIndex: 2
+      weight: 0.4
+    - prototypeIndex: 43
+      weight: 3
+    - prototypeIndex: 48
+      weight: 0.4
+    - prototypeIndex: 50
+      weight: 0.1
+    - prototypeIndex: 36
+      weight: 3
+    - prototypeIndex: 51
+      weight: 0.6
+    - prototypeIndex: 52
+      weight: 0.3
+    - prototypeIndex: 62
+      weight: 2
+    - prototypeIndex: 63
+      weight: 2
+    - prototypeIndex: 64
+      weight: 0.4
+    - prototypeIndex: 6
+      weight: 3
+    - prototypeIndex: 90
+      weight: 0.05
+    - prototypeIndex: 73
+      weight: 0.9
+    - prototypeIndex: 74
+      weight: 0.9
+    - prototypeIndex: 75
+      weight: 1.12
+    - prototypeIndex: 76
+      weight: 1.12
+    - prototypeIndex: 77
+      weight: 0.6
+    - prototypeIndex: 78
+      weight: 0.45
+    - prototypeIndex: 79
+      weight: 0.75
+    - prototypeIndex: 80
+      weight: 0.6
+    - prototypeIndex: 81
+      weight: 0.6
+    - prototypeIndex: 12
+      weight: 0.425
+    - prototypeIndex: 13
+      weight: 0.629
+    - prototypeIndex: 14
+      weight: 0.374
+    - prototypeIndex: 15
+      weight: 0.535
+    - prototypeIndex: 16
+      weight: 0.558
+    - prototypeIndex: 17
+      weight: 0.451
+    - prototypeIndex: 18
+      weight: 0.521
+    - prototypeIndex: 19
+      weight: 0.326
+    - prototypeIndex: 20
+      weight: 0.325
+    - prototypeIndex: 21
+      weight: 0.384
+    - prototypeIndex: 22
+      weight: 0.574
+    - prototypeIndex: 23
+      weight: 0.473
+    - prototypeIndex: 24
+      weight: 0.427
+    - prototypeIndex: 4
+      weight: 24.71
+  - name: Beach Jungle - Ground cover
+    patchiness: 0.5
+    members:
+    - prototypeIndex: 66
+      weight: 22
+    - prototypeIndex: 67
+      weight: 22
+    - prototypeIndex: 70
+      weight: 2
+    - prototypeIndex: 91
+      weight: 12
+    - prototypeIndex: 92
+      weight: 12
+    - prototypeIndex: 95
+      weight: 12
+    - prototypeIndex: 98
+      weight: 3
+    - prototypeIndex: 101
+      weight: 1
+    - prototypeIndex: 86
+      weight: 2
+    - prototypeIndex: 103
+      weight: 3
+  - name: Cherry - Objects (placeholder)
+    patchiness: 0.3
+    members:
+    - prototypeIndex: 39
+      weight: 28
+    - prototypeIndex: 40
+      weight: 28
+    - prototypeIndex: 41
+      weight: 28
+    - prototypeIndex: 2
+      weight: 5
+    - prototypeIndex: 6
+      weight: 1
+    - prototypeIndex: 62
+      weight: 2
+    - prototypeIndex: 63
+      weight: 2
+    - prototypeIndex: 75
+      weight: 1
+    - prototypeIndex: 76
+      weight: 1
+    - prototypeIndex: 79
+      weight: 0.5
+    - prototypeIndex: 104
+      weight: 0.5
+    - prototypeIndex: 105
+      weight: 0.4
+    - prototypeIndex: 56
+      weight: 0.3
+    - prototypeIndex: 57
+      weight: 0.3
+    - prototypeIndex: 58
+      weight: 0.3
+  - name: Cherry - Ground cover (placeholder)
+    patchiness: 0.5
+    members:
+    - prototypeIndex: 69
+      weight: 8
+    - prototypeIndex: 72
+      weight: 8
+    - prototypeIndex: 68
+      weight: 4
+    - prototypeIndex: 91
+      weight: 15
+    - prototypeIndex: 92
+      weight: 15
+    - prototypeIndex: 95
+      weight: 15
+    - prototypeIndex: 87
+      weight: 3
+    - prototypeIndex: 88
+      weight: 2
+  - name: Savanna - Objects (placeholder)
+    patchiness: 0.3
+    members:
+    - prototypeIndex: 5
+      weight: 46
+    - prototypeIndex: 3
+      weight: 33
+    - prototypeIndex: 4
+      weight: 11
+    - prototypeIndex: 1
+      weight: 4.5
+    - prototypeIndex: 6
+      weight: 2
+    - prototypeIndex: 75
+      weight: 1
+    - prototypeIndex: 76
+      weight: 1
+    - prototypeIndex: 79
+      weight: 1
+    - prototypeIndex: 62
+      weight: 0.5

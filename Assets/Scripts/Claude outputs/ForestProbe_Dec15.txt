@@ -1,0 +1,195 @@
+atlas null=False
+=== [Dark] Probe 'Top Island Dark Forest': 254,699 stands (0 mixed), 254,699 trees, 18 species, 1675 ms
+Forest density ≈ 0.041 trees/m² over 6.19 km² (use it as 'Forest density' to replicate; mixes store only species and patchiness).
+  Tree02Rework                   91.5%   (233,174)
+  BasicTree 549                   3.9%   (9,938)
+  Tree05Rework                    1.8%   (4,710)
+  Tree03Rework                    1.0%   (2,641)
+  Tree04Rework                    0.8%   (1,982)
+  Rock05Rework                    0.3%   (821)
+  Tree01ReworkSavana              0.2%   (448)
+  Tree_SilverBirch_02             0.1%   (371)
+  Tree_PaperBirch_01              0.1%   (155)
+  Tree01Rework                    0.1%   (142)
+  BasicTree 58                    0.0%   (109)
+  BasicTree 42                    0.0%   (67)
+  BasicTree 424                   0.0%   (62)
+  BasicTree 59                    0.0%   (26)
+  BasicTree 446                   0.0%   (25)
+  Tree_SilverBirch_01             0.0%   (23)
+  BasicTree 489                   0.0%   (3)
+  BasicTree 488                   0.0%   (2)
+Shannon H = 0.425, evenness J = 0.147 (1 = all species equally common)
+Dispersion index D = 13.33 over 2,564 cells of 50 m (patchy).
+Suggested patchiness ≈ 1.00 (D / 1.0 trees per stand).
+=== [Oak] Probe 'Top Island Oak Forest': 68,359 stands (0 mixed), 68,359 trees, 9 species, 179 ms
+Forest density ≈ 0.024 trees/m² over 2.84 km² (use it as 'Forest density' to replicate; mixes store only species and patchiness).
+  Tree03Rework                   95.7%   (65,420)
+  Tree01Rework                    1.8%   (1,244)
+  Tree_PaperBirch_01              1.0%   (667)
+  Tree04Rework                    0.9%   (603)
+  Tree_SilverBirch_02             0.5%   (368)
+  Tree02Rework                    0.1%   (36)
+  BasicTree 549                   0.0%   (10)
+  Tree_SilverBirch_01             0.0%   (7)
+  Tree_Apple                      0.0%   (4)
+Shannon H = 0.237, evenness J = 0.108 (1 = all species equally common)
+Dispersion index D = 7.74 over 1,157 cells of 50 m (patchy).
+Suggested patchiness ≈ 1.00 (D / 1.0 trees per stand).
+=== [Birch] Probe 'Top Island Light Forest': 23,373 stands (0 mixed), 23,373 trees, 7 species, 72 ms
+Forest density ≈ 0.071 trees/m² over 0.33 km² (use it as 'Forest density' to replicate; mixes store only species and patchiness).
+  Tree_PaperBirch_01             59.4%   (13,877)
+  Tree_SilverBirch_01            34.5%   (8,064)
+  Tree_SilverBirch_02             3.7%   (876)
+  Tree03Rework                    1.5%   (349)
+  Tree01Rework                    0.6%   (137)
+  Tree04Rework                    0.2%   (56)
+  Tree02Rework                    0.1%   (14)
+Shannon H = 0.912, evenness J = 0.468 (1 = all species equally common)
+Dispersion index D = 10.94 over 159 cells of 50 m (patchy).
+Suggested patchiness ≈ 1.00 (D / 1.0 trees per stand).
+=== [Jungle] Probe 'Top Island Jungle': 336,064 stands (0 mixed), 336,064 trees, 19 species, 392 ms
+Forest density ≈ 0.053 trees/m² over 6.35 km² (use it as 'Forest density' to replicate; mixes store only species and patchiness).
+  Tree01Rework                   51.5%   (173,066)
+  Tree04Rework                   37.4%   (125,631)
+  BasicTree 424                   1.9%   (6,381)
+  BasicTree 488                   1.7%   (5,879)
+  BasicTree 42                    1.7%   (5,876)
+  BasicTree 59                    1.0%   (3,302)
+  BasicTree 58                    1.0%   (3,266)
+  BasicTree 489                   0.8%   (2,780)
+  BasicTree 456                   0.7%   (2,400)
+  BasicTree 446                   0.6%   (1,990)
+  Tree03Rework                    0.5%   (1,816)
+  BasicTree 500                   0.3%   (1,168)
+  BasicTree 504                   0.3%   (1,043)
+  BasicTree 549                   0.2%   (643)
+  Rock05Rework                    0.1%   (308)
+  Tree01ReworkSavana              0.1%   (246)
+  Tree02Rework                    0.1%   (229)
+  BasicTree 511                   0.0%   (30)
+  BasicTree 533                   0.0%   (10)
+Shannon H = 1.218, evenness J = 0.414 (1 = all species equally common)
+Dispersion index D = 5.82 over 2,616 cells of 50 m (patchy).
+Suggested patchiness ≈ 1.00 (D / 1.0 trees per stand).
+=== [Fir] Probe 'Top Island Fir Forest': 193,127 stands (0 mixed), 193,127 trees, 4 species, 187 ms
+Forest density ≈ 0.068 trees/m² over 2.82 km² (use it as 'Forest density' to replicate; mixes store only species and patchiness).
+  Tree05Rework                   99.7%   (192,498)
+  Tree03Rework                    0.2%   (347)
+  Tree02Rework                    0.1%   (269)
+  BasicTree 549                   0.0%   (13)
+Shannon H = 0.024, evenness J = 0.018 (1 = all species equally common)
+Dispersion index D = 21.53 over 1,131 cells of 50 m (patchy).
+Suggested patchiness ≈ 1.00 (D / 1.0 trees per stand).
+=== [Birch] Probe 'Pig Island Light Forest': no trees found in the zone.
+=== [Blue] Probe 'Pig Island Blue Forest 0': 3,247 stands (0 mixed), 30,377 trees, 1 species, 5 ms
+Forest density ≈ 0.092 trees/m² over 0.33 km² (use it as 'Forest density' to replicate; mixes store only species and patchiness).
+  Tree_BlueSpruce_01            100.0%   (30,377)
+Shannon H = 0.000, evenness J = — (1 = all species equally common)
+Dispersion: not enough trees per cell.
+Suggested patchiness ≈ 0.00 (D / 9.4 trees per stand).
+=== [Blue] Probe 'Pig Island Blue Forest 1': 585 stands (0 mixed), 2,887 trees, 1 species, 1 ms
+Forest density ≈ 0.083 trees/m² over 0.03 km² (use it as 'Forest density' to replicate; mixes store only species and patchiness).
+  Tree_BlueSpruce_01            100.0%   (2,887)
+Shannon H = 0.000, evenness J = — (1 = all species equally common)
+Dispersion: not enough trees per cell.
+Suggested patchiness ≈ 0.00 (D / 4.9 trees per stand).
+=== [Blue] Probe 'Sunland Blue Forest 0': 1,201 stands (0 mixed), 8,774 trees, 1 species, 2 ms
+Forest density ≈ 0.091 trees/m² over 0.10 km² (use it as 'Forest density' to replicate; mixes store only species and patchiness).
+  Tree_BlueSpruce_01            100.0%   (8,774)
+Shannon H = 0.000, evenness J = — (1 = all species equally common)
+Dispersion: not enough trees per cell.
+Suggested patchiness ≈ 0.00 (D / 7.3 trees per stand).
+=== [Dark] Probe 'Sunland Dark Forest 0': no trees found in the zone.
+=== [Dark] Probe 'Sunland Dark Forest 1': 2 stands (0 mixed), 2 trees, 1 species, 1 ms
+Forest density ≈ 0.000 trees/m² over 3.84 km² (use it as 'Forest density' to replicate; mixes store only species and patchiness).
+  Tree_BlueSpruce_01            100.0%   (2)
+Shannon H = 0.000, evenness J = — (1 = all species equally common)
+Dispersion: not enough trees per cell.
+Suggested patchiness ≈ 0.00 (D / 1.0 trees per stand).
+=== [Oak] Probe 'Pig Island Oak Forest 0': no trees found in the zone.
+=== [Jungle] Probe 'Pig Island Jungle': 2,741 stands (2,741 mixed), 17,159 trees, 11 species, 5 ms
+Forest density ≈ 0.000 trees/m² over 41.36 km² (use it as 'Forest density' to replicate; mixes store only species and patchiness).
+  Tree01Rework                   50.9%   (8,741)
+  Tree04Rework                   38.3%   (6,564)
+  BasicTree 424                   2.2%   (381)
+  BasicTree 488                   2.0%   (338)
+  BasicTree 42                    1.9%   (324)
+  BasicTree 59                    1.1%   (197)
+  BasicTree 489                   0.8%   (143)
+  BasicTree 446                   0.8%   (134)
+  BasicTree 456                   0.8%   (131)
+  BasicTree 58                    0.8%   (130)
+  Tree03Rework                    0.4%   (76)
+Shannon H = 1.175, evenness J = 0.490 (1 = all species equally common)
+Dispersion index D = 2.00 over 141 cells of 50 m (patchy).
+Suggested patchiness ≈ 0.32 (D / 6.3 trees per stand).
+=== [Oak] Probe 'Pig Island Oak Forest 1': no trees found in the zone.
+=== [Oak And Cherry] Probe 'Sunland Oak/Cherry Forest': no trees found in the zone.
+=== [Cherry] Probe 'Sunland Cherry Forest 0': no trees found in the zone.
+=== [Cherry] Probe 'Sunland Cherry Forest 1': no trees found in the zone.
+=== [Fir] Probe 'Pigus Islandus Fir Forest': no trees found in the zone.
+=== [Jungle] Probe 'Pigus Islandus Jungle': no trees found in the zone.
+=== [Blue] Probe 'Nordland Blue Forest 0': 85,067 stands (0 mixed), 512,798 trees, 1 species, 76 ms
+Forest density ≈ 0.087 trees/m² over 5.87 km² (use it as 'Forest density' to replicate; mixes store only species and patchiness).
+  Tree_BlueSpruce_01            100.0%   (512,798)
+Shannon H = 0.000, evenness J = — (1 = all species equally common)
+Dispersion: not enough trees per cell.
+Suggested patchiness ≈ 0.00 (D / 6.0 trees per stand).
+=== [Blue] Probe 'Nordland Blue Forest 1': 11,070 stands (0 mixed), 81,014 trees, 1 species, 33 ms
+Forest density ≈ 0.056 trees/m² over 1.44 km² (use it as 'Forest density' to replicate; mixes store only species and patchiness).
+  Tree_BlueSpruce_01            100.0%   (81,014)
+Shannon H = 0.000, evenness J = — (1 = all species equally common)
+Dispersion: not enough trees per cell.
+Suggested patchiness ≈ 0.00 (D / 7.3 trees per stand).
+=== [Dark] Probe 'Nordland Dark Forest': 68 stands (0 mixed), 134 trees, 1 species, 25 ms
+Forest density ≈ 0.000 trees/m² over 11.56 km² (use it as 'Forest density' to replicate; mixes store only species and patchiness).
+  Tree_BlueSpruce_01            100.0%   (134)
+Shannon H = 0.000, evenness J = — (1 = all species equally common)
+Dispersion: not enough trees per cell.
+Suggested patchiness ≈ 0.00 (D / 2.0 trees per stand).
+=== [Blue] Probe 'Winterland Blue Forest': 30,478 stands (0 mixed), 257,534 trees, 1 species, 36 ms
+Forest density ≈ 0.065 trees/m² over 3.97 km² (use it as 'Forest density' to replicate; mixes store only species and patchiness).
+  Tree_BlueSpruce_01            100.0%   (257,534)
+Shannon H = 0.000, evenness J = — (1 = all species equally common)
+Dispersion: not enough trees per cell.
+Suggested patchiness ≈ 0.00 (D / 8.4 trees per stand).
+=== [Testing Only] Probe 'Pig Island Jungle Test area': 2,704 stands (2,704 mixed), 17,122 trees, 11 species, 6 ms
+Forest density ≈ 0.061 trees/m² over 0.28 km² (use it as 'Forest density' to replicate; mixes store only species and patchiness).
+  Tree01Rework                   50.9%   (8,721)
+  Tree04Rework                   38.3%   (6,556)
+  BasicTree 424                   2.2%   (379)
+  BasicTree 488                   2.0%   (336)
+  BasicTree 42                    1.9%   (324)
+  BasicTree 59                    1.1%   (194)
+  BasicTree 489                   0.8%   (143)
+  BasicTree 446                   0.8%   (133)
+  BasicTree 58                    0.8%   (130)
+  BasicTree 456                   0.8%   (130)
+  Tree03Rework                    0.4%   (76)
+Shannon H = 1.174, evenness J = 0.490 (1 = all species equally common)
+Dispersion index D = 1.50 over 138 cells of 50 m (patchy).
+Suggested patchiness ≈ 0.24 (D / 6.3 trees per stand).
+=== [Oak] Probe 'Pigus Islandus Oak Forest': no trees found in the zone.
+=== [Dark] Probe 'Pig Island Dark Forest 0': 1 stands (0 mixed), 23 trees, 1 species, 0 ms
+Forest density ≈ 0.000 trees/m² over 2.17 km² (use it as 'Forest density' to replicate; mixes store only species and patchiness).
+  Tree_BlueSpruce_01            100.0%   (23)
+Shannon H = 0.000, evenness J = — (1 = all species equally common)
+Dispersion: not enough trees per cell.
+Suggested patchiness ≈ 0.00 (D / 23.0 trees per stand).
+=== [Dark] Probe 'Pig Island Dark Forest 1': no trees found in the zone.
+=== [Dark] Probe 'Pig Island Dark Forest 2': no trees found in the zone.
+=== [Dark] Probe 'Pigus Islandus Dark Forest 0': no trees found in the zone.
+=== [Dark] Probe 'Top Island Sparse Savanna': 11,989 stands (0 mixed), 11,989 trees, 8 species, 155 ms
+Forest density ≈ 0.002 trees/m² over 5.07 km² (use it as 'Forest density' to replicate; mixes store only species and patchiness).
+  Tree01ReworkSavana             48.4%   (5,798)
+  Tree01Rework                   34.8%   (4,169)
+  Tree04Rework                   11.6%   (1,387)
+  Tree02Rework                    4.6%   (554)
+  Tree05Rework                    0.5%   (56)
+  BasicTree 58                    0.1%   (12)
+  BasicTree 549                   0.1%   (11)
+  BasicTree 42                    0.0%   (2)
+Shannon H = 1.150, evenness J = 0.553 (1 = all species equally common)
+Dispersion index D = 2.36 over 1,801 cells of 50 m (patchy).
+Suggested patchiness ≈ 1.00 (D / 1.0 trees per stand).

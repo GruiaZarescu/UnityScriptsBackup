@@ -298,6 +298,19 @@ public class BlotchOverrideDatabase : ScriptableObject, IBinarySidecarAsset, ISe
         _dirty = true;
     }
 
+    /// <summary>Removes every override matching <paramref name="match"/>; returns how many went.</summary>
+    public int RemoveWhere(Predicate<Entry> match)
+    {
+        int removed = Overrides.RemoveAll(match);
+        if (removed > 0) _dirty = true;
+        return removed;
+    }
+
+#if UNITY_EDITOR
+    /// <summary>Project path of the binary overrides file, or null before the first save.</summary>
+    public string DataFilePath => overridesData != null ? AssetDatabase.GetAssetPath(overridesData) : null;
+#endif
+
     public IReadOnlyList<Entry> AllOverrides => Overrides;
     public IReadOnlyList<PrototypeDefault> AllPrototypeDefaults => prototypeDefaults;
 }

@@ -231,6 +231,13 @@ public class ForestFillWindow : EditorWindow
             if (GUILayout.Button(new GUIContent("Verify overrides", "Counts this prototype's trees (whole planet) that the bake would find no override / default for."))) VerifyOverrides(atlas, false);
             if (GUILayout.Button(new GUIContent("Repair missing", "Writes overrides with the current stand settings for this prototype's trees that have none."))) VerifyOverrides(atlas, true);
         }
+        using (new EditorGUILayout.HorizontalScope())
+        {
+            if (GUILayout.Button(new GUIContent("Count orphan overrides", "Overrides whose tree no longer exists (removed by brush, " +
+                "duplicate-removal tools, refills...). Read-only."))) PruneOrphans(atlas, false);
+            if (GUILayout.Button(new GUIContent("Prune orphan overrides", "Deletes those overrides and saves the database. " +
+                "A backup of the data file goes to Library/ first. Tiles that aren't loaded are never touched."))) PruneOrphans(atlas, true);
+        }
         ProbeGUI(db, atlas);
         if (!string.IsNullOrEmpty(_report)) EditorGUILayout.HelpBox(_report, MessageType.Info);
         EditorGUILayout.EndScrollView();
@@ -1228,6 +1235,82 @@ public class ForestFillWindow : EditorWindow
             var drawer = FindFirstObjectByType<BlotchOverrideGizmoDrawer>();
             if (drawer != null) drawer.RebuildCache();
         }
+        _report = sb.ToString();
+    }
+
+    /// <summary>Finds overrides whose tree is gone: walks every tree on every loaded terrain (any prototype)
+    /// with the bake's key (face, tile, position seed). Overrides on tiles that weren't scanned (face not
+    /// loaded) are kept, so a partially loaded planet can't wipe them.</summary>
+    private void PruneOrphans(CubeSphereAtlas atlas, bool apply)
+    {
+        var sw = Stopwatch.StartNew();
+        var overrides = FindOverrideDatabase();
+        if (overrides == null) { _report = "No BlotchOverrideDatabase asset found."; return; }
+        if (atlas == null) { _report = "No CubeSphereAuthoring in the open scene (open the BakingScene)."; return; }
+
+        var live = new HashSet<(FaceId, sbyte, sbyte, uint)>();
+        var tiles = new HashSet<(FaceId, sbyte, sbyte)>();
+        long trees = 0;
+        for (int f = 0; f < 6; f++)
+        {
+            if (!atlas.faces[f].valid) continue;
+            float mx = float.MaxValue, mz = float.MaxValue;
+            foreach (var t in atlas.faces[f].terrains) { var p = t.GetPosition(); mx = Mathf.Min(mx, p.x); mz = Mathf.Min(mz, p.z); }
+            float ts = atlas.faces[f].terrains[0].terrainData.size.x;
+            foreach (var t in atlas.faces[f].terrains)
+            {
+                if (t == null || t.terrainData == null) continue;
+                var tp = t.GetPosition();
+                sbyte gx = (sbyte)Mathf.RoundToInt((tp.x - mx) / ts), gy = (sbyte)Mathf.RoundToInt((tp.z - mz) / ts);
+                tiles.Add(((FaceId)f, gx, gy));
+                foreach (var tr in t.terrainData.treeInstances)
+                {
+                    live.Add(((FaceId)f, gx, gy, CustomTypes.BlotchHash.PositionSeed(tr.position, tr.prototypeIndex)));
+                    trees++;
+                }
+            }
+        }
+
+        var all = overrides.AllOverrides;
+        int total = all.Count, orphans = 0, unscanned = 0, orphanMix = 0;
+        foreach (var e in all)
+        {
+            if (!tiles.Contains((e.face, e.terrainGridX, e.terrainGridY))) { unscanned++; continue; }
+            if (!live.Contains((e.face, e.terrainGridX, e.terrainGridY, e.seedHash))) { orphans++; if (e.mix > 0) orphanMix++; }
+        }
+        string path = overrides.DataFilePath;
+        long fileBytes = !string.IsNullOrEmpty(path) && System.IO.File.Exists(path) ? new System.IO.FileInfo(path).Length : -1;
+
+        var sb = new System.Text.StringBuilder();
+        sb.Append($"Overrides: {total:N0} · trees on {tiles.Count} loaded tiles: {trees:N0} · {sw.ElapsedMilliseconds} ms\n");
+        sb.Append($"Orphans (tree gone): {orphans:N0} ({(total > 0 ? 100.0 * orphans / total : 0):F1}%, {orphanMix:N0} of them mix stands) " +
+                  $"≈ {orphans * 25L / 1048576.0:F2} MB of {(fileBytes >= 0 ? (fileBytes / 1048576.0).ToString("F2") + " MB" : "?")}\n");
+        if (unscanned > 0) sb.Append($"Kept: {unscanned:N0} overrides on tiles that aren't loaded (not checked).\n");
+
+        if (apply && orphans > 0)
+        {
+            if (!EditorUtility.DisplayDialog("Prune orphan overrides",
+                    $"Delete {orphans:N0} of {total:N0} overrides whose tree no longer exists?\n\n" +
+                    "A copy of the data file goes to Library/ first. This can't be undone with Ctrl+Z.", "Prune", "Cancel"))
+            { _report = sb.Append("Cancelled.").ToString(); return; }
+            string backup = null;
+            if (fileBytes >= 0)
+            {
+                System.IO.Directory.CreateDirectory("Library/OverrideBackups");
+                backup = $"Library/OverrideBackups/{System.IO.Path.GetFileNameWithoutExtension(path)}_{DateTime.Now:yyyyMMdd_HHmmss}{System.IO.Path.GetExtension(path)}";
+                System.IO.File.Copy(path, backup, true);
+            }
+            int removed = overrides.RemoveWhere(e => tiles.Contains((e.face, e.terrainGridX, e.terrainGridY))
+                                                      && !live.Contains((e.face, e.terrainGridX, e.terrainGridY, e.seedHash)));
+            EditorUtility.SetDirty(overrides);
+            AssetDatabase.SaveAssetIfDirty(overrides);
+            long after = !string.IsNullOrEmpty(path) && System.IO.File.Exists(path) ? new System.IO.FileInfo(path).Length : -1;
+            sb.Append($"Pruned {removed:N0}. Data file {(fileBytes / 1048576.0):F2} → {(after >= 0 ? (after / 1048576.0).ToString("F2") : "?")} MB. " +
+                      (backup != null ? $"Backup: {backup}" : ""));
+            var drawer = FindFirstObjectByType<BlotchOverrideGizmoDrawer>();
+            if (drawer != null) drawer.RebuildCache();
+        }
+        else if (!apply) sb.Append(orphans > 0 ? "Press 'Prune orphan overrides' to delete them." : "Nothing to prune.");
         _report = sb.ToString();
     }
 
