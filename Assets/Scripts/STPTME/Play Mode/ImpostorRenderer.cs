@@ -87,6 +87,7 @@ public class ImpostorRenderer : MonoBehaviour
     [Tooltip("Seconds between bucket-demand readbacks while logBucketOverflow is on.")]
     [SerializeField] private float overflowCheckInterval = 1f;
     private float _lastOverflowCheckTime;
+    private float _nextOverflowSummary;
 
     // ── Capacity survey hooks (used by CapacitySurveyAutopilot) ─────────────────────────
     public bool LogBucketOverflow { get => logBucketOverflow; set => logBucketOverflow = value; }
@@ -466,6 +467,37 @@ public class ImpostorRenderer : MonoBehaviour
     // Baked ground-cover conflicts (ConflictBake) — replace the old per-frame conflict grid arena.
     private ComputeBuffer conflictDataBuffer;           // per-blotch (bitStart, bitCount) pairs, then the bits (1 = rejected)
     private bool conflictBitsActive;
+    private uint[] _cpuConflictRanges, _cpuConflictWords;   // CPU copy for the prefab bubble (null while inactive)
+    private BlotchData[] _cpuSortedBlotches;                // GPU blotch order (conflict bits are indexed by it)
+    private BlotchRange[] _cpuBlotchOffsets;
+    private STPTMEUtils.GlobalIndexCalculator _cpuIndexCalc;
+
+    /// <summary>Index of this blotch in the GPU blotch buffer (the conflict bits' index), or -1.</summary>
+    public int FindBlotchIndex(in BlotchData b)
+    {
+        if (_cpuSortedBlotches == null || _cpuBlotchOffsets == null) return -1;
+        int slot = FaceIdUtility.GetStorageIndex(_cpuIndexCalc.GetIndex(b.chunkPacked), b.Face);
+        if (slot < 0 || slot >= _cpuBlotchOffsets.Length) return -1;
+        var r = _cpuBlotchOffsets[slot];
+        for (uint i = r.start; i < r.start + r.count && i < _cpuSortedBlotches.Length; i++)
+        {
+            ref readonly var o = ref _cpuSortedBlotches[i];
+            if (o.packedPos == b.packedPos && o.seedAndDensity == b.seedAndDensity && o.packedMeta == b.packedMeta
+                && o.chunkPacked == b.chunkPacked) return (int)i;
+        }
+        return -1;
+    }
+
+    /// <summary>CPU mirror of the GPU's ConflictRejected: true = the baked bits drop this instance.</summary>
+    public bool ConflictRejectedCPU(int blotchIdx, uint inst)
+    {
+        if (!conflictBitsActive || _cpuConflictRanges == null || blotchIdx < 0 || blotchIdx * 2 + 1 >= _cpuConflictRanges.Length) return false;
+        uint start = _cpuConflictRanges[blotchIdx * 2];
+        if (start == ConflictBake.NoRange || inst >= _cpuConflictRanges[blotchIdx * 2 + 1]) return false;
+        ulong bit = (ulong)start + inst;
+        ulong w = bit >> 5;
+        return w < (ulong)_cpuConflictWords.Length && ((_cpuConflictWords[w] >> (int)(bit & 31)) & 1u) != 0u;
+    }
     public string ConflictBitsStatus { get; private set; } = "not loaded";
     private ComputeBuffer instanceOutputBuffer;         // RWStructuredBuffer<InstanceData>
     // -- Args buffer (structured + indirect, written by compute shader, consumed by DrawMeshInstancedIndirect) --
@@ -1092,6 +1124,7 @@ public class ImpostorRenderer : MonoBehaviour
 
             BuildSlotPrototypes(allBlotches, blotchOffsets);
             TightenChunkBounds(chunkData, allBlotches, blotchOffsets);
+            _cpuSortedBlotches = allBlotches; _cpuBlotchOffsets = blotchOffsets; _cpuIndexCalc = globalIndexCalculator;
             LoadConflictBits(allBlotches);
         }
         else
@@ -2831,6 +2864,7 @@ public class ImpostorRenderer : MonoBehaviour
         conflictDataBuffer?.Release(); conflictDataBuffer = null;
         conflictBitsActive = false;
         conflictBitsBase = 2;
+        _cpuConflictRanges = null; _cpuConflictWords = null;
 
         uint[] ranges = null;
         ulong totalBits = 0;
@@ -2855,6 +2889,7 @@ public class ImpostorRenderer : MonoBehaviour
                     conflictDataBuffer.SetData(words, 0, ranges.Length, words.Length);
                     conflictBitsBase = ranges.Length;
                     conflictBitsActive = true;
+                    _cpuConflictRanges = ranges; _cpuConflictWords = words;
                     ConflictBitsStatus = $"active: {totalBits:N0} candidate instances, {words.Length * 4 / 1048576f:F1} MB";
                 }
             }
@@ -2865,8 +2900,8 @@ public class ImpostorRenderer : MonoBehaviour
         {
             ConflictBitsStatus = "INACTIVE: " + problem;
             if (problem != "no blotches" && problem != "no ground-cover cluster blotches")
-                Debug.LogError("[ConflictBits] Ground-cover conflict bits are NOT applied: " + problem + ". " +
-                    "Grass spawns without spacing or clearing around trunks/objects until you re-bake: enter play mode and run " +
+                Debug.LogError("[ConflictBits] Conflict bits are NOT applied: " + problem + ". " +
+                    "Ground cover spawns without spacing / clearing and objects (rocks, trees, mixes) may overlap until you re-bake: enter play mode and run " +
                     "ImpostorRenderer > 'Bake Conflict Bits' (context menu).");
             conflictDataBuffer = new ComputeBuffer(3, sizeof(uint));
             conflictDataBuffer.SetData(new uint[] { ConflictBake.NoRange, 0u, 0u });
@@ -2880,6 +2915,7 @@ public class ImpostorRenderer : MonoBehaviour
     {
         if (impostorSolverCompute == null || kernelExpand < 0 || conflictDataBuffer == null) return;
         impostorSolverCompute.SetBuffer(kernelExpand, "_ConflictData", conflictDataBuffer);
+        if (kernelGenerateDistance >= 0) impostorSolverCompute.SetBuffer(kernelGenerateDistance, "_ConflictData", conflictDataBuffer);
         impostorSolverCompute.SetInt("_ConflictBitsBase", conflictBitsBase);
         impostorSolverCompute.SetInt("_ConflictBitsMode", !conflictBitsActive ? 0 : (conflictBitsAllLODs ? 2 : 1));
         MarkSolveDirty();
@@ -3512,6 +3548,7 @@ public class ImpostorRenderer : MonoBehaviour
                 _bucketPeakDemand = new uint[bucketCount];
 
             ulong total = 0;
+            int overGroups = 0; string worstLine = null; float worstRatio = 1f;
             for (int b = 0; b < bucketCount; b++)
             {
                 int idx = 1 + b;
@@ -3522,6 +3559,12 @@ public class ImpostorRenderer : MonoBehaviour
                 if (wanted > _bucketPeakDemand[b]) _bucketPeakDemand[b] = wanted;
 
                 int cap = buckets[b].instanceCapacity;
+                if (cap > 0 && wanted > cap && (b == 0 || buckets[b - 1].instanceGroupId != buckets[b].instanceGroupId))
+                {
+                    overGroups++;
+                    float ratio = (float)wanted / cap;
+                    if (ratio > worstRatio) { worstRatio = ratio; worstLine = $"{BucketLabel(b)} {wanted}/{cap}"; }
+                }
                 if (cap <= 0 || QuietOverflowLogging || !bucketCapacityLogs) continue;
 
                 if (wanted > cap)
@@ -3540,6 +3583,15 @@ public class ImpostorRenderer : MonoBehaviour
             }
             LastTotalDemand = total;
             DemandReadbackCount++;
+            // One summary line even with per-bucket lines off: overflow = instances dropped in a
+            // view-dependent pattern (the same trees vanish at the same camera pose).
+            if (overGroups > 0 && !QuietOverflowLogging && Time.unscaledTime >= _nextOverflowSummary)
+            {
+                _nextOverflowSummary = Time.unscaledTime + 10f;
+                Debug.LogWarning($"[ImpostorRenderer] {overGroups} bucket(s) OVERFLOWING right now (worst: {worstLine}) — instances are being dropped. " +
+                                 "Re-run the capacity survey (CapacitySurveyAutopilot, RaiseOnly) over the new content, or turn on " +
+                                 "bucketCapacityLogs for per-bucket lines.");
+            }
         });
 
         // Distance-mode batch-list overflow. CSCountDistanceBlotches InterlockedAdds every blotch's

@@ -291,10 +291,13 @@ namespace STPTME.MapObjects
                     int n = radius < 0.001f ? 1
                           : Mathf.Min((int)Mathf.Ceil(b.DensityPerSqM * dm * Mathf.PI * radius * radius), MaxBlotchInstances);
                     b.GetLocalPosition(_chunkSize, out float bx, out float bz);
+                    var rend = ImpostorRenderer.Instance;
+                    int gi = rend != null ? rend.FindBlotchIndex(b) : -1;   // conflict bits are indexed by GPU blotch order
                     for (uint i = 0; i < (uint)n; i++)
                     {
                         int pr = prototypeRegistry.ResolvePrototype(b, i);   // same species the GPU picks
                         if (pr < 0) continue;
+                        if (gi >= 0 && rend.ConflictRejectedCPU(gi, i)) continue;   // baked overlap rejection, same as the GPU
                         float lx = bx, lz = bz;
                         if (radius >= 0.001f)
                         {

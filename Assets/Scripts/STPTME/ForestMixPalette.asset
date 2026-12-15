@@ -46,15 +46,15 @@ MonoBehaviour:
     - prototypeIndex: 44
       weight: 4
     - prototypeIndex: 6
-      weight: 2
+      weight: 1.6
     - prototypeIndex: 75
-      weight: 1.5
+      weight: 1.2
     - prototypeIndex: 76
-      weight: 1.5
+      weight: 1.2
     - prototypeIndex: 77
-      weight: 0.5
+      weight: 0.4
     - prototypeIndex: 78
-      weight: 0.3
+      weight: 0.24000001
     - prototypeIndex: 65
       weight: 1
     - prototypeIndex: 128
@@ -77,9 +77,9 @@ MonoBehaviour:
     patchiness: 0.5
     members:
     - prototypeIndex: 94
-      weight: 40
+      weight: 46
     - prototypeIndex: 93
-      weight: 17
+      weight: 19.55
     - prototypeIndex: 95
       weight: 16
     - prototypeIndex: 91

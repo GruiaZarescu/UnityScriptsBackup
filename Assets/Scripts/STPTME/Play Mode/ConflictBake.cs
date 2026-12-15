@@ -14,14 +14,21 @@ using UnityEngine;
 /// and stored as one bit per candidate instance ("rejected"). The GPU reads that bit instead of
 /// competing for cells in a per-frame grid with atomics.
 ///
-/// Candidates: instances of instanceAlways CLUSTER blotches (radius > 0, not mixes), counted at
-/// chunk-LOD0 density. Rules:
+/// Candidates: instances of CLUSTER blotches (radius > 0) whose prototype is ground cover
+/// (instanceAlways) or an object with a footprint (groundCoverClearRadius > 0); mix blotches count
+/// when any member is either, species resolved per instance. Counted at chunk-LOD0 density. Rules:
 ///  A. Spacing: at most one ground-cover instance per cell (chunk / 225, ~0.33 m), on a face-global
 ///     grid (crosses chunk borders). Winner: higher conflict category, then lower blotch index,
 ///     then lower instance index - deterministic, unlike the old first-come grid.
 ///  B. Footprints: every instance of a prototype with groundCoverClearRadius > 0 (single trees,
 ///     clusters, map objects, mix species resolved per instance) clears ground cover from the cells
 ///     whose centre lies within that radius (x the blotch's authored width scale).
+///  C. Objects (v3): an object instance (not instanceAlways, footprint r > 0, x its full width scale:
+///     authored x size variation) is rejected when a STRONGER object instance lies closer than
+///     (r_a + r_b) x ObjectOverlap. Stronger = not a candidate (single trees, map objects: they have
+///     no bit), then the larger footprint, then lower blotch index, then lower instance index. Not
+///     greedy: a rejected instance still counts as an obstacle, so the result is order-independent
+///     (deterministic and parallel) at the cost of a few extra rejections in dense clumps.
 /// Instances pruned at LOD0 by lodKeepFractions[0] (only when auto thinning is off) take no cell.
 /// Cube-face edges are not crossed.
 ///
@@ -32,7 +39,8 @@ using UnityEngine;
 public static class ConflictBake
 {
     public const uint FileMagic = 0x54494243u;   // "CBIT"
-    public const uint Version = 2;               // bump when the rules or instance math change (2: index-based pruning)
+    public const uint Version = 3;               // bump when the rules or instance math change (2: index-based pruning, 3: objects + mixes)
+    public const float ObjectOverlap = 0.9f;     // rule C: footprints may overlap by 10% before one goes
     public const int GridRes = 225;              // cells per chunk side (was ConflictGridDefines.resolution)
     public const int MaxBlotchInst = 4096;       // ImpostorSolver MAX_BLOTCH_INST
     public const uint NoRange = 0xFFFFFFFFu;
@@ -62,22 +70,43 @@ public static class ConflictBake
         return (uint)Math.Min(Math.Ceiling(density * dm * area), MaxBlotchInst);
     }
 
-    public static bool IsCandidate(in BlotchData b, MapObjectPrototypeRegistry reg)
+    /// <summary>Per prototype: takes part in the bits (ground cover, or an object with a footprint).</summary>
+    private static bool ProtoTakesPart(MapObjectPrototypeRegistry.MapObjectPrototypeEntry e)
+        => e != null && (e.instanceAlways || e.groundCoverClearRadius > 0f);
+
+    /// <summary>Per mix: any member takes part.</summary>
+    private static bool[] MixCandidates(MapObjectPrototypeRegistry reg)
     {
-        if (b.IsMix || b.RadiusMeters < 0.001f) return false;
+        var pal = reg != null ? reg.forestMixPalette : null;
+        int n = pal != null && pal.mixes != null ? pal.mixes.Count : 0;
+        var r = new bool[n];
+        for (int m = 0; m < n; m++)
+        {
+            var mix = pal.mixes[m];
+            if (mix?.members == null) continue;
+            foreach (var mb in mix.members)
+                if (mb.weight > 0f && ProtoTakesPart(reg.GetEntry(mb.prototypeIndex))) { r[m] = true; break; }
+        }
+        return r;
+    }
+
+    private static bool IsCandidate(in BlotchData b, MapObjectPrototypeRegistry reg, bool[] mixCand)
+    {
+        if (b.RadiusMeters < 0.001f || reg == null) return false;
+        if (b.IsMix) { int m = b.MixIndex; return m >= 0 && m < mixCand.Length && mixCand[m]; }
         int p = b.PrototypeIndex;
-        var e = reg != null && p >= 0 && p < reg.entries.Length ? reg.entries[p] : null;
-        return e != null && e.instanceAlways;
+        return ProtoTakesPart(p >= 0 && p < reg.entries.Length ? reg.entries[p] : null);
     }
 
     /// <summary>Per-blotch (bitStart, bitCount) into the flat bit array; NoRange for non-candidates.</summary>
     public static uint[] BuildRanges(BlotchData[] blotches, MapObjectPrototypeRegistry reg, float dm0, out ulong totalBits)
     {
         var ranges = new uint[blotches.Length * 2];
+        var mixCand = MixCandidates(reg);
         ulong acc = 0;
         for (int i = 0; i < blotches.Length; i++)
         {
-            if (!IsCandidate(blotches[i], reg)) { ranges[i * 2] = NoRange; ranges[i * 2 + 1] = 0; continue; }
+            if (!IsCandidate(blotches[i], reg, mixCand)) { ranges[i * 2] = NoRange; ranges[i * 2 + 1] = 0; continue; }
             uint n = InstanceCount(blotches[i], dm0);
             ranges[i * 2] = (uint)acc;
             ranges[i * 2 + 1] = n;
@@ -120,6 +149,15 @@ public static class ConflictBake
             h = MixF(h, e.groundCoverClearRadius);
             h = Mix(h, e.autoThinning ? 1u : 0u);
             h = MixF(h, e.lodKeepFractions != null && e.lodKeepFractions.Length > 0 ? e.lodKeepFractions[0] : 1f);
+            var sv = e.sizeVariability;   // rule C uses each object's real width
+            if (sv != null && sv.enabled)
+            {
+                h = Mix(h, (uint)sv.mode); h = MixF(h, sv.distributionSteepness);
+                h = MixF(h, sv.minUniformScale); h = MixF(h, sv.maxUniformScale);
+                h = MixF(h, sv.minHeightScale); h = MixF(h, sv.maxHeightScale);
+                h = MixF(h, sv.minWidthScale); h = MixF(h, sv.maxWidthScale);
+            }
+            else h = Mix(h, 0x5E5Eu);
         }
         var pal = reg != null ? reg.forestMixPalette : null;
         if (pal != null && pal.mixes != null)
@@ -229,6 +267,19 @@ public static class ConflictBake
         return !(BlotchHash.PCGHash(hi + 0xBEEFu) / 4294967296.0 < (target - whole));
     }
 
+    private struct Obj { public float x, z, r; public ulong key, bit; }
+
+    private sealed class BakeState
+    {
+        public ulong[] best = new ulong[GridRes * GridRes];
+        public bool[] blocked = new bool[GridRes * GridRes];
+        public List<int> near = new List<int>(256);
+        public List<Obj> objs = new List<Obj>(1024);
+        public int[] gridHead = new int[0];
+        public int[] gridNext = new int[1024];
+        public long rs, rf, rc;
+    }
+
     /// <summary>Bakes the rejection bits. Heavy (hundreds of millions of instances): runs on worker
     /// threads; call from Task.Run. progress (0..1) is updated as chunks finish.</summary>
     public static uint[] Bake(BlotchData[] blotches, MapObjectPrototypeRegistry reg, float dm0, Layout L,
@@ -245,6 +296,21 @@ public static class ConflictBake
             keep0[p] = (e != null && !e.autoThinning && e.lodKeepFractions != null && e.lodKeepFractions.Length > 0)
                 ? Mathf.Clamp01(e.lodKeepFractions[0]) : 1f;
             category[p] = e != null ? e.conflictCategory : (byte)0;
+        }
+        // Rule C: objects with a footprint (the same radius that clears ground cover).
+        var isObj = new bool[nProto];
+        float maxObjR = 0f;
+        for (int p = 0; p < nProto; p++)
+        {
+            var e = reg.entries[p];
+            isObj[p] = e != null && !e.instanceAlways && clearR[p] > 0f;
+            if (isObj[p])
+            {
+                var sv = e.sizeVariability;
+                float wMax = sv != null && sv.enabled
+                    ? (sv.mode == SizeVariabilityMode.Uniform ? sv.maxUniformScale : sv.maxHeightScale * sv.maxWidthScale) : 1f;
+                maxObjR = Mathf.Max(maxObjR, clearR[p] * wMax);
+            }
         }
         var pal = reg.forestMixPalette;
         float maxMixClear = 0f;
@@ -281,12 +347,12 @@ public static class ConflictBake
 
         var words = new int[(totalBits + 31) / 32];   // int for Interlocked; same bits as the uint file words
         var targetList = new List<long>(targets);
-        long done = 0, rejectedSpacing = 0, rejectedFootprint = 0;
+        long done = 0, rejectedSpacing = 0, rejectedFootprint = 0, rejectedObjects = 0;
         int faceSide = L.ChunksPerFaceSide;
         float cellsPerMeter = GridRes / L.chunkSize;
 
         Parallel.ForEach(targetList,
-            () => (best: new ulong[GridRes * GridRes], blocked: new bool[GridRes * GridRes], near: new List<int>(256), rs: 0L, rf: 0L),
+            () => new BakeState(),
             (key, _, st) =>
             {
                 int face = (int)(key >> 40);
@@ -307,8 +373,9 @@ public static class ConflictBake
                 // Rule B: footprints mark blocked cells in this chunk.
                 foreach (int bi in st.near)
                 {
-                    if (ranges[bi * 2] != NoRange) continue;
                     ref readonly BlotchData b = ref blotches[bi];
+                    // Pure ground-cover blotches have no footprint; everything else (objects, mixes) may.
+                    if (!b.IsMix && b.PrototypeIndex >= 0 && b.PrototypeIndex < nProto && clearR[b.PrototypeIndex] <= 0f) continue;
                     DecodeChunk(b.chunkPacked, L, out int gcx, out int gcy);
                     uint count = InstanceCount(b, dm0);
                     float wScale = Mathf.Max(0.01f, b.AuthoredScale.y);
@@ -349,12 +416,13 @@ public static class ConflictBake
                         if (bx + rChunks < tx || bx - rChunks > tx + 1 || bz + rChunks < tz || bz - rChunks > tz + 1) continue;
 
                         uint count = ranges[bi * 2 + 1];
-                        int p = b.PrototypeIndex;
-                        float k0 = keep0[p];
-                        ulong catKey = (ulong)(15 - Math.Min(15, (int)b.ConflictCategory)) << 45;
+                        int p0 = b.PrototypeIndex;
                         for (uint inst = 0; inst < count; inst++)
                         {
-                            if (PrunedAtLOD0(b, inst, count, k0)) continue;
+                            int p = b.IsMix ? reg.ResolvePrototype(b, inst) : p0;
+                            if (p < 0 || p >= nProto || isObj[p] || !reg.entries[p].instanceAlways) continue;   // objects: rule C
+                            ulong catKey = (ulong)(15 - Math.Min(15, b.IsMix ? (int)category[p] : (int)b.ConflictCategory)) << 45;
+                            if (PrunedAtLOD0(b, inst, count, keep0[p])) continue;
                             InstancePos(b, gcx, gcy, inst, L.chunkSize, out float px, out float pz);
                             if ((int)Math.Floor(px) != tx || (int)Math.Floor(pz) != tz) continue;   // lands in another chunk
                             int cxI = Math.Min(GridRes - 1, (int)((px - tx) * GridRes));
@@ -384,15 +452,100 @@ public static class ConflictBake
                         }
                     }
                 }
+                // Rule C: object vs object. Gather every object instance of the 3x3 chunks (any blotch:
+                // candidates, single trees, mixes), then test this chunk's candidate objects.
+                if (maxObjR > 0f)
+                {
+                    st.objs.Clear();
+                    foreach (int bi in st.near)
+                    {
+                        ref readonly BlotchData b = ref blotches[bi];
+                        bool candB = ranges[bi * 2] != NoRange;
+                        if (!b.IsMix && (b.PrototypeIndex < 0 || b.PrototypeIndex >= nProto || !isObj[b.PrototypeIndex])) continue;
+                        DecodeChunk(b.chunkPacked, L, out int gcx, out int gcy);
+                        bool cluster = b.RadiusMeters >= 0.001f;
+                        uint count = cluster ? InstanceCount(b, dm0) : 1u;
+                        float rChunks = b.RadiusMeters / L.chunkSize;
+                        float bx = gcx + (b.packedPos & 0xFFFFu) / 65535f, bz = gcy + ((b.packedPos >> 16) & 0xFFFFu) / 65535f;
+                        float reach = rChunks + 4f * maxObjR * Mathf.Max(1f, b.AuthoredScale.y) / L.chunkSize;
+                        if (bx + reach < tx - 1 || bx - reach > tx + 2 || bz + reach < tz - 1 || bz - reach > tz + 2) continue;
+                        float wAuth = Mathf.Max(0.01f, b.AuthoredScale.y);
+                        for (uint inst = 0; inst < count; inst++)
+                        {
+                            int p = b.IsMix ? reg.ResolvePrototype(b, inst) : b.PrototypeIndex;
+                            if (p < 0 || p >= nProto || !isObj[p]) continue;
+                            if (PrunedAtLOD0(b, inst, count, keep0[p])) continue;
+                            InstancePos(b, gcx, gcy, inst, L.chunkSize, out float px, out float pz);
+                            uint sizeSeed = cluster ? BlotchHash.SizeSeed(b.Seed, inst) : BlotchHash.SizeSeed(b.Seed);
+                            float w = reg.entries[p].sizeVariability.ComputeSizeScalesCPU(sizeSeed).y * wAuth;
+                            float r = clearR[p] * w / L.chunkSize;   // chunk units
+                            uint rq = (uint)Mathf.Clamp(r * L.chunkSize * 1000f, 0f, 4194303f);
+                            ulong oKey = ((candB ? 1UL : 0UL) << 62) | ((ulong)(4194303u - rq) << 40)
+                                       | ((ulong)(uint)bi & 0xFFFFFFFUL) << 12 | (inst & 0xFFFu);
+                            st.objs.Add(new Obj { x = px, z = pz, r = r, key = oKey, bit = candB ? ranges[bi * 2] + inst : ulong.MaxValue });
+                        }
+                    }
+                    if (st.objs.Count > 1)
+                    {
+                        // Uniform grid over the 3x3 chunk window, cell >= the largest pair distance.
+                        float rMax = 0f; foreach (var o in st.objs) rMax = Mathf.Max(rMax, o.r);
+                        float cellC = Mathf.Max(2f * rMax * ObjectOverlap, 1f / 64f);
+                        int gn = Mathf.Clamp((int)Math.Ceiling(3f / cellC), 1, 512);
+                        float cs = 3f / gn;
+                        var head = st.gridHead.Length >= gn * gn ? st.gridHead : (st.gridHead = new int[gn * gn]);
+                        Array.Fill(head, -1, 0, gn * gn);
+                        if (st.gridNext.Length < st.objs.Count) st.gridNext = new int[st.objs.Count * 2];
+                        for (int i = 0; i < st.objs.Count; i++)
+                        {
+                            var o = st.objs[i];
+                            int gx = Math.Clamp((int)((o.x - (tx - 1)) / cs), 0, gn - 1), gz = Math.Clamp((int)((o.z - (tz - 1)) / cs), 0, gn - 1);
+                            int c = gz * gn + gx;
+                            st.gridNext[i] = head[c]; head[c] = i;
+                        }
+                        for (int i = 0; i < st.objs.Count; i++)
+                        {
+                            var o = st.objs[i];
+                            if (o.bit == ulong.MaxValue) continue;                                         // no bit to set
+                            if ((int)Math.Floor(o.x) != tx || (int)Math.Floor(o.z) != tz) continue;       // decided by its own chunk
+                            int gx = Math.Clamp((int)((o.x - (tx - 1)) / cs), 0, gn - 1), gz = Math.Clamp((int)((o.z - (tz - 1)) / cs), 0, gn - 1);
+                            bool rejected = false;
+                            for (int oz = -1; oz <= 1 && !rejected; oz++)
+                            for (int ox = -1; ox <= 1 && !rejected; ox++)
+                            {
+                                int cx2 = gx + ox, cz2 = gz + oz;
+                                if (cx2 < 0 || cz2 < 0 || cx2 >= gn || cz2 >= gn) continue;
+                                for (int j = head[cz2 * gn + cx2]; j >= 0; j = st.gridNext[j])
+                                {
+                                    if (j == i) continue;
+                                    var q = st.objs[j];
+                                    if (q.key >= o.key) continue;                                         // only stronger ones
+                                    float lim = (o.r + q.r) * ObjectOverlap;
+                                    float ddx = q.x - o.x, ddz = q.z - o.z;
+                                    if (ddx * ddx + ddz * ddz < lim * lim) { rejected = true; break; }
+                                }
+                            }
+                            if (!rejected) continue;
+                            st.rc++;
+                            ulong bit = o.bit;
+                            int w = (int)(bit >> 5);
+                            int mask = 1 << (int)(bit & 31);
+                            int cur;
+                            do { cur = Volatile.Read(ref words[w]); }
+                            while (Interlocked.CompareExchange(ref words[w], cur | mask, cur) != cur);
+                        }
+                    }
+                }
+
                 long d = Interlocked.Increment(ref done);
                 if ((d & 255) == 0) progress?.Invoke((float)d / targetList.Count);
                 return st;
             },
-            st => { Interlocked.Add(ref rejectedSpacing, st.rs); Interlocked.Add(ref rejectedFootprint, st.rf); });
+            st => { Interlocked.Add(ref rejectedSpacing, st.rs); Interlocked.Add(ref rejectedFootprint, st.rf); Interlocked.Add(ref rejectedObjects, st.rc); });
 
         report = $"{totalBits:N0} candidate instances in {targetList.Count:N0} chunks; rejected by spacing {rejectedSpacing:N0} " +
                  $"({100.0 * rejectedSpacing / Math.Max(1UL, totalBits):F1}%), by footprints {rejectedFootprint:N0} " +
-                 $"({100.0 * rejectedFootprint / Math.Max(1UL, totalBits):F1}%); {footprintBlotches:N0} footprint blotches; " +
+                 $"({100.0 * rejectedFootprint / Math.Max(1UL, totalBits):F1}%), objects by object spacing {rejectedObjects:N0}; " +
+                 $"{footprintBlotches:N0} footprint blotches; " +
                  $"{words.Length * 4 / 1048576.0:F1} MB";
         var result = new uint[words.Length];
         Buffer.BlockCopy(words, 0, result, 0, words.Length * 4);

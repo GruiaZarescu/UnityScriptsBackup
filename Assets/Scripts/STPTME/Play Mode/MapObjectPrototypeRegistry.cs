@@ -353,8 +353,10 @@ public class MapObjectPrototypeRegistry : ScriptableObject
                + "Grass allows canopies on top, trunks block everything.")]
         public byte conflictCategory = 4; // Default to Trunk (blocks all)
 
-        [Tooltip("Ground cover (instanceAlways prototypes) is not spawned within this radius (metres, x the blotch's " +
-                 "authored width) around every instance of this prototype: trunks, rocks, map objects. 0 = no clearing.\n" +
+        [Tooltip("FOOTPRINT radius (metres at scale 1). Two uses, both baked:\n" +
+                 "- ground cover (instanceAlways prototypes) is not spawned within it (x the blotch's authored width);\n" +
+                 "- objects (not instanceAlways) don't overlap: an instance closer than (r_a + r_b) x 0.9 to a stronger one " +
+                 "(single trees / larger footprint first) is dropped, x each instance's full width scale. 0 = neither.\n" +
                  "BAKED: run ImpostorRenderer > 'Bake Conflict Bits' (play mode) after changing it. Play start reports " +
                  "an error while the bake is stale.")]
         [Min(0f)] public float groundCoverClearRadius = 0f;

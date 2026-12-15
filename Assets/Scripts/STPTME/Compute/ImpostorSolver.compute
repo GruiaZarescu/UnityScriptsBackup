@@ -1352,8 +1352,10 @@ void CSExpandBlotches(uint3 gid : SV_GroupID, uint3 gtid : SV_GroupThreadID)
                                                          base_lx + uv_dx / uvToAngular, base_lz + uv_dz / uvToAngular);
             if (bubbleTest && InsidePrefabBubble(instanceDir)) continue;   // a prefab right now
 
-            // Baked ground-cover conflicts (spacing + footprints): one bit read, deterministic.
-            if (_ConflictBitsMode == 2u || (_ConflictBitsMode == 1u && selLOD == 0 && chunkLOD == 0))
+            // Baked conflicts (ground-cover spacing + footprints, object spacing): one bit read,
+            // deterministic. Objects check at every LOD: a rejected rock/tree must not pop back in at
+            // LOD1 (instance indices are stable across LODs, so the LOD0 decision holds).
+            if (_ConflictBitsMode == 2u || (_ConflictBitsMode == 1u && ((selLOD == 0 && chunkLOD == 0) || !IsInstanceAlways(p))))
                 if (ConflictRejected(gs_blotchIdx[j], inst)) continue;
 
             // Mode 2: mesh LOD from this instance's own distance (lodDistancesVariable bands, dithered
@@ -1635,6 +1637,8 @@ void CSGenerateDistanceInstances(uint3 gid : SV_GroupID, uint3 gtid : SV_GroupTh
     // Same LOD0-chunk rules as CSExpandBlotches (map objects / prefab bubble).
     if (chunkLOD == 0 && SkipOnLOD0Chunk(bl, protoIdx)) return;
     if (chunkLOD == 0 && UsesPrefabBubble(protoIdx) && _PrefabBubble.w > 0.0 && InsidePrefabBubble(instanceDir)) return;
+    // Baked conflicts (ConflictBake): ground cover (incl. mixes) cleared by spacing and object footprints.
+    if (_ConflictBitsMode != 0u && ConflictRejected(item.blotchIndex, inst)) return;
 
     // Coarse real altitude for the distance test — kills the boundCenterAlt radial error.
     // Uses chunkLOD's own array so the estimate matches what this chunk's own rendered mesh
