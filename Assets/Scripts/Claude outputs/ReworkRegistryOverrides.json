@@ -815,5 +815,942 @@
     "_impostorMaterials": {
       "Nature_Mat_01": "Assets/Store Assets/SimpleNaturePack/Materials/SimpleNaturePack_Texture_01_CustomInstancingPipeline_forTree03.mat"
     }
+  },
+  "Log_01_Oak": {
+    "_template": "Log_01",
+    "_materials": {
+      "Nature_Mat_01": "Assets/Store Assets/SimpleNaturePack/Materials/SimpleNaturePack_Texture_01.mat"
+    },
+    "_lodSlots": [
+      [
+        "Nature_Mat_01"
+      ],
+      [
+        "Nature_Mat_01"
+      ],
+      [
+        "Nature_Mat_01"
+      ],
+      [
+        "Nature_Mat_01"
+      ],
+      [
+        "Nature_Mat_01"
+      ]
+    ],
+    "_impostorMaterials": {
+      "Nature_Mat_01": "Assets/Store Assets/SimpleNaturePack/Materials/SimpleNaturePack_Texture_01_CustomInstancingPipeline_forTree03.mat"
+    }
+  },
+  "Tree_Fallen_01_Oak": {
+    "_template": "Tree_Fallen_01",
+    "_materials": {
+      "Nature_Mat_01": "Assets/Store Assets/SimpleNaturePack/Materials/SimpleNaturePack_Texture_01.mat"
+    },
+    "_lodSlots": [
+      [
+        "Nature_Mat_01"
+      ],
+      [
+        "Nature_Mat_01"
+      ],
+      [
+        "Nature_Mat_01"
+      ],
+      [
+        "Nature_Mat_01"
+      ],
+      [
+        "Nature_Mat_01"
+      ],
+      [
+        "Nature_Mat_01"
+      ]
+    ],
+    "_impostorMaterials": {
+      "Nature_Mat_01": "Assets/Store Assets/SimpleNaturePack/Materials/SimpleNaturePack_Texture_01_CustomInstancingPipeline_forTree03.mat"
+    }
+  },
+  "Tree_Broken_01_Oak": {
+    "_template": "Tree_Broken_01",
+    "_materials": {
+      "Nature_Mat_01": "Assets/Store Assets/SimpleNaturePack/Materials/SimpleNaturePack_Texture_01.mat"
+    },
+    "_lodSlots": [
+      [
+        "Nature_Mat_01"
+      ],
+      [
+        "Nature_Mat_01"
+      ],
+      [
+        "Nature_Mat_01"
+      ],
+      [
+        "Nature_Mat_01"
+      ],
+      [
+        "Nature_Mat_01"
+      ],
+      [
+        "Nature_Mat_01"
+      ]
+    ],
+    "_impostorMaterials": {
+      "Nature_Mat_01": "Assets/Store Assets/SimpleNaturePack/Materials/SimpleNaturePack_Texture_01_CustomInstancingPipeline_forTree03.mat"
+    }
+  },
+  "Tree_Burnt_01_Oak": {
+    "_template": "Tree_Burnt_01",
+    "_materials": {
+      "Nature_Mat_01": "Assets/Store Assets/SimpleNaturePack/Materials/SimpleNaturePack_Texture_01.mat"
+    },
+    "_lodSlots": [
+      [
+        "Nature_Mat_01"
+      ],
+      [
+        "Nature_Mat_01"
+      ],
+      [
+        "Nature_Mat_01"
+      ],
+      [
+        "Nature_Mat_01"
+      ],
+      [
+        "Nature_Mat_01"
+      ],
+      [
+        "Nature_Mat_01"
+      ]
+    ],
+    "_impostorMaterials": {
+      "Nature_Mat_01": "Assets/Store Assets/SimpleNaturePack/Materials/SimpleNaturePack_Texture_01_CustomInstancingPipeline_forTree03.mat"
+    }
+  },
+  "Log_Hollow_01_Oak": {
+    "_template": "Log_Hollow_01",
+    "_materials": {
+      "Nature_Mat_01": "Assets/Store Assets/SimpleNaturePack/Materials/SimpleNaturePack_Texture_01.mat"
+    },
+    "_lodSlots": [
+      [
+        "Nature_Mat_01"
+      ],
+      [
+        "Nature_Mat_01"
+      ],
+      [
+        "Nature_Mat_01"
+      ],
+      [
+        "Nature_Mat_01"
+      ],
+      [
+        "Nature_Mat_01"
+      ]
+    ],
+    "_impostorMaterials": {
+      "Nature_Mat_01": "Assets/Store Assets/SimpleNaturePack/Materials/SimpleNaturePack_Texture_01_CustomInstancingPipeline_forTree03.mat"
+    }
+  },
+  "Stump_01_Fir": {
+    "_template": "Stump_01",
+    "_materials": {
+      "Nature_Mat_01": "Assets/Store Assets/SimpleNaturePack/Materials/SimpleNaturePack_Texture_01.mat"
+    },
+    "_lodSlots": [
+      [
+        "Nature_Mat_01"
+      ],
+      [
+        "Nature_Mat_01"
+      ],
+      [
+        "Nature_Mat_01"
+      ],
+      [
+        "Nature_Mat_01"
+      ],
+      [
+        "Nature_Mat_01"
+      ]
+    ],
+    "_impostorMaterials": {
+      "Nature_Mat_01": "Assets/Store Assets/SimpleNaturePack/Materials/SimpleNaturePack_Texture_01_CustomInstancingPipeline_forTree05.mat"
+    }
+  },
+  "Log_01_Fir": {
+    "_template": "Log_01",
+    "_materials": {
+      "Nature_Mat_01": "Assets/Store Assets/SimpleNaturePack/Materials/SimpleNaturePack_Texture_01.mat"
+    },
+    "_lodSlots": [
+      [
+        "Nature_Mat_01"
+      ],
+      [
+        "Nature_Mat_01"
+      ],
+      [
+        "Nature_Mat_01"
+      ],
+      [
+        "Nature_Mat_01"
+      ],
+      [
+        "Nature_Mat_01"
+      ]
+    ],
+    "_impostorMaterials": {
+      "Nature_Mat_01": "Assets/Store Assets/SimpleNaturePack/Materials/SimpleNaturePack_Texture_01_CustomInstancingPipeline_forTree05.mat"
+    }
+  },
+  "Tree_Fallen_01_Fir": {
+    "_template": "Tree_Fallen_01",
+    "_materials": {
+      "Nature_Mat_01": "Assets/Store Assets/SimpleNaturePack/Materials/SimpleNaturePack_Texture_01.mat"
+    },
+    "_lodSlots": [
+      [
+        "Nature_Mat_01"
+      ],
+      [
+        "Nature_Mat_01"
+      ],
+      [
+        "Nature_Mat_01"
+      ],
+      [
+        "Nature_Mat_01"
+      ],
+      [
+        "Nature_Mat_01"
+      ]
+    ],
+    "_impostorMaterials": {
+      "Nature_Mat_01": "Assets/Store Assets/SimpleNaturePack/Materials/SimpleNaturePack_Texture_01_CustomInstancingPipeline_forTree05.mat"
+    }
+  },
+  "Tree_Broken_01_Fir": {
+    "_template": "Tree_Broken_01",
+    "_materials": {
+      "Nature_Mat_01": "Assets/Store Assets/SimpleNaturePack/Materials/SimpleNaturePack_Texture_01.mat"
+    },
+    "_lodSlots": [
+      [
+        "Nature_Mat_01"
+      ],
+      [
+        "Nature_Mat_01"
+      ],
+      [
+        "Nature_Mat_01"
+      ],
+      [
+        "Nature_Mat_01"
+      ],
+      [
+        "Nature_Mat_01"
+      ]
+    ],
+    "_impostorMaterials": {
+      "Nature_Mat_01": "Assets/Store Assets/SimpleNaturePack/Materials/SimpleNaturePack_Texture_01_CustomInstancingPipeline_forTree05.mat"
+    }
+  },
+  "Tree_Burnt_01_Fir": {
+    "_template": "Tree_Burnt_01",
+    "_materials": {
+      "Nature_Mat_01": "Assets/Store Assets/SimpleNaturePack/Materials/SimpleNaturePack_Texture_01.mat"
+    },
+    "_lodSlots": [
+      [
+        "Nature_Mat_01"
+      ],
+      [
+        "Nature_Mat_01"
+      ],
+      [
+        "Nature_Mat_01"
+      ],
+      [
+        "Nature_Mat_01"
+      ],
+      [
+        "Nature_Mat_01"
+      ]
+    ],
+    "_impostorMaterials": {
+      "Nature_Mat_01": "Assets/Store Assets/SimpleNaturePack/Materials/SimpleNaturePack_Texture_01_CustomInstancingPipeline_forTree05.mat"
+    }
+  },
+  "Log_Hollow_01_Fir": {
+    "_template": "Log_Hollow_01",
+    "_materials": {
+      "Nature_Mat_01": "Assets/Store Assets/SimpleNaturePack/Materials/SimpleNaturePack_Texture_01.mat"
+    },
+    "_lodSlots": [
+      [
+        "Nature_Mat_01"
+      ],
+      [
+        "Nature_Mat_01"
+      ],
+      [
+        "Nature_Mat_01"
+      ],
+      [
+        "Nature_Mat_01"
+      ],
+      [
+        "Nature_Mat_01"
+      ]
+    ],
+    "_impostorMaterials": {
+      "Nature_Mat_01": "Assets/Store Assets/SimpleNaturePack/Materials/SimpleNaturePack_Texture_01_CustomInstancingPipeline_forTree05.mat"
+    }
+  },
+  "Branch_01_Fir": {
+    "_template": "Branch_01",
+    "_materials": {
+      "Nature_Mat_01": "Assets/Store Assets/SimpleNaturePack/Materials/SimpleNaturePack_Texture_01.mat"
+    },
+    "_lodSlots": [
+      [
+        "Nature_Mat_01"
+      ],
+      [
+        "Nature_Mat_01"
+      ],
+      [
+        "Nature_Mat_01"
+      ],
+      [
+        "Nature_Mat_01"
+      ],
+      [
+        "Nature_Mat_01"
+      ],
+      [
+        "Nature_Mat_01"
+      ]
+    ],
+    "_impostorMaterials": {
+      "Nature_Mat_01": "Assets/Store Assets/SimpleNaturePack/Materials/SimpleNaturePack_Texture_01_CustomInstancingPipeline_forTree05.mat"
+    }
+  },
+  "Branch_02_Fir": {
+    "_template": "Branch_02",
+    "_materials": {
+      "Nature_Mat_01": "Assets/Store Assets/SimpleNaturePack/Materials/SimpleNaturePack_Texture_01.mat"
+    },
+    "_lodSlots": [
+      [
+        "Nature_Mat_01"
+      ],
+      [
+        "Nature_Mat_01"
+      ],
+      [
+        "Nature_Mat_01"
+      ],
+      [
+        "Nature_Mat_01"
+      ],
+      [
+        "Nature_Mat_01"
+      ]
+    ],
+    "_impostorMaterials": {
+      "Nature_Mat_01": "Assets/Store Assets/SimpleNaturePack/Materials/SimpleNaturePack_Texture_01_CustomInstancingPipeline_forTree05.mat"
+    }
+  },
+  "Branch_03_Fir": {
+    "_template": "Branch_03",
+    "_materials": {
+      "Nature_Mat_01": "Assets/Store Assets/SimpleNaturePack/Materials/SimpleNaturePack_Texture_01.mat"
+    },
+    "_lodSlots": [
+      [
+        "Nature_Mat_01"
+      ],
+      [
+        "Nature_Mat_01"
+      ],
+      [
+        "Nature_Mat_01"
+      ],
+      [
+        "Nature_Mat_01"
+      ],
+      [
+        "Nature_Mat_01"
+      ],
+      [
+        "Nature_Mat_01"
+      ]
+    ],
+    "_impostorMaterials": {
+      "Nature_Mat_01": "Assets/Store Assets/SimpleNaturePack/Materials/SimpleNaturePack_Texture_01_CustomInstancingPipeline_forTree05.mat"
+    }
+  },
+  "Ground_Twigs_01_Fir": {
+    "_template": "Ground_Twigs_01",
+    "_materials": {
+      "Nature_Mat_01": "Assets/Store Assets/SimpleNaturePack/Materials/SimpleNaturePack_Texture_01.mat"
+    },
+    "_lodSlots": [
+      [
+        "Nature_Mat_01"
+      ],
+      [
+        "Nature_Mat_01"
+      ],
+      [
+        "Nature_Mat_01"
+      ],
+      [
+        "Nature_Mat_01"
+      ],
+      [
+        "Nature_Mat_01"
+      ],
+      [
+        "Nature_Mat_01"
+      ]
+    ],
+    "_impostorMaterials": {
+      "Nature_Mat_01": "Assets/Store Assets/SimpleNaturePack/Materials/SimpleNaturePack_Texture_01_CustomInstancingPipeline_forTree05.mat"
+    }
+  },
+  "Stump_01_Dark": {
+    "_template": "Stump_01",
+    "_materials": {
+      "Nature_Mat_01": "Assets/Store Assets/SimpleNaturePack/Materials/SimpleNaturePack_Texture_01.mat"
+    },
+    "_lodSlots": [
+      [
+        "Nature_Mat_01"
+      ],
+      [
+        "Nature_Mat_01"
+      ],
+      [
+        "Nature_Mat_01"
+      ],
+      [
+        "Nature_Mat_01"
+      ],
+      [
+        "Nature_Mat_01"
+      ]
+    ],
+    "_impostorMaterials": {
+      "Nature_Mat_01": "Assets/Store Assets/SimpleNaturePack/Materials/SimpleNaturePack_Texture_01_CustomInstancingPipeline_forTree02.mat"
+    }
+  },
+  "Log_01_Dark": {
+    "_template": "Log_01",
+    "_materials": {
+      "Nature_Mat_01": "Assets/Store Assets/SimpleNaturePack/Materials/SimpleNaturePack_Texture_01.mat"
+    },
+    "_lodSlots": [
+      [
+        "Nature_Mat_01"
+      ],
+      [
+        "Nature_Mat_01"
+      ],
+      [
+        "Nature_Mat_01"
+      ],
+      [
+        "Nature_Mat_01"
+      ],
+      [
+        "Nature_Mat_01"
+      ]
+    ],
+    "_impostorMaterials": {
+      "Nature_Mat_01": "Assets/Store Assets/SimpleNaturePack/Materials/SimpleNaturePack_Texture_01_CustomInstancingPipeline_forTree02.mat"
+    }
+  },
+  "Tree_Fallen_01_Dark": {
+    "_template": "Tree_Fallen_01",
+    "_materials": {
+      "Nature_Mat_01": "Assets/Store Assets/SimpleNaturePack/Materials/SimpleNaturePack_Texture_01.mat"
+    },
+    "_lodSlots": [
+      [
+        "Nature_Mat_01"
+      ],
+      [
+        "Nature_Mat_01"
+      ],
+      [
+        "Nature_Mat_01"
+      ],
+      [
+        "Nature_Mat_01"
+      ],
+      [
+        "Nature_Mat_01"
+      ]
+    ],
+    "_impostorMaterials": {
+      "Nature_Mat_01": "Assets/Store Assets/SimpleNaturePack/Materials/SimpleNaturePack_Texture_01_CustomInstancingPipeline_forTree02.mat"
+    }
+  },
+  "Tree_Broken_01_Dark": {
+    "_template": "Tree_Broken_01",
+    "_materials": {
+      "Nature_Mat_01": "Assets/Store Assets/SimpleNaturePack/Materials/SimpleNaturePack_Texture_01.mat"
+    },
+    "_lodSlots": [
+      [
+        "Nature_Mat_01"
+      ],
+      [
+        "Nature_Mat_01"
+      ],
+      [
+        "Nature_Mat_01"
+      ],
+      [
+        "Nature_Mat_01"
+      ],
+      [
+        "Nature_Mat_01"
+      ]
+    ],
+    "_impostorMaterials": {
+      "Nature_Mat_01": "Assets/Store Assets/SimpleNaturePack/Materials/SimpleNaturePack_Texture_01_CustomInstancingPipeline_forTree02.mat"
+    }
+  },
+  "Tree_Burnt_01_Dark": {
+    "_template": "Tree_Burnt_01",
+    "_materials": {
+      "Nature_Mat_01": "Assets/Store Assets/SimpleNaturePack/Materials/SimpleNaturePack_Texture_01.mat"
+    },
+    "_lodSlots": [
+      [
+        "Nature_Mat_01"
+      ],
+      [
+        "Nature_Mat_01"
+      ],
+      [
+        "Nature_Mat_01"
+      ],
+      [
+        "Nature_Mat_01"
+      ],
+      [
+        "Nature_Mat_01"
+      ]
+    ],
+    "_impostorMaterials": {
+      "Nature_Mat_01": "Assets/Store Assets/SimpleNaturePack/Materials/SimpleNaturePack_Texture_01_CustomInstancingPipeline_forTree02.mat"
+    }
+  },
+  "Stump_01_Light": {
+    "_template": "Stump_01",
+    "_materials": {
+      "M_HS_LP_Forest": "Assets/HS_LowPoly/ForestEssentialsRework/Materials/M_HS_LP_Forest.mat"
+    },
+    "_lodSlots": [
+      [
+        "M_HS_LP_Forest"
+      ],
+      [
+        "M_HS_LP_Forest"
+      ],
+      [
+        "M_HS_LP_Forest"
+      ],
+      [
+        "M_HS_LP_Forest"
+      ],
+      [
+        "M_HS_LP_Forest"
+      ]
+    ],
+    "_impostorMaterials": {
+      "M_HS_LP_Forest": "Assets/HS_LowPoly/ForestEssentialsRework/Materials/M_HS_LP_Forest_ImpostorInstanced.mat"
+    }
+  },
+  "Log_01_Light": {
+    "_template": "Log_01",
+    "_materials": {
+      "M_HS_LP_Forest": "Assets/HS_LowPoly/ForestEssentialsRework/Materials/M_HS_LP_Forest.mat"
+    },
+    "_lodSlots": [
+      [
+        "M_HS_LP_Forest"
+      ],
+      [
+        "M_HS_LP_Forest"
+      ],
+      [
+        "M_HS_LP_Forest"
+      ],
+      [
+        "M_HS_LP_Forest"
+      ],
+      [
+        "M_HS_LP_Forest"
+      ]
+    ],
+    "_impostorMaterials": {
+      "M_HS_LP_Forest": "Assets/HS_LowPoly/ForestEssentialsRework/Materials/M_HS_LP_Forest_ImpostorInstanced.mat"
+    }
+  },
+  "Tree_Fallen_01_Light": {
+    "_template": "Tree_Fallen_01",
+    "_materials": {
+      "M_HS_LP_Forest": "Assets/HS_LowPoly/ForestEssentialsRework/Materials/M_HS_LP_Forest.mat"
+    },
+    "_lodSlots": [
+      [
+        "M_HS_LP_Forest"
+      ],
+      [
+        "M_HS_LP_Forest"
+      ],
+      [
+        "M_HS_LP_Forest"
+      ],
+      [
+        "M_HS_LP_Forest"
+      ],
+      [
+        "M_HS_LP_Forest"
+      ]
+    ],
+    "_impostorMaterials": {
+      "M_HS_LP_Forest": "Assets/HS_LowPoly/ForestEssentialsRework/Materials/M_HS_LP_Forest_ImpostorInstanced.mat"
+    }
+  },
+  "Tree_Broken_01_Light": {
+    "_template": "Tree_Broken_01",
+    "_materials": {
+      "M_HS_LP_Forest": "Assets/HS_LowPoly/ForestEssentialsRework/Materials/M_HS_LP_Forest.mat"
+    },
+    "_lodSlots": [
+      [
+        "M_HS_LP_Forest"
+      ],
+      [
+        "M_HS_LP_Forest"
+      ],
+      [
+        "M_HS_LP_Forest"
+      ],
+      [
+        "M_HS_LP_Forest"
+      ],
+      [
+        "M_HS_LP_Forest"
+      ]
+    ],
+    "_impostorMaterials": {
+      "M_HS_LP_Forest": "Assets/HS_LowPoly/ForestEssentialsRework/Materials/M_HS_LP_Forest_ImpostorInstanced.mat"
+    }
+  },
+  "Tree_Burnt_01_Light": {
+    "_template": "Tree_Burnt_01",
+    "_materials": {
+      "M_HS_LP_Forest": "Assets/HS_LowPoly/ForestEssentialsRework/Materials/M_HS_LP_Forest.mat"
+    },
+    "_lodSlots": [
+      [
+        "M_HS_LP_Forest"
+      ],
+      [
+        "M_HS_LP_Forest"
+      ],
+      [
+        "M_HS_LP_Forest"
+      ],
+      [
+        "M_HS_LP_Forest"
+      ],
+      [
+        "M_HS_LP_Forest"
+      ]
+    ],
+    "_impostorMaterials": {
+      "M_HS_LP_Forest": "Assets/HS_LowPoly/ForestEssentialsRework/Materials/M_HS_LP_Forest_ImpostorInstanced.mat"
+    }
+  },
+  "Log_Hollow_01_Light": {
+    "_template": "Log_Hollow_01",
+    "_materials": {
+      "M_HS_LP_Forest": "Assets/HS_LowPoly/ForestEssentialsRework/Materials/M_HS_LP_Forest.mat"
+    },
+    "_lodSlots": [
+      [
+        "M_HS_LP_Forest"
+      ],
+      [
+        "M_HS_LP_Forest"
+      ],
+      [
+        "M_HS_LP_Forest"
+      ],
+      [
+        "M_HS_LP_Forest"
+      ],
+      [
+        "M_HS_LP_Forest"
+      ]
+    ],
+    "_impostorMaterials": {
+      "M_HS_LP_Forest": "Assets/HS_LowPoly/ForestEssentialsRework/Materials/M_HS_LP_Forest_ImpostorInstanced.mat"
+    }
+  },
+  "Branch_01_Light": {
+    "_template": "Branch_01",
+    "_materials": {
+      "M_HS_LP_Forest": "Assets/HS_LowPoly/ForestEssentialsRework/Materials/M_HS_LP_Forest.mat"
+    },
+    "_lodSlots": [
+      [
+        "M_HS_LP_Forest"
+      ],
+      [
+        "M_HS_LP_Forest"
+      ],
+      [
+        "M_HS_LP_Forest"
+      ],
+      [
+        "M_HS_LP_Forest"
+      ],
+      [
+        "M_HS_LP_Forest"
+      ],
+      [
+        "M_HS_LP_Forest"
+      ]
+    ],
+    "_impostorMaterials": {
+      "M_HS_LP_Forest": "Assets/HS_LowPoly/ForestEssentialsRework/Materials/M_HS_LP_Forest_ImpostorInstanced.mat"
+    }
+  },
+  "Branch_02_Light": {
+    "_template": "Branch_02",
+    "_materials": {
+      "M_HS_LP_Forest": "Assets/HS_LowPoly/ForestEssentialsRework/Materials/M_HS_LP_Forest.mat"
+    },
+    "_lodSlots": [
+      [
+        "M_HS_LP_Forest"
+      ],
+      [
+        "M_HS_LP_Forest"
+      ],
+      [
+        "M_HS_LP_Forest"
+      ],
+      [
+        "M_HS_LP_Forest"
+      ],
+      [
+        "M_HS_LP_Forest"
+      ]
+    ],
+    "_impostorMaterials": {
+      "M_HS_LP_Forest": "Assets/HS_LowPoly/ForestEssentialsRework/Materials/M_HS_LP_Forest_ImpostorInstanced.mat"
+    }
+  },
+  "Branch_03_Light": {
+    "_template": "Branch_03",
+    "_materials": {
+      "M_HS_LP_Forest": "Assets/HS_LowPoly/ForestEssentialsRework/Materials/M_HS_LP_Forest.mat"
+    },
+    "_lodSlots": [
+      [
+        "M_HS_LP_Forest"
+      ],
+      [
+        "M_HS_LP_Forest"
+      ],
+      [
+        "M_HS_LP_Forest"
+      ],
+      [
+        "M_HS_LP_Forest"
+      ],
+      [
+        "M_HS_LP_Forest"
+      ],
+      [
+        "M_HS_LP_Forest"
+      ]
+    ],
+    "_impostorMaterials": {
+      "M_HS_LP_Forest": "Assets/HS_LowPoly/ForestEssentialsRework/Materials/M_HS_LP_Forest_ImpostorInstanced.mat"
+    }
+  },
+  "Ground_Twigs_01_Light": {
+    "_template": "Ground_Twigs_01",
+    "_materials": {
+      "M_HS_LP_Forest": "Assets/HS_LowPoly/ForestEssentialsRework/Materials/M_HS_LP_Forest.mat"
+    },
+    "_lodSlots": [
+      [
+        "M_HS_LP_Forest"
+      ],
+      [
+        "M_HS_LP_Forest"
+      ],
+      [
+        "M_HS_LP_Forest"
+      ],
+      [
+        "M_HS_LP_Forest"
+      ],
+      [
+        "M_HS_LP_Forest"
+      ],
+      [
+        "M_HS_LP_Forest"
+      ]
+    ],
+    "_impostorMaterials": {
+      "M_HS_LP_Forest": "Assets/HS_LowPoly/ForestEssentialsRework/Materials/M_HS_LP_Forest_ImpostorInstanced.mat"
+    }
+  },
+  "Stump_01_BlueSpruce": {
+    "_template": "Stump_01",
+    "_materials": {
+      "M_HS_LP_Forest": "Assets/HS_LowPoly/ForestEssentialsRework/Materials/M_HS_LP_Forest.mat"
+    },
+    "_lodSlots": [
+      [
+        "M_HS_LP_Forest"
+      ],
+      [
+        "M_HS_LP_Forest"
+      ],
+      [
+        "M_HS_LP_Forest"
+      ],
+      [
+        "M_HS_LP_Forest"
+      ],
+      [
+        "M_HS_LP_Forest"
+      ]
+    ],
+    "_impostorMaterials": {
+      "M_HS_LP_Forest": "Assets/HS_LowPoly/ForestEssentialsRework/Materials/M_HS_LP_Forest_ImpostorInstanced.mat"
+    }
+  },
+  "Log_01_BlueSpruce": {
+    "_template": "Log_01",
+    "_materials": {
+      "M_HS_LP_Forest": "Assets/HS_LowPoly/ForestEssentialsRework/Materials/M_HS_LP_Forest.mat"
+    },
+    "_lodSlots": [
+      [
+        "M_HS_LP_Forest"
+      ],
+      [
+        "M_HS_LP_Forest"
+      ],
+      [
+        "M_HS_LP_Forest"
+      ],
+      [
+        "M_HS_LP_Forest"
+      ],
+      [
+        "M_HS_LP_Forest"
+      ]
+    ],
+    "_impostorMaterials": {
+      "M_HS_LP_Forest": "Assets/HS_LowPoly/ForestEssentialsRework/Materials/M_HS_LP_Forest_ImpostorInstanced.mat"
+    }
+  },
+  "Tree_Fallen_01_BlueSpruce": {
+    "_template": "Tree_Fallen_01",
+    "_materials": {
+      "M_HS_LP_Forest": "Assets/HS_LowPoly/ForestEssentialsRework/Materials/M_HS_LP_Forest.mat"
+    },
+    "_lodSlots": [
+      [
+        "M_HS_LP_Forest"
+      ],
+      [
+        "M_HS_LP_Forest"
+      ],
+      [
+        "M_HS_LP_Forest"
+      ],
+      [
+        "M_HS_LP_Forest"
+      ],
+      [
+        "M_HS_LP_Forest"
+      ]
+    ],
+    "_impostorMaterials": {
+      "M_HS_LP_Forest": "Assets/HS_LowPoly/ForestEssentialsRework/Materials/M_HS_LP_Forest_ImpostorInstanced.mat"
+    }
+  },
+  "Tree_Broken_01_BlueSpruce": {
+    "_template": "Tree_Broken_01",
+    "_materials": {
+      "M_HS_LP_Forest": "Assets/HS_LowPoly/ForestEssentialsRework/Materials/M_HS_LP_Forest.mat"
+    },
+    "_lodSlots": [
+      [
+        "M_HS_LP_Forest"
+      ],
+      [
+        "M_HS_LP_Forest"
+      ],
+      [
+        "M_HS_LP_Forest"
+      ],
+      [
+        "M_HS_LP_Forest"
+      ],
+      [
+        "M_HS_LP_Forest"
+      ]
+    ],
+    "_impostorMaterials": {
+      "M_HS_LP_Forest": "Assets/HS_LowPoly/ForestEssentialsRework/Materials/M_HS_LP_Forest_ImpostorInstanced.mat"
+    }
+  },
+  "Tree_Burnt_01_BlueSpruce": {
+    "_template": "Tree_Burnt_01",
+    "_materials": {
+      "M_HS_LP_Forest": "Assets/HS_LowPoly/ForestEssentialsRework/Materials/M_HS_LP_Forest.mat"
+    },
+    "_lodSlots": [
+      [
+        "M_HS_LP_Forest"
+      ],
+      [
+        "M_HS_LP_Forest"
+      ],
+      [
+        "M_HS_LP_Forest"
+      ],
+      [
+        "M_HS_LP_Forest"
+      ],
+      [
+        "M_HS_LP_Forest"
+      ]
+    ],
+    "_impostorMaterials": {
+      "M_HS_LP_Forest": "Assets/HS_LowPoly/ForestEssentialsRework/Materials/M_HS_LP_Forest_ImpostorInstanced.mat"
+    }
   }
 }

@@ -103,6 +103,78 @@ public class ImpostorRenderer : MonoBehaviour
     /// <summary>Forgets all session high-water marks.</summary>
     public void ResetBucketPeakDemand() { _bucketPeakDemand = null; }
 
+    // ── LOD mode A/B test hooks (LODModeABTest) ────────────────────────────────────────
+    /// <summary>Chunk edge length (m): the unit of chunkRingsPerLOD.</summary>
+    public float ChunkLinearSize => halfChunkLinearSize * 2f;
+    public float ImpostorCullDistance => impostorCullDistance;
+    public int MaxDistanceBatches => maxDistanceBatches;
+    /// <summary>Distance batches the count kernel wanted in the latest readback (needs logBucketOverflow).</summary>
+    public uint LastWantedDistanceBatches { get; private set; }
+    /// <summary>Highest of those since <see cref="ResetDistanceBatchPeak"/>.</summary>
+    public uint PeakWantedDistanceBatches { get; private set; }
+    public void ResetDistanceBatchPeak() { PeakWantedDistanceBatches = 0; }
+
+    /// <summary>Buckets whose peak demand (since ResetBucketPeakDemand) went over capacity, and the worst one.</summary>
+    public int CountOverflowedBuckets(out string worst)
+    {
+        worst = null;
+        if (_bucketPeakDemand == null || buckets == null) return 0;
+        int n = 0; float worstRatio = 1f;
+        for (int b = 0; b < bucketCount && b < _bucketPeakDemand.Length; b++)
+        {
+            int cap = buckets[b].instanceCapacity;
+            if (cap <= 0 || _bucketPeakDemand[b] <= cap) continue;
+            n++;
+            float r = (float)_bucketPeakDemand[b] / cap;
+            if (r > worstRatio) { worstRatio = r; worst = $"{BucketLabel(b)} {_bucketPeakDemand[b]}/{cap}"; }
+        }
+        return n;
+    }
+
+    /// <summary>
+    /// Re-reads every prototype's LOD mode (useDistanceLOD) and distance/keep/band tables from the registry
+    /// and re-uploads them, in play mode, without touching blotches, buckets or meshes. Used by LODModeABTest
+    /// to switch prototypes between chunk-ring and distance LOD on the fly. Optionally resizes the distance
+    /// batch list (0 = keep the current size).
+    /// </summary>
+    public void RebuildPrototypeLODTables(int distanceBatchCap = 0)
+    {
+        if (!IsInitialized || prototypeRegistry == null) return;
+        protoLODModeBuffer?.Release();          protoLODModeBuffer = null;
+        protoLODInfoBuffer?.Release();          protoLODInfoBuffer = null;
+        protoLODDistancesFlatBuffer?.Release(); protoLODDistancesFlatBuffer = null;
+        protoKeepFractionsBuffer?.Release();    protoKeepFractionsBuffer = null;
+        protoWidthMultipliersBuffer?.Release(); protoWidthMultipliersBuffer = null;
+        protoLODBandBuffer?.Release();          protoLODBandBuffer = null;
+        protoLODBand2Buffer?.Release();         protoLODBand2Buffer = null;
+        protoAutoParamsBuffer?.Release();       protoAutoParamsBuffer = null;
+        protoAutoParams2Buffer?.Release();      protoAutoParams2Buffer = null;
+        debugTraceOutputBuffer?.Release();      debugTraceOutputBuffer = null;
+        debugBlotchTraceBuffer?.Release();      debugBlotchTraceBuffer = null;
+        debugChunkTraceBuffer?.Release();       debugChunkTraceBuffer = null;
+
+        if (distanceBatchCap > 0 && distanceBatchCap != maxDistanceBatches)
+        {
+            batchListBuffer?.Release();
+            maxDistanceBatches = distanceBatchCap;
+            batchListBuffer = new ComputeBuffer(maxDistanceBatches, sizeof(uint) * 4, ComputeBufferType.Structured);
+        }
+
+        var lodModes = new uint[prototypeRegistry.entries.Length];
+        for (int i = 0; i < lodModes.Length; i++)
+        {
+            var e = prototypeRegistry.entries[i];
+            lodModes[i] = (e != null && e.useDistanceLOD) ? 1u : 0u;
+        }
+        protoLODModeBuffer = new ComputeBuffer(lodModes.Length, sizeof(uint));
+        protoLODModeBuffer.SetData(lodModes);
+
+        BuildVariableLODBuffers();
+        BindComputeBuffers();
+        if (globalHeightmapArrays != null) BindGlobalHeightmapsToKernel(kernelGenerateDistance);
+        MarkSolveDirty();
+    }
+
     // ===== Culling measurement (CullingStatsProbe) =====
     // While enabled, the expand kernels count per bucket how many instances they emit and how many
     // of those lie outside the camera frustum on their own (what per-instance culling would add on
@@ -439,6 +511,7 @@ public class ImpostorRenderer : MonoBehaviour
     // 65536 batches * 64 = ~4.2M instance capacity for distance-mode foliage.
     // Bump if a single frame's visible grass exceeds this; each batch is 16 bytes.
     private const int MAX_DISTANCE_BATCHES = 65535;
+    private int maxDistanceBatches = MAX_DISTANCE_BATCHES;   // raised at runtime by LODModeABTest only
 
     private uint[] cpuChunkLODs;
 
@@ -1312,7 +1385,7 @@ public class ImpostorRenderer : MonoBehaviour
         protoLODModeBuffer.SetData(lodModes);
 
         // ---- Two-phase batch buffers ----
-        batchListBuffer = new ComputeBuffer(MAX_DISTANCE_BATCHES, sizeof(uint) * 4, ComputeBufferType.Structured);
+        batchListBuffer = new ComputeBuffer(maxDistanceBatches, sizeof(uint) * 4, ComputeBufferType.Structured);
         batchCounterBuffer = new ComputeBuffer(1, sizeof(uint), ComputeBufferType.Structured);
         batchDispatchArgsBuffer = new ComputeBuffer(3, sizeof(uint), ComputeBufferType.IndirectArguments);
         batchDispatchArgsBuffer.SetData(new uint[] { 0, 1, 1 });
@@ -2551,7 +2624,7 @@ public class ImpostorRenderer : MonoBehaviour
         impostorSolverCompute.SetFloat(ShaderIDs.SphereRadius, sphereRadius);
         impostorSolverCompute.SetInt("_CubeProjection", CubeProjection.IsEquiAngular ? 1 : 0);
         impostorSolverCompute.SetFloat(ShaderIDs.HalfChunkLinearSize, halfChunkLinearSize);
-        impostorSolverCompute.SetInt("_MaxDistanceBatches", MAX_DISTANCE_BATCHES);
+        impostorSolverCompute.SetInt("_MaxDistanceBatches", maxDistanceBatches);
         
         impostorSolverCompute.SetInt(ShaderIDs.NumBuckets, bucketCount);
 
@@ -3455,14 +3528,16 @@ public class ImpostorRenderer : MonoBehaviour
                 var bdata = breq.GetData<uint>();
                 if (bdata.Length == 0) return;
                 uint wantedBatches = bdata[0];
-                if (wantedBatches > MAX_DISTANCE_BATCHES)
+                LastWantedDistanceBatches = wantedBatches;
+                if (wantedBatches > PeakWantedDistanceBatches) PeakWantedDistanceBatches = wantedBatches;
+                if (wantedBatches > maxDistanceBatches)
                     Debug.LogWarning($"[ImpostorRenderer] DISTANCE BATCH LIST OVERFLOW: wanted {wantedBatches} batches, " +
-                        $"cap {MAX_DISTANCE_BATCHES} — {wantedBatches - MAX_DISTANCE_BATCHES} batch(es) of " +
+                        $"cap {maxDistanceBatches} — {wantedBatches - maxDistanceBatches} batch(es) of " +
                         $"{BATCH_SIZE} instances dropped (whole blotches, appear as missing patches / clumps). " +
                         "Lower far-band lodKeepFractions, shorten the last lodDistancesVariable entry, or raise MAX_DISTANCE_BATCHES.");
-                else if (wantedBatches > MAX_DISTANCE_BATCHES * 0.8f)
-                    Debug.Log($"[ImpostorRenderer] Distance batch list at {(wantedBatches * 100f / MAX_DISTANCE_BATCHES):F0}% " +
-                        $"({wantedBatches}/{MAX_DISTANCE_BATCHES}).");
+                else if (wantedBatches > maxDistanceBatches * 0.8f)
+                    Debug.Log($"[ImpostorRenderer] Distance batch list at {(wantedBatches * 100f / maxDistanceBatches):F0}% " +
+                        $"({wantedBatches}/{maxDistanceBatches}).");
             });
         }
 
@@ -3661,4 +3736,4 @@ public static class ShaderIDs
     public static readonly int NumberOfChunks = Shader.PropertyToID("_NumberOfChunks");
     public static readonly int MapsPerFace = Shader.PropertyToID("_MapsPerFace");
     public static readonly int BlotchOffsetBuffer = Shader.PropertyToID("_BlotchOffsetBuffer");
-}
+}

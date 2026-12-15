@@ -211,3 +211,78 @@ Toolkit (this folder, Assets\Scripts\Claude outputs):
   with the source colour. Grass4 412/144/92/52/30/1, Grass5 1236/432/276/156/90/1 (Grass02 template, distance),
   Misc_SugarCane 803/278/212/100/32/1 (Wheat template, distance; billboard forced to SugarCane colour).
   ALL 68 PROTOTYPES BUILT after this.
+
+## Forest variants of the dead-wood props (2026-12-15, user's mixes plan)
+  Per forest, Hollow/Broken/Burnt/Fallen/Log/Stump/Log_Hollow get a variant built from the forest's dominant tree, and
+  Branch_01-03 + Ground_Twigs_01 a recolour. Plan + order are in C:/Users/My PC/Desktop/plan/current subplan.txt
+  (Oak -> Fir -> Dark -> Light(Silver Birch 01) -> Blue spruce; jungle/swamp/beach use the originals).
+  - Oak/Dark/Fir trees are SimpleNaturePack (Tree_03/02/05): texture NaturePackLite_Texture_01.png is a palette of
+    32 px cells in the top-left (cell(c,r) uv = ((16+32c)/1024, (1024-16-32r)/1024)). Oak bark = cell(2,0),
+    dark bark (1,0), sapwood (4,7), heartwood ring (6,0), leaf green (4,5).
+  - Build: one Blender file per variant D:/Blender Projects/Some trees/<Name>_<Forest>_rework.blend, generator script
+    as a text block (<Name>_<Forest>_build.py), references (tree, HS original, camera, ground) in the excluded
+    "Not exported" collection. Simple props (stump, log): hand-made LODs in the generator. Props made of the tree's
+    own geometry (fallen tree): LOD kit prop mode with {"palette": False}, then FIX THE BILLBOARD UV (it comes out
+    grey) to the bark cell, then K.finalize(base, n, strip_materials=False) (keeps the Nature_Mat_01 slot).
+  - Export with the batch FBX preset to ForestEssentialsRework/Models/<subfolder>/<Name>_<Forest>_rework.fbx
+    (entry name = file name minus _rework). Overrides JSON per variant: "_template": <original entry>,
+    "_materials": {"Nature_Mat_01": SimpleNaturePack_Texture_01.mat}, "_lodSlots": [["Nature_Mat_01"]] * n,
+    "_impostorMaterials": {"Nature_Mat_01": ..._CustomInstancingPipeline_forTree03.mat} (importer option added
+    2026-12-15: existing registry material instead of a colour copy).
+  - USER RULES: show renders and ASK before every export. NO MOSS on any variant (procedural moss later).
+    Oak fallen tree: no root plate (oaks root deep); stumps may show a few low root flares.
+    Exposed roots: most blue spruce, a lot fir, least oak/birch.
+  - Done: Stump_01_Oak 102/50/30/10/1, Log_01_Oak 100/52/32/12/1, Tree_Fallen_01_Oak 196/136/88/48/24/1
+    (Tree_03 wood laid down, roll 280 deg, base end = stump cross-section on LOD0, uniform sapwood on LOD1-4 because
+    the kit decimation mixed the ring colours - do the same for every cut end that goes through the LOD kit),
+    Tree_Broken_01_Oak 226/156/102/56/26/1 (Tree_03 wood snapped at 1.25 m, fork lying beside, jagged pale break).
+  - DROPPED: Tree_Hollow_01 variants (user 2026-12-15). Original hollow stays in the jungle only; trunk openings,
+    moss and tree-attached objects (nests, beehives) become procedural features later. An abandoned
+    D:/Blender Projects/Some trees/Tree_Hollow_01_Oak_rework.blend exists (never exported) - ignore it.
+  - Tree_Burnt_01_Oak 136/92/58/32/16/1 (user shortened the branch ends by hand in Blender: lightning broke them off;
+    rebuilt LODs from the edited LOD0 by copying it into _orig first - the builder restores LOD0 from _orig!),
+    Log_Hollow_01_Oak 170/80/32/16/1 (procedural tube, inside dark brown near the ends + black middle). OAK DONE.
+  - Recolours (Branch_01-03, Ground_Twigs_01) ONLY for Fir (trunk 0.47,0.35,0.21) and Light (white birch bark).
+    Originals are 0.37,0.26,0.15 = same as Oak/Dark/Blue spruce trunks -> those keep the originals (user agreed).
+  - Next: Fir (Tree_05) - stump, log, fallen, broken, burnt, log hollow (more exposed roots than oak, dead trees
+    rarer), then Fir recolours; then Dark (Tree_02), Light (Silver Birch 01, HS palette!), Blue spruce (HS palette).
+  - FIR DONE (2026-12-15), all procedural on Tree_05 (6-sided, ANG/JIT read from its z<-0.4 base verts, bark cell (3,1),
+    dark (2,1)): Stump 96/44/26/7/1 (roots ~45% by user choice), Log 80/40/24/8/1, Fallen 132/66/39/12/1 (whorls of 3
+    stubs, no root plate), Broken 123/99/70/21/1 (12-point jagged breaks: 6 sides only give 3 splinters = pencil tip),
+    Burnt 108/84/48/12/1 (closed: bottom cap + stub caps, stub bases sunk to 0.55 r), Log_Hollow 132/60/48/12/1,
+    recolours Branch_01/02/03_Fir + Ground_Twigs_01_Fir (HS reworks, all UVs -> (3,1), Nature_Mat_01; one blend
+    Branches_Twigs_Fir_rework.blend, exported per collection with use_selection). Registry material forTree05.
+  - USER RULES added: burnt = fully charred (no unburnt patches; also fixed on Oak burnt). Prefer closed meshes for
+    LOD0 (stub bases inside trunk, capped); existing open stub bases/stump bottoms left as is unless flagged.
+  - Next: Dark (Tree_02, SimpleNaturePack, registry material ..._forTree02), no recolours; then Light (Silver Birch 01,
+    HS palette, + recolours white birch); then Blue spruce (HS palette, no recolours).
+  - DARK DONE (2026-12-15), all procedural on Tree_02 (5-sided slender conifer, 4.4 m; ANG/JIT from verts with
+    z < zmin+0.05; bark (1,0), dark (0,0)); every LOD0 closed (stub bases at 0.55 r + capped, bottom caps, closed roots):
+    Stump 110/37/23/7/1, Log 74/34/20/8/1, Fallen 152/64/34/12/1 (4.2 m), Broken 136/86/57/21/1 (10-point breaks,
+    snap 1.4 m + 2.8 m top), Burnt 110/90/56/12/1 (3.4 m, char greys only). Registry material forTree02.
+  - NOTE (user): the trunk spikes on fallen/broken variants stand for the part normally hidden inside the canopy. When
+    canopies become see-through from inside, live trees need those spikes too (logged in current subplan).
+  - Next: Light (Silver Birch 01, HS palette, mesh variants + white-birch recolours of Branch_01-03/Ground_Twigs_01),
+    then Blue spruce (HS palette, no recolours).
+  - LIGHT DONE (2026-12-15), procedural on HS Silver Birch 01 rework (8-sided, radius ~0.26, 5.4 m). HS palette
+    T_HS_LP_Palette (256px, 8x8 cells of 32 px -> same cell() formula). Blender material named M_HS_LP_Forest;
+    overrides _materials -> ForestEssentialsRework/Materials/M_HS_LP_Forest.mat, _impostorMaterials ->
+    M_HS_LP_Forest_ImpostorInstanced.mat (= importer defaults). Cells: white bark (3,0), alt (0,6), dark dashes (4,0),
+    grey base (2,0)/(7,1), rim (2,0), cream wood (3,2), tan centre (5,0), inner rot (1,0), black (3,6), char (1,6)/(3,6)/(4,0).
+    Lenticel dashes = thin extra rings (3-4 cm) with 3 of 8 faces dark, LOD0 only (~16 tris per band).
+    Stump 204/68/32/10/1, Log 232/52/32/12/1, Fallen 364/114/51/16/1 (new birch generator: broadleaf branches),
+    Broken 346/135/91/28/1, Burnt 100/68/44/16/1, Log_Hollow 268/80/64/16/1; recolours Branch_01/02/03 +
+    Ground_Twigs_01 _Light (bands by position along the long axis so all LODs match). User: dead wood is sparse, some
+    extra LOD0 cost is fine as long as it's not absurd.
+  - GOTCHA: per-collection export with use_selection silently skips HIDDEN objects (hide_set) - Branch_01_Light first
+    exported LOD0 only. Unhide + verify the selection count before exporting; re-import to check LOD count.
+  - Next: Blue spruce (HS palette, no recolours): Stump, Log, Fallen, Broken, Burnt.
+  - BLUE SPRUCE DONE (2026-12-15), procedural on HS Blue Spruce 01 rework (8-sided, r ~0.27, 6.1 m; its base has 3
+    root-flare verts -> read the trunk ring with 0.24 < |xy| < 0.31). HS palette: bark (1,0), grey-brown (4,5) (NOT (4,6),
+    that cell is orange), rim (5,0), sapwood (3,2), heartwood (2,2). Stump 170/58/34/10/1 (9 roots, longest of all),
+    Log 136/52/32/12/1 (Light log generator, marks off), Fallen 212/100/53/16/1 (root plate tried and dropped by user:
+    read as a nail head; plain cut end instead), Broken 196/131/93/28/1 (16-point breaks), Burnt 152/120/68/16/1.
+  - Whole-scene exports (use_selection=False) DO include viewport-hidden LODs (verified by re-import); only
+    selection-based exports skip hidden objects.
+  - ALL FOREST VARIANTS DONE: 28 mesh variants (Oak 6, Fir 6, Dark 5, Light 6, Blue spruce 5) + 8 recolours (Fir, Light).
+    Next: forest mixes (discuss with the user first).
