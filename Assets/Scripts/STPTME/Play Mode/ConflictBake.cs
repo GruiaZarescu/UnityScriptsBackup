@@ -292,8 +292,17 @@ public static class ConflictBake
 
     /// <summary>Bakes the rejection bits. Heavy (hundreds of millions of instances): runs on worker
     /// threads; call from Task.Run. progress (0..1) is updated as chunks finish.</summary>
+    /// <summary>Per-prototype mesh heights for Bake. MAIN THREAD ONLY (Mesh.bounds); Bake runs on workers.</summary>
+    public static float[] ProtoHeights(MapObjectPrototypeRegistry reg)
+    {
+        int n = reg != null && reg.entries != null ? reg.entries.Length : 0;
+        var h = new float[n];
+        for (int p = 0; p < n; p++) h[p] = ProtoHeight(reg.entries[p]);
+        return h;
+    }
+
     public static uint[] Bake(BlotchData[] blotches, MapObjectPrototypeRegistry reg, float dm0, Layout L,
-                              uint[] ranges, ulong totalBits, Action<float> progress, out string report)
+                              uint[] ranges, ulong totalBits, float[] protoHeights, Action<float> progress, out string report)
     {
         int nProto = reg.entries.Length;
         var clearR = new float[nProto];
@@ -322,7 +331,7 @@ public static class ConflictBake
                 float wMax = sv != null && sv.enabled
                     ? (sv.mode == SizeVariabilityMode.Uniform ? sv.maxUniformScale : sv.maxHeightScale * sv.maxWidthScale) : 1f;
                 skirt[p] = Mathf.Max(0f, e.canopySkirtRadius);
-                protoH[p] = ProtoHeight(e);
+                protoH[p] = protoHeights != null && p < protoHeights.Length ? protoHeights[p] : 1f;
                 maxObjR = Mathf.Max(maxObjR, Mathf.Max(clearR[p], skirt[p]) * wMax);
             }
         }

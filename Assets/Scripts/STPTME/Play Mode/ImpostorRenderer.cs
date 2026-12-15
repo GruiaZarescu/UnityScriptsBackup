@@ -2945,8 +2945,9 @@ public class ImpostorRenderer : MonoBehaviour
         string report = null;
         var sw = System.Diagnostics.Stopwatch.StartNew();
         Debug.Log($"[ConflictBits] Baking {totalBits:N0} candidate instances on {System.Environment.ProcessorCount} threads...");
+        float[] protoHeights = ConflictBake.ProtoHeights(reg);   // Mesh.bounds: main thread only
         var task = System.Threading.Tasks.Task.Run(() =>
-            ConflictBake.Bake(blotches, reg, dm0, layout, ranges, totalBits, p => progress = p, out report));
+            ConflictBake.Bake(blotches, reg, dm0, layout, ranges, totalBits, protoHeights, p => progress = p, out report));
         float lastLog = Time.realtimeSinceStartup;
         while (!task.IsCompleted)
         {
