@@ -36,3 +36,46 @@
   ChunkRing first vs repeat: 8.77 ms mean drift (differences smaller than this are noise).
   EqualArea isolates the distance path's own overhead (same average instance count); Inscribed / WorstCase add the savings.
 
+[LODModeABTest] 2026-12-15 17:29  1382x856, chunk 74.6 m, cull 2500 m, 101 prototypes switched, 4 viewpoint(s), warm-up 4 s + measure 5 s per variant, solve forced every frame.
+  example Tree05Rework: rings [0,3,4,5,6,10] -> EqualArea [210,295,379,463,800,2575]  Inscribed [187,261,336,410,709,2575]  WorstCase [149,224,298,373,671,2575] m
+  switched: Tree05Rework, Tree02Rework, Tree03Rework, Tree01Rework, Tree04Rework, Tree01ReworkSavana, Palm146, BasicTree 42, BasicTree 58, BasicTree 59, BasicTree 424, BasicTree 446, BasicTree 456, BasicTree 488, BasicTree 489, BasicTree 500, BasicTree 504, BasicTree 511, BasicTree 533, BasicTree 549, Tree_Apple, Tree_Willow_01, Tree_Apple_01, Tree_Apple_02, Tree_CherryBlossom_01, Tree_CherryBlossom_02, Tree_CherryBlossom_03, Tree_BlueSpruce_01, Tree_Cypress_01, Tree_Juniper_01, Tree_PaperBirch_01, Tree_SilverBirch_01, Tree_SilverBirch_02, Tree_Hollow_01, Tree_Lemon_01, Tree_Orange_01, Tree_Broken_01, Tree_Burnt_01, Log_01, Stump_01, Tree_Fallen_01, Branch_01, Branch_02, Branch_03, Campfire_01, Log_Hollow_01, Roots_Arch_01, Bush_01, Bush_02, Bush_Berry_Red_01, Bush_Berry_Blue_01, Rock_Medium_01, Rock_Medium_03, Rock_Small_01, Rock_Small_03, Rock_Cliff_01, Rock_Cliff_02, Rock_Flat_01, Rock_Large_01, Rock_Large_02, Rock_Arch_01, Cairn_01, Ground_Mound_02, Antlers_01, Beehive_Wild_01, Nest_Bird_01, SpiderWeb_01, Stump_01_Oak, Log_01_Oak, Tree_Fallen_01_Oak, Tree_Broken_01_Oak, Tree_Burnt_01_Oak, Log_01_Fir, Log_Hollow_01_Oak, Stump_01_Fir, Tree_Fallen_01_Fir, Log_Hollow_01_Fir, Tree_Broken_01_Fir, Tree_Burnt_01_Fir, Branch_01_Fir, Branch_02_Fir, Branch_03_Fir, Branch_01_Light, Branch_02_Light, Branch_03_Light, Log_01_BlueSpruce, Log_01_Dark, Log_01_Light, Log_Hollow_01_Light, Stump_01_BlueSpruce, Stump_01_Dark, Stump_01_Light, Tree_Broken_01_BlueSpruce, Tree_Broken_01_Dark, Tree_Broken_01_Light, Tree_Burnt_01_BlueSpruce, Tree_Burnt_01_Dark, Tree_Burnt_01_Light, Tree_Fallen_01_BlueSpruce, Tree_Fallen_01_Dark, Tree_Fallen_01_Light
+ VP1  (273, 7843, 3157), pitch 16°
+  variant            frame ms   vs chunk    GPU ms   vs chunk   drawn inst    drawn verts   verts vs chunk   batches   overflow
+  ChunkRing            22.63     -1.79       n/a       n/a       69,418      2,153,948            -2.9%       372   none
+  Expand EqualArea     20.52     -3.89     25.47       n/a      128,174      1,816,805           -18.1%       372   none
+  Expand Inscribed     19.21     -5.20       n/a       n/a      130,623      1,313,038           -40.8%       372   none
+  Expand WorstCase     23.86     -0.55       n/a       n/a      131,480      1,134,456           -48.8%       372   none
+  Dist WorstCase       61.09    +36.67       n/a       n/a      130,763      1,111,469           -49.9%    185361   none
+  ChunkRing            26.20     +1.79       n/a       n/a      129,723      2,280,687            +2.9%       372   none
+ VP2  (-2514, 8599, 797), pitch 19°
+  variant            frame ms   vs chunk    GPU ms   vs chunk   drawn inst    drawn verts   verts vs chunk   batches   overflow
+  ChunkRing            19.95     +1.23     19.70      0.00       74,825        555,616            -0.2%         0   none
+  Expand EqualArea     18.07     -0.65       n/a       n/a       74,497        358,031           -35.7%         0   none
+  Expand Inscribed     18.28     -0.44       n/a       n/a       76,515        341,427           -38.7%         0   none
+  Expand WorstCase     18.27     -0.45       n/a       n/a       77,015        336,880           -39.5%         0   none
+  Dist WorstCase       42.47    +23.75       n/a       n/a       76,644        332,499           -40.3%    128761   none
+  ChunkRing            17.49     -1.23       n/a       n/a       74,405        557,723            +0.2%         0   none
+ VP3  (-2559, 8462, 977), pitch 25°
+  variant            frame ms   vs chunk    GPU ms   vs chunk   drawn inst    drawn verts   verts vs chunk   batches   overflow
+  ChunkRing            18.73     +0.07       n/a       n/a       80,948      1,008,073             0.0%        38   none
+  Expand EqualArea     17.98     -0.68       n/a       n/a       81,657        592,817           -41.2%        38   none
+  Expand Inscribed     17.87     -0.79       n/a       n/a       82,409        578,490           -42.6%        38   none
+  Expand WorstCase     17.86     -0.80       n/a       n/a       82,562        575,248           -42.9%        38   none
+  Dist WorstCase       38.45    +19.79       n/a       n/a       82,565        575,293           -42.9%    107470   none
+  ChunkRing            18.59     -0.07       n/a       n/a       80,940      1,007,824             0.0%        38   none
+ VP4  (1630, 4000, -7614), pitch 28°
+  variant            frame ms   vs chunk    GPU ms   vs chunk   drawn inst    drawn verts   verts vs chunk   batches   overflow
+  ChunkRing            12.99     -0.01       n/a       n/a       21,137         63,411             0.0%         0   none
+  Expand EqualArea     13.07     +0.07       n/a       n/a       21,137         63,411             0.0%         0   none
+  Expand Inscribed     13.11     +0.11       n/a       n/a       21,137         63,411             0.0%         0   none
+  Expand WorstCase     13.08     +0.08       n/a       n/a       21,137         63,411             0.0%         0   none
+  Dist WorstCase       22.09     +9.09       n/a       n/a      141,079        423,237          +567.5%     25538   none
+  ChunkRing            13.01     +0.01       n/a       n/a       21,137         63,411             0.0%         0   none
+ SUMMARY (mean over viewpoints, each relative to its own ChunkRing average; frame time is the main measure)
+  Dist WorstCase    frame   +22.33 ms, GPU      n/a ms, drawn verts +108.6%
+  Expand EqualArea  frame    -1.29 ms, GPU      n/a ms, drawn verts  -23.7%
+  Expand Inscribed  frame    -1.58 ms, GPU      n/a ms, drawn verts  -30.5%
+  Expand WorstCase  frame    -0.43 ms, GPU      n/a ms, drawn verts  -32.8%
+  ChunkRing first vs repeat: 1.55 ms mean frame-time drift (differences smaller than this are noise).
+  Expand* = chunk path + per-instance distance LOD (distanceLODInExpand); Dist* = old two-phase distance path.
+

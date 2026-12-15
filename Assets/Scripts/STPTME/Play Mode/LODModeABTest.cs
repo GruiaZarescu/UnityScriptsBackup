@@ -47,18 +47,21 @@ public class LODModeABTest : MonoBehaviour
     public float measureSeconds = 5f;
     [Tooltip("Per viewpoint, before the first variant: wait until bucket demand stops changing (chunks streamed in).")]
     public float settleMinSeconds = 4f;
-    public float settleMaxSeconds = 30f;
+    public float settleMaxSeconds = 45f;
 
     [Header("Distance path")]
     [Tooltip("Distance batch list size during the test (16 B each). 1M = 16 MB = 67M candidate instances.")]
     public int distanceBatchCap = 1 << 20;
+    [Tooltip("Dithered transition zone on every generated band edge, as a fraction of that edge's distance " +
+             "(0.15 at 200 m = a 30 m gradient). 0 = hard switch.")]
+    [Range(0f, 0.4f)] public float transitionFraction = 0.15f;
 
     [Header("Order (interleaved; the trailing ChunkRing exposes drift)")]
     public Variant[] order = { Variant.ChunkRing, Variant.ExpandEqualArea, Variant.ExpandInscribed, Variant.ExpandWorstCase, Variant.DistWorstCase, Variant.ChunkRing };
 
     [Serializable] public class Viewpoint { public string name; public Vector3 position; public Vector3 planarLook; public float pitch; }
     [Serializable] private class ViewpointFile { public List<Viewpoint> viewpoints = new List<Viewpoint>(); }
-    [Serializable] private class SnapEntry { public int index; public bool useDistanceLOD; public bool distanceLODInExpand; public float[] distances; }
+    [Serializable] private class SnapEntry { public int index; public bool useDistanceLOD; public bool distanceLODInExpand; public float[] distances; public MapObjectPrototypeRegistry.LODBandSettings[] bands; }
     [Serializable] private class SnapFile { public string registryPath; public List<SnapEntry> entries = new List<SnapEntry>(); }
 
     private struct Row
@@ -201,23 +204,42 @@ public class LODModeABTest : MonoBehaviour
         while (t < seconds) { Hold(); yield return null; t += Time.unscaledDeltaTime; }
     }
 
-    private IEnumerator Settle(ImpostorRenderer ir)
+    /// <summary>Streaming must be finished before measuring: waits until BOTH the bucket demand and the
+    /// drawn instance count stay within 1% for 3 s (first viewpoint of a run: at least 10 s).</summary>
+    private IEnumerator Settle(ImpostorRenderer ir, bool first)
     {
-        float t = 0f, stableFor = 0f;
-        ulong last = ir.LastTotalDemand; int lastCount = ir.DemandReadbackCount;
+        float minT = first ? Mathf.Max(settleMinSeconds, 10f) : settleMinSeconds;
+        float t = 0f, stableFor = 0f, sinceDraw = 0f;
+        ulong lastDemand = ir.LastTotalDemand; int lastCount = ir.DemandReadbackCount;
+        double lastInst = -1;
+        bool demandOk = false;
+        ir.DrawStatsEnabled = true; ir.ResetDrawStats();
         while (t < settleMaxSeconds)
         {
-            Hold(); yield return null; t += Time.unscaledDeltaTime;
+            Hold(); yield return null;
+            float dt = Time.unscaledDeltaTime; t += dt; sinceDraw += dt;
             if (ir.DemandReadbackCount != lastCount)
             {
                 lastCount = ir.DemandReadbackCount;
                 ulong now = ir.LastTotalDemand;
-                ulong diff = now > last ? now - last : last - now;
-                stableFor = diff <= (ulong)Mathf.Max(1f, last * 0.01f) ? stableFor + ir.OverflowCheckInterval : 0f;
-                last = now;
+                ulong diff = now > lastDemand ? now - lastDemand : lastDemand - now;
+                demandOk = diff <= (ulong)Mathf.Max(1f, lastDemand * 0.01f);
+                lastDemand = now;
             }
-            if (t >= settleMinSeconds && stableFor >= 2f) yield break;
+            if (sinceDraw >= 0.5f)
+            {
+                sinceDraw = 0f;
+                double inst = 0;
+                bool have = ir.TryGetDrawStats(out inst, out _, out _);
+                ir.ResetDrawStats();
+                bool drawOk = have && lastInst >= 0 && Math.Abs(inst - lastInst) <= Math.Max(1.0, lastInst * 0.01);
+                if (have) lastInst = inst;
+                stableFor = (drawOk && demandOk) ? stableFor + 0.5f : 0f;
+            }
+            if (t >= minT && stableFor >= 3f) break;
         }
+        ir.DrawStatsEnabled = false;
+        if (t >= settleMaxSeconds) Debug.LogWarning($"[LODModeABTest] {holding?.name}: did not settle within {settleMaxSeconds:F0} s, measuring anyway (results may drift).");
     }
 
     // ===== Variants =====
@@ -253,19 +275,29 @@ public class LODModeABTest : MonoBehaviour
         return d;
     }
 
+    /// <summary>Auto bands with a dither zone on each edge (the last edge, the cull distance, stays hard).</summary>
+    private static MapObjectPrototypeRegistry.LODBandSettings[] Bands(float[] d, float frac)
+    {
+        var b = new MapObjectPrototypeRegistry.LODBandSettings[d.Length];
+        for (int i = 0; i < d.Length; i++)
+            b[i] = new MapObjectPrototypeRegistry.LODBandSettings { transitionWidth = i < d.Length - 1 ? d[i] * frac : 0f };
+        return b;
+    }
+
     private void Apply(Variant v, MapObjectPrototypeRegistry reg, ImpostorRenderer ir)
     {
         float c = ir.ChunkLinearSize, far = ir.ImpostorCullDistance + c;
         foreach (var se in snap.entries)
         {
             var e = reg.entries[se.index];
-            if (v == Variant.ChunkRing) { e.useDistanceLOD = se.useDistanceLOD; e.distanceLODInExpand = se.distanceLODInExpand; e.lodDistancesVariable = se.distances; }
+            if (v == Variant.ChunkRing) { e.useDistanceLOD = se.useDistanceLOD; e.distanceLODInExpand = se.distanceLODInExpand; e.lodDistancesVariable = se.distances; e.lodBandSettings = se.bands; }
             else
             {
                 bool expand = v >= Variant.ExpandEqualArea;
                 e.useDistanceLOD = !expand;
                 e.distanceLODInExpand = expand;
                 e.lodDistancesVariable = Distances(e, v, c, far);
+                e.lodBandSettings = Bands(e.lodDistancesVariable, transitionFraction);
             }
         }
         ir.RebuildPrototypeLODTables();
@@ -281,7 +313,8 @@ public class LODModeABTest : MonoBehaviour
         {
             var e = reg.entries[i];
             snap.entries.Add(new SnapEntry { index = i, useDistanceLOD = e.useDistanceLOD, distanceLODInExpand = e.distanceLODInExpand,
-                distances = e.lodDistancesVariable != null ? (float[])e.lodDistancesVariable.Clone() : null });
+                distances = e.lodDistancesVariable != null ? (float[])e.lodDistancesVariable.Clone() : null,
+                bands = e.lodBandSettings });
         }
         File.WriteAllText(SnapshotPath, JsonUtility.ToJson(snap));
     }
@@ -308,6 +341,7 @@ public class LODModeABTest : MonoBehaviour
             reg.entries[se.index].useDistanceLOD = se.useDistanceLOD;
             reg.entries[se.index].distanceLODInExpand = se.distanceLODInExpand;
             reg.entries[se.index].lodDistancesVariable = se.distances;
+            reg.entries[se.index].lodBandSettings = se.bands ?? new MapObjectPrototypeRegistry.LODBandSettings[0];
         }
     }
 
@@ -357,7 +391,7 @@ public class LODModeABTest : MonoBehaviour
             {
                 holding = vps[k];
                 Apply(Variant.ChunkRing, reg, ir);
-                yield return Settle(ir);
+                yield return Settle(ir, k == 0);
                 var rows = new List<Row>();
                 foreach (var v in order)
                 {

@@ -145,7 +145,7 @@ StructuredBuffer<float4> _ProtoLODBand;     // x = mode (0 Auto, 1 Bias, 2 Manua
 // Per prototype auto thinning:
 StructuredBuffer<float4> _ProtoAutoParams;  // x = LOD0 world width, y = start distance override (0 = auto), z = falloff (-1 = disabled), w = max width
 StructuredBuffer<float4> _ProtoAutoParams2; // x = highest density bias among its non-Manual bands, y = slopeAlign, z = fadePastMaxWidth (0/1)
-StructuredBuffer<float4> _ProtoLODBand2;    // per band: x = falloff offset (stacks on prototype + global)
+StructuredBuffer<float4> _ProtoLODBand2;    // per band: x = falloff offset (stacks on prototype + global), y = dither half-width (copy of _ProtoLODBand.w, for the expand kernel)
 float _AutoPixelFocal;      // screen height / (2 tan(fov/2)), live
 float _AutoPixelThreshold;  // global quality: on-screen width (px) at which thinning starts
 float _AutoFalloffOffset;   // global quality: added to every prototype's falloff
@@ -312,6 +312,27 @@ bool SelectLODByDistanceDithered(uint protoIdx, float dist, float u, out uint lo
         }
     }
     return false; // beyond last threshold (+ dissolve zone) -> cull
+}
+
+// Same as SelectLODByDistanceDithered, reading the dither half-width from _ProtoLODBand2.y. The expand
+// kernel uses this one: it is at D3D11's 32-buffer limit and already has _ProtoLODBand2 bound, while
+// binding _ProtoLODBand as well would make it 33 (dispatch rejected).
+bool SelectLODByDistanceDitheredB2(uint protoIdx, float dist, float u, out uint lod)
+{
+    uint2 info = _ProtoLODInfo[protoIdx];
+    lod = 0;
+    [loop] for (uint i = 0; i < info.y; i++)
+    {
+        float thr = _ProtoLODDistancesFlat[info.x + i];
+        float hw  = _ProtoLODBand2[info.x + i].y;
+        if (dist < thr - hw) { lod = i; return true; }
+        if (hw > 0.0 && dist < thr + hw)
+        {
+            float t = (dist - (thr - hw)) / (2.0 * hw);
+            if (u >= t) { lod = i; return true; }
+        }
+    }
+    return false;
 }
 
 // ---- Auto thinning ----
@@ -1343,7 +1364,7 @@ void CSExpandBlotches(uint3 gid : SV_GroupID, uint3 gtid : SV_GroupThreadID)
                                        chunkLOD, storageSlot, p, bl.chunkPacked);
                 haveWp = true;
                 uint band;
-                if (!SelectLODByDistanceDithered(p, length(wp - _EyePos), pcg_hash(hi + 0x51EDu) / 4294967296.0, band)) continue;
+                if (!SelectLODByDistanceDitheredB2(p, length(wp - _EyePos), pcg_hash(hi + 0x51EDu) / 4294967296.0, band)) continue;
                 selLOD = min(band, _ProtoMaxLODs[p]);
                 if (!uAuto)
                 {

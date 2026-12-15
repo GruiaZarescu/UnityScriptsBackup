@@ -505,7 +505,7 @@ public class ImpostorRenderer : MonoBehaviour
     private ComputeBuffer protoLODBandBuffer;           // per band: mode (0 Auto/1 Bias/2 Manual), bias, band centre, half transition width
     private ComputeBuffer protoAutoParamsBuffer;        // per proto: meshWidth, startDistance override (0=auto), falloff (-1=off), maxWidth
     private ComputeBuffer protoAutoParams2Buffer;       // per proto: max density bias over its bands (batch sizing), slopeAlign, unused x2
-    private ComputeBuffer protoLODBand2Buffer;          // per band: falloff offset, unused x3
+    private ComputeBuffer protoLODBand2Buffer;          // per band: falloff offset, dither half-width, unused x2
     private ComputeBuffer debugTraceOutputBuffer;        // per-instance distance/culling trace
     private ComputeBuffer debugBlotchTraceBuffer;        // blotch-level gate trace (CSCountDistanceBlotches)
     private ComputeBuffer debugChunkTraceBuffer;         // chunk-level trace, independent of prototype
@@ -2421,7 +2421,7 @@ public class ImpostorRenderer : MonoBehaviour
             float bias = (bs != null && bs.mode == MapObjectPrototypeRegistry.LODBandMode.Bias) ? Mathf.Max(0f, bs.densityBias) : 1f;
             if (mode != 2) maxBias = Mathf.Max(maxBias, bias);
             flatBands.Add(new Vector4(mode, bias, 0.5f * (start + end), hw));
-            flatBands2.Add(new Vector4(bs != null ? bs.falloffOffset : 0f, 0f, 0f, 0f));
+            flatBands2.Add(new Vector4(bs != null ? bs.falloffOffset : 0f, hw, 0f, 0f));   // y: dither half-width for the expand kernel
         }
         return maxBias;
     }
@@ -2603,7 +2603,6 @@ public class ImpostorRenderer : MonoBehaviour
         // buffer a kernel references to be bound):
         impostorSolverCompute.SetBuffer(kernelExpand, "_ProtoLODDistancesFlat", protoLODDistancesFlatBuffer);
         impostorSolverCompute.SetBuffer(kernelExpand, "_ProtoLODBand2", protoLODBand2Buffer);
-        impostorSolverCompute.SetBuffer(kernelExpand, "_ProtoLODBand", protoLODBandBuffer);   // per-instance distance LOD (mode 2)
         impostorSolverCompute.SetBuffer(kernelExpand, "_ProtoLODInfo", protoLODInfoBuffer);
         impostorSolverCompute.SetBuffer(kernelGenerateDistance, ShaderIDs.ActiveLOD0SliceMap, activeLOD0SliceMap);
         impostorSolverCompute.SetBuffer(kernelGenerateDistance, ShaderIDs.ActiveLOD0ResolutionMap, activeLOD0ResolutionMap);
