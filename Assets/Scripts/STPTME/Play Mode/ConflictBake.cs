@@ -29,6 +29,9 @@ using UnityEngine;
 ///     no bit), then the larger footprint, then lower blotch index, then lower instance index. Not
 ///     greedy: a rejected instance still counts as an obstacle, so the result is order-independent
 ///     (deterministic and parallel) at the cost of a few extra rejections in dense clumps.
+///     Canopy skirt (v4): a prototype with canopySkirtRadius > 0 (conifers whose branches reach the
+///     ground) also keeps clearly LOWER objects (height < SkirtHeightRatio x its own) out of that
+///     radius (x its width scale). Trees of similar height still only use the trunk footprints.
 /// Instances pruned at LOD0 by lodKeepFractions[0] (only when auto thinning is off) take no cell.
 /// Cube-face edges are not crossed.
 ///
@@ -39,7 +42,8 @@ using UnityEngine;
 public static class ConflictBake
 {
     public const uint FileMagic = 0x54494243u;   // "CBIT"
-    public const uint Version = 3;               // bump when the rules or instance math change (2: index-based pruning, 3: objects + mixes)
+    public const uint Version = 4;               // bump when the rules or instance math change (2: index-based pruning, 3: objects + mixes, 4: canopy skirt)
+    public const float SkirtHeightRatio = 0.6f;  // rule C: the skirt applies to objects lower than 60% of the tree
     public const float ObjectOverlap = 0.9f;     // rule C: footprints may overlap by 10% before one goes
     public const int GridRes = 225;              // cells per chunk side (was ConflictGridDefines.resolution)
     public const int MaxBlotchInst = 4096;       // ImpostorSolver MAX_BLOTCH_INST
@@ -147,6 +151,8 @@ public static class ConflictBake
             h = Mix(h, e.instanceAlways ? 1u : 0u);
             h = Mix(h, e.conflictCategory);
             h = MixF(h, e.groundCoverClearRadius);
+            h = MixF(h, e.canopySkirtRadius);
+            h = MixF(h, ProtoHeight(e));
             h = Mix(h, e.autoThinning ? 1u : 0u);
             h = MixF(h, e.lodKeepFractions != null && e.lodKeepFractions.Length > 0 ? e.lodKeepFractions[0] : 1f);
             var sv = e.sizeVariability;   // rule C uses each object's real width
@@ -267,7 +273,11 @@ public static class ConflictBake
         return !(BlotchHash.PCGHash(hi + 0xBEEFu) / 4294967296.0 < (target - whole));
     }
 
-    private struct Obj { public float x, z, r; public ulong key, bit; }
+    private struct Obj { public float x, z, r, s, h; public ulong key, bit; }
+
+    /// <summary>LOD0 mesh top (m at scale 1): what "lower than the tree" is measured with.</summary>
+    private static float ProtoHeight(MapObjectPrototypeRegistry.MapObjectPrototypeEntry e)
+        => e != null && e.lodMeshes != null && e.lodMeshes.Length > 0 && e.lodMeshes[0] != null ? Mathf.Max(0.01f, e.lodMeshes[0].bounds.max.y) : 1f;
 
     private sealed class BakeState
     {
@@ -299,6 +309,8 @@ public static class ConflictBake
         }
         // Rule C: objects with a footprint (the same radius that clears ground cover).
         var isObj = new bool[nProto];
+        var skirt = new float[nProto];
+        var protoH = new float[nProto];
         float maxObjR = 0f;
         for (int p = 0; p < nProto; p++)
         {
@@ -309,7 +321,9 @@ public static class ConflictBake
                 var sv = e.sizeVariability;
                 float wMax = sv != null && sv.enabled
                     ? (sv.mode == SizeVariabilityMode.Uniform ? sv.maxUniformScale : sv.maxHeightScale * sv.maxWidthScale) : 1f;
-                maxObjR = Mathf.Max(maxObjR, clearR[p] * wMax);
+                skirt[p] = Mathf.Max(0f, e.canopySkirtRadius);
+                protoH[p] = ProtoHeight(e);
+                maxObjR = Mathf.Max(maxObjR, Mathf.Max(clearR[p], skirt[p]) * wMax);
             }
         }
         var pal = reg.forestMixPalette;
@@ -477,19 +491,22 @@ public static class ConflictBake
                             if (PrunedAtLOD0(b, inst, count, keep0[p])) continue;
                             InstancePos(b, gcx, gcy, inst, L.chunkSize, out float px, out float pz);
                             uint sizeSeed = cluster ? BlotchHash.SizeSeed(b.Seed, inst) : BlotchHash.SizeSeed(b.Seed);
-                            float w = reg.entries[p].sizeVariability.ComputeSizeScalesCPU(sizeSeed).y * wAuth;
+                            Vector2 hw = reg.entries[p].sizeVariability.ComputeSizeScalesCPU(sizeSeed);
+                            float w = hw.y * wAuth;
                             float r = clearR[p] * w / L.chunkSize;   // chunk units
+                            float sk = skirt[p] * w / L.chunkSize;
+                            float ht = protoH[p] * hw.x * Mathf.Max(0.01f, b.AuthoredScale.x);
                             uint rq = (uint)Mathf.Clamp(r * L.chunkSize * 1000f, 0f, 4194303f);
                             ulong oKey = ((candB ? 1UL : 0UL) << 62) | ((ulong)(4194303u - rq) << 40)
                                        | ((ulong)(uint)bi & 0xFFFFFFFUL) << 12 | (inst & 0xFFFu);
-                            st.objs.Add(new Obj { x = px, z = pz, r = r, key = oKey, bit = candB ? ranges[bi * 2] + inst : ulong.MaxValue });
+                            st.objs.Add(new Obj { x = px, z = pz, r = r, s = sk, h = ht, key = oKey, bit = candB ? ranges[bi * 2] + inst : ulong.MaxValue });
                         }
                     }
                     if (st.objs.Count > 1)
                     {
                         // Uniform grid over the 3x3 chunk window, cell >= the largest pair distance.
-                        float rMax = 0f; foreach (var o in st.objs) rMax = Mathf.Max(rMax, o.r);
-                        float cellC = Mathf.Max(2f * rMax * ObjectOverlap, 1f / 64f);
+                        float rMax = 0f, sMax = 0f; foreach (var o in st.objs) { rMax = Mathf.Max(rMax, o.r); sMax = Mathf.Max(sMax, o.s); }
+                        float cellC = Mathf.Max(Mathf.Max(2f * rMax * ObjectOverlap, sMax), 1f / 64f);
                         int gn = Mathf.Clamp((int)Math.Ceiling(3f / cellC), 1, 512);
                         float cs = 3f / gn;
                         var head = st.gridHead.Length >= gn * gn ? st.gridHead : (st.gridHead = new int[gn * gn]);
@@ -520,6 +537,9 @@ public static class ConflictBake
                                     var q = st.objs[j];
                                     if (q.key >= o.key) continue;                                         // only stronger ones
                                     float lim = (o.r + q.r) * ObjectOverlap;
+                                    // Canopy skirt: the clearly taller one keeps the lower one out from under it.
+                                    if (q.s > 0f && o.h < q.h * SkirtHeightRatio) lim = Mathf.Max(lim, q.s + o.r * ObjectOverlap);
+                                    if (o.s > 0f && q.h < o.h * SkirtHeightRatio) lim = Mathf.Max(lim, o.s + q.r * ObjectOverlap);
                                     float ddx = q.x - o.x, ddz = q.z - o.z;
                                     if (ddx * ddx + ddz * ddz < lim * lim) { rejected = true; break; }
                                 }

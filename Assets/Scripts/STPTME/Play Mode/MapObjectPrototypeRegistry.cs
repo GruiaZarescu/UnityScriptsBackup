@@ -361,6 +361,12 @@ public class MapObjectPrototypeRegistry : ScriptableObject
                  "an error while the bake is stale.")]
         [Min(0f)] public float groundCoverClearRadius = 0f;
 
+        [Tooltip("Canopy skirt (metres at scale 1, x width scale): for trees whose branches reach the ground (spruce, " +
+                 "fir...). Objects LOWER than 60% of this tree (rocks, bushes, junipers, logs) are kept out of this radius " +
+                 "around it; trees of similar height still only use the footprint, so forests stay as dense. 0 = trunk only.\n" +
+                 "BAKED with the conflict bits.")]
+        [Min(0f)] public float canopySkirtRadius = 0f;
+
         // ── Size variability ────────────────────────────────────────────────
         [Header("Size Variability")]
         [Tooltip("Deterministic size variation per instance. Same seed = same size in both prefab and instanced pipelines.")]

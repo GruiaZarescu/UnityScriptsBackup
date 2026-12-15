@@ -2957,6 +2957,7 @@ public class ImpostorRenderer : MonoBehaviour
         if (task.IsFaulted || task.IsCanceled) { Debug.LogError("[ConflictBits] Bake failed: " + task.Exception); yield break; }
         ConflictBake.Write(ConflictBake.FilePath, fp, totalBits, task.Result);
         Debug.Log($"[ConflictBits] Baked in {sw.Elapsed.TotalSeconds:F1} s: {report}. Written to {ConflictBake.FilePath}.");
+        Debug.LogWarning("[ConflictBits] Prefabs already spawned around the player keep their old placement: re-enter play mode to see the new bits near you.");
         LoadConflictBits(blotches);
     }
 
