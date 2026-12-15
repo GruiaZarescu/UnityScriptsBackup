@@ -10,6 +10,7 @@ using UnityEditor;
 
 /// <summary>
 /// DEV UTILITY — chunk-ring LOD vs per-instance distance LOD, measured A/B in one play session.
+/// Expand* variants: chunk path with per-instance distance LOD (distanceLODInExpand). Dist*: two-phase distance path.
 ///
 /// Every GPU-instanced, non-ground-cover prototype that uses a chunkRingsPerLOD table (trees, dead wood,
 /// bushes, rocks...) is switched live between its normal chunk-ring LOD and distance LOD, with band
@@ -39,7 +40,7 @@ using UnityEditor;
 /// </summary>
 public class LODModeABTest : MonoBehaviour
 {
-    public enum Variant { ChunkRing, DistEqualArea, DistInscribed, DistWorstCase }
+    public enum Variant { ChunkRing, DistEqualArea, DistInscribed, DistWorstCase, ExpandEqualArea, ExpandInscribed, ExpandWorstCase }
 
     [Header("Timing (per variant)")]
     public float warmupSeconds = 4f;
@@ -53,11 +54,11 @@ public class LODModeABTest : MonoBehaviour
     public int distanceBatchCap = 1 << 20;
 
     [Header("Order (interleaved; the trailing ChunkRing exposes drift)")]
-    public Variant[] order = { Variant.ChunkRing, Variant.DistEqualArea, Variant.DistInscribed, Variant.DistWorstCase, Variant.ChunkRing };
+    public Variant[] order = { Variant.ChunkRing, Variant.ExpandEqualArea, Variant.ExpandInscribed, Variant.ExpandWorstCase, Variant.DistWorstCase, Variant.ChunkRing };
 
     [Serializable] public class Viewpoint { public string name; public Vector3 position; public Vector3 planarLook; public float pitch; }
     [Serializable] private class ViewpointFile { public List<Viewpoint> viewpoints = new List<Viewpoint>(); }
-    [Serializable] private class SnapEntry { public int index; public bool useDistanceLOD; public float[] distances; }
+    [Serializable] private class SnapEntry { public int index; public bool useDistanceLOD; public bool distanceLODInExpand; public float[] distances; }
     [Serializable] private class SnapFile { public string registryPath; public List<SnapEntry> entries = new List<SnapEntry>(); }
 
     private struct Row
@@ -242,8 +243,8 @@ public class LODModeABTest : MonoBehaviour
         for (int i = 1; i < n; i++)
         {
             float t = Mathf.Max(1, e.chunkRingsPerLOD[i]);
-            float x = v == Variant.DistWorstCase ? (t - 1f) * c
-                    : v == Variant.DistInscribed ? (t - 0.5f) * c
+            float x = (v == Variant.DistWorstCase || v == Variant.ExpandWorstCase) ? (t - 1f) * c
+                    : (v == Variant.DistInscribed || v == Variant.ExpandInscribed) ? (t - 0.5f) * c
                     : (t - 0.5f) * c * 2f / Mathf.Sqrt(Mathf.PI);
             x = Mathf.Max(x, prev + 1f);            // strictly increasing
             d[i - 1] = x; prev = x;
@@ -258,8 +259,14 @@ public class LODModeABTest : MonoBehaviour
         foreach (var se in snap.entries)
         {
             var e = reg.entries[se.index];
-            if (v == Variant.ChunkRing) { e.useDistanceLOD = se.useDistanceLOD; e.lodDistancesVariable = se.distances; }
-            else { e.useDistanceLOD = true; e.lodDistancesVariable = Distances(e, v, c, far); }
+            if (v == Variant.ChunkRing) { e.useDistanceLOD = se.useDistanceLOD; e.distanceLODInExpand = se.distanceLODInExpand; e.lodDistancesVariable = se.distances; }
+            else
+            {
+                bool expand = v >= Variant.ExpandEqualArea;
+                e.useDistanceLOD = !expand;
+                e.distanceLODInExpand = expand;
+                e.lodDistancesVariable = Distances(e, v, c, far);
+            }
         }
         ir.RebuildPrototypeLODTables();
     }
@@ -273,7 +280,7 @@ public class LODModeABTest : MonoBehaviour
         foreach (int i in candidates)
         {
             var e = reg.entries[i];
-            snap.entries.Add(new SnapEntry { index = i, useDistanceLOD = e.useDistanceLOD,
+            snap.entries.Add(new SnapEntry { index = i, useDistanceLOD = e.useDistanceLOD, distanceLODInExpand = e.distanceLODInExpand,
                 distances = e.lodDistancesVariable != null ? (float[])e.lodDistancesVariable.Clone() : null });
         }
         File.WriteAllText(SnapshotPath, JsonUtility.ToJson(snap));
@@ -299,6 +306,7 @@ public class LODModeABTest : MonoBehaviour
         {
             if (se.index < 0 || se.index >= reg.entries.Length || reg.entries[se.index] == null) continue;
             reg.entries[se.index].useDistanceLOD = se.useDistanceLOD;
+            reg.entries[se.index].distanceLODInExpand = se.distanceLODInExpand;
             reg.entries[se.index].lodDistancesVariable = se.distances;
         }
     }
@@ -393,7 +401,7 @@ public class LODModeABTest : MonoBehaviour
             frame.Add(Time.unscaledDeltaTime * 1000.0);
         }
         yield return Wait(0.6f);   // let the last demand / batch readbacks land
-        var r = new Row { v = v, gpu = Median(gpu), frame = Median(frame), gpuN = gpu.Count };
+        var r = new Row { v = v, gpu = gpu.Count >= frame.Count * 0.5f ? Median(gpu) : double.NaN, frame = Median(frame), gpuN = gpu.Count };
         r.haveDraw = ir.TryGetDrawStats(out r.inst, out r.verts, out r.shadow);
         ir.DrawStatsEnabled = false;
         r.overflowed = ir.CountOverflowedBuckets(out r.worst);
@@ -417,21 +425,32 @@ public class LODModeABTest : MonoBehaviour
         Variant.ChunkRing => "ChunkRing",
         Variant.DistEqualArea => "Dist EqualArea",
         Variant.DistInscribed => "Dist Inscribed",
-        _ => "Dist WorstCase",
+        Variant.DistWorstCase => "Dist WorstCase",
+        Variant.ExpandEqualArea => "Expand EqualArea",
+        Variant.ExpandInscribed => "Expand Inscribed",
+        _ => "Expand WorstCase",
     };
+
+    private static string Ms(double x) => double.IsNaN(x) ? "    n/a" : x.ToString("F2").PadLeft(7);
+    private static string Dms(double x) => double.IsNaN(x) ? "     n/a" : x.ToString("+0.00;-0.00;0.00").PadLeft(8);
 
     private static string FormatRows(List<Row> rows)
     {
         var sb = new StringBuilder();
-        double baseGpu = 0, baseVerts = 0; int nb = 0;
-        foreach (var r in rows) if (r.v == Variant.ChunkRing) { baseGpu += r.gpu; baseVerts += r.verts; nb++; }
-        if (nb > 0) { baseGpu /= nb; baseVerts /= nb; }
-        sb.AppendLine("  variant            GPU ms    vs chunk   frame ms   drawn inst    drawn verts    verts vs chunk   batches   overflow");
+        double baseGpu = 0, baseFrame = 0, baseVerts = 0; int nb = 0, ng = 0;
+        foreach (var r in rows) if (r.v == Variant.ChunkRing)
+        {
+            baseFrame += r.frame; baseVerts += r.verts; nb++;
+            if (!double.IsNaN(r.gpu)) { baseGpu += r.gpu; ng++; }
+        }
+        if (nb > 0) { baseFrame /= nb; baseVerts /= nb; }
+        baseGpu = ng > 0 ? baseGpu / ng : double.NaN;
+        sb.AppendLine("  variant            frame ms   vs chunk    GPU ms   vs chunk   drawn inst    drawn verts   verts vs chunk   batches   overflow");
         foreach (var r in rows)
         {
-            string dv = baseVerts > 0 ? $"{(r.verts / baseVerts - 1.0) * 100.0,7:+0.0;-0.0;0.0}%" : "      -";
+            string dv = baseVerts > 0 ? ((r.verts / baseVerts - 1.0) * 100.0).ToString("+0.0;-0.0;0.0").PadLeft(7) + "%" : "      -";
             string of = r.overflowed > 0 ? $"{r.overflowed} bucket(s), worst {r.worst}" : "none";
-            sb.AppendLine($"  {Label(r.v),-16} {r.gpu,7:F2}  {r.gpu - baseGpu,8:+0.00;-0.00;0.00}   {r.frame,7:F2}  {r.inst,11:N0}  {r.verts,13:N0}   {dv,14}   {r.batches,7}   {of}");
+            sb.AppendLine($"  {Label(r.v),-17} {r.frame,8:F2}  {Dms(r.frame - baseFrame)}   {Ms(r.gpu)}  {Dms(r.gpu - baseGpu)}  {r.inst,11:N0}  {r.verts,13:N0}   {dv,14}   {r.batches,7}   {of}");
         }
         return sb.ToString();
     }
@@ -441,21 +460,26 @@ public class LODModeABTest : MonoBehaviour
         var sb = new StringBuilder();
         foreach (var (vp, rows) in all) { sb.AppendLine($" {vp.name}  ({vp.position.x:F0}, {vp.position.y:F0}, {vp.position.z:F0}), pitch {vp.pitch:F0}°"); sb.Append(FormatRows(rows)); }
 
-        // Summary: mean per variant of (variant - that viewpoint's ChunkRing mean).
-        sb.AppendLine(" SUMMARY (mean over viewpoints, each relative to its own ChunkRing average)");
+        // Summary: mean per variant of (variant - that viewpoint's ChunkRing mean), frame time first.
+        sb.AppendLine(" SUMMARY (mean over viewpoints, each relative to its own ChunkRing average; frame time is the main measure)");
         foreach (Variant v in Enum.GetValues(typeof(Variant)))
         {
             if (v == Variant.ChunkRing) continue;
-            double dg = 0, dv = 0; int n = 0, of = 0;
+            double df = 0, dg = 0, dv = 0; int n = 0, ngv = 0, of = 0;
             foreach (var (_, rows) in all)
             {
-                double bg = 0, bv = 0; int nb = 0;
-                foreach (var r in rows) if (r.v == Variant.ChunkRing) { bg += r.gpu; bv += r.verts; nb++; }
-                if (nb == 0) continue; bg /= nb; bv /= nb;
-                foreach (var r in rows) if (r.v == v) { dg += r.gpu - bg; if (bv > 0) dv += r.verts / bv - 1.0; n++; if (r.overflowed > 0) of++; }
+                double bf = 0, bg = 0, bv = 0; int nb = 0, nbg = 0;
+                foreach (var r in rows) if (r.v == Variant.ChunkRing) { bf += r.frame; bv += r.verts; nb++; if (!double.IsNaN(r.gpu)) { bg += r.gpu; nbg++; } }
+                if (nb == 0) continue; bf /= nb; bv /= nb; bg = nbg > 0 ? bg / nbg : double.NaN;
+                foreach (var r in rows) if (r.v == v)
+                {
+                    df += r.frame - bf; if (bv > 0) dv += r.verts / bv - 1.0; n++;
+                    if (!double.IsNaN(r.gpu) && !double.IsNaN(bg)) { dg += r.gpu - bg; ngv++; }
+                    if (r.overflowed > 0) of++;
+                }
             }
             if (n == 0) continue;
-            sb.AppendLine($"  {Label(v),-16} GPU {dg / n,6:+0.00;-0.00;0.00} ms, drawn verts {dv / n * 100.0,6:+0.0;-0.0;0.0}%" +
+            sb.AppendLine($"  {Label(v),-17} frame {Dms(df / n)} ms, GPU {(ngv > 0 ? Dms(dg / ngv) : "     n/a")} ms, drawn verts {(dv / n * 100.0).ToString("+0.0;-0.0;0.0").PadLeft(6)}%" +
                           (of > 0 ? $"   ({of} viewpoint(s) had bucket overflow: dropped instances, read as optimistic)" : ""));
         }
         double drift = 0; int nd = 0;
@@ -463,10 +487,10 @@ public class LODModeABTest : MonoBehaviour
         {
             int first = -1, last = -1;
             for (int i = 0; i < rows.Count; i++) if (rows[i].v == Variant.ChunkRing) { if (first < 0) first = i; last = i; }
-            if (first >= 0 && last > first) { drift += Math.Abs(rows[last].gpu - rows[first].gpu); nd++; }
+            if (first >= 0 && last > first) { drift += Math.Abs(rows[last].frame - rows[first].frame); nd++; }
         }
-        if (nd > 0) sb.AppendLine($"  ChunkRing first vs repeat: {drift / nd:F2} ms mean drift (differences smaller than this are noise).");
-        sb.AppendLine("  EqualArea isolates the distance path's own overhead (same average instance count); Inscribed / WorstCase add the savings.");
+        if (nd > 0) sb.AppendLine($"  ChunkRing first vs repeat: {drift / nd:F2} ms mean frame-time drift (differences smaller than this are noise).");
+        sb.AppendLine("  Expand* = chunk path + per-instance distance LOD (distanceLODInExpand); Dist* = old two-phase distance path.");
         return sb.ToString();
     }
 

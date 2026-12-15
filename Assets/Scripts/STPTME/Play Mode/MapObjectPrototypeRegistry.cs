@@ -376,6 +376,13 @@ public class MapObjectPrototypeRegistry : ScriptableObject
         [Header("Use screen space LOD instead of per-chunk LOD")]
         public bool useDistanceLOD = false;
 
+        [Tooltip("Chunk path (useDistanceLOD off) with PER-INSTANCE distance LOD: blotches expand exactly like " +
+                 "chunk-ring mode (same thinning, same per-chunk-LOD density, no batch list), but each instance " +
+                 "picks its mesh LOD from lodDistancesVariable by its own distance instead of from the chunk " +
+                 "ring table. Circular, per-tree transitions. Members of one forest mix may mix this with plain " +
+                 "chunk-ring prototypes. Ignored when useDistanceLOD is on.")]
+        public bool distanceLODInExpand = false;
+
         [Tooltip("Chunk-LOD mode only (useDistanceLOD = false). Per-prototype LOD by CHUNK RING " +
                "distance from the centre chunk (the same Chebyshev BFS depth the terrain uses for " +
                "its own chunk LOD), instead of copying the chunk's LOD 1:1.\n\n" +

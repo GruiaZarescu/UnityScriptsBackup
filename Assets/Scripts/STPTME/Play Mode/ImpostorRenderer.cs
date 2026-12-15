@@ -137,6 +137,19 @@ public class ImpostorRenderer : MonoBehaviour
     /// to switch prototypes between chunk-ring and distance LOD on the fly. Optionally resizes the distance
     /// batch list (0 = keep the current size).
     /// </summary>
+    /// <summary>_ProtoLODModeBuffer: 0 = chunk-ring LOD, 1 = distance path (two-phase batches),
+    /// 2 = chunk path with per-instance distance LOD (distanceLODInExpand).</summary>
+    private uint[] BuildLODModes()
+    {
+        var modes = new uint[prototypeRegistry.entries.Length];
+        for (int i = 0; i < modes.Length; i++)
+        {
+            var e = prototypeRegistry.entries[i];
+            modes[i] = e == null ? 0u : e.useDistanceLOD ? 1u : (e.distanceLODInExpand && e.lodDistancesVariable != null && e.lodDistancesVariable.Length > 0) ? 2u : 0u;
+        }
+        return modes;
+    }
+
     public void RebuildPrototypeLODTables(int distanceBatchCap = 0)
     {
         if (!IsInitialized || prototypeRegistry == null) return;
@@ -160,12 +173,7 @@ public class ImpostorRenderer : MonoBehaviour
             batchListBuffer = new ComputeBuffer(maxDistanceBatches, sizeof(uint) * 4, ComputeBufferType.Structured);
         }
 
-        var lodModes = new uint[prototypeRegistry.entries.Length];
-        for (int i = 0; i < lodModes.Length; i++)
-        {
-            var e = prototypeRegistry.entries[i];
-            lodModes[i] = (e != null && e.useDistanceLOD) ? 1u : 0u;
-        }
+        var lodModes = BuildLODModes();
         protoLODModeBuffer = new ComputeBuffer(lodModes.Length, sizeof(uint));
         protoLODModeBuffer.SetData(lodModes);
 
@@ -1373,14 +1381,9 @@ public class ImpostorRenderer : MonoBehaviour
         protoColorParamsBuffer.SetData(colorParams);
 
         // ---- 6h. Prototype LOD mode buffer
-        // _ProtoLODModeBuffer: 0 = chunk LOD, 1 = distance LOD.
+        // _ProtoLODModeBuffer: 0 = chunk LOD, 1 = distance LOD, 2 = chunk path + per-instance distance LOD.
         // Distance thresholds come from lodDistancesVariable via BuildVariableLODBuffers().
-        uint[] lodModes = new uint[prototypeRegistry.entries.Length];
-        for (int i = 0; i < prototypeRegistry.entries.Length; i++)
-        {
-            var e = prototypeRegistry.entries[i];
-            lodModes[i] = (e != null && e.useDistanceLOD) ? 1u : 0u;
-        }
+        uint[] lodModes = BuildLODModes();
         protoLODModeBuffer = new ComputeBuffer(lodModes.Length, sizeof(uint));
         protoLODModeBuffer.SetData(lodModes);
 
@@ -2317,7 +2320,7 @@ public class ImpostorRenderer : MonoBehaviour
             // (via selectedLOD = mesh LOD), independent of useDistanceLOD — so gating the whole
             // table's length behind useDistanceLOD leaves count==0 for non-distance prototypes,
             // making KeepFractionForLOD/WidthMultiplierForLOD silently no-op for them.
-            int distCount = (e != null && e.useDistanceLOD && e.lodDistancesVariable != null)
+            int distCount = (e != null && (e.useDistanceLOD || e.distanceLODInExpand) && e.lodDistancesVariable != null)
                 ? e.lodDistancesVariable.Length : 0;
             int keepCount = (e?.lodKeepFractions != null) ? e.lodKeepFractions.Length : 0;
             int widthCount = (e?.lodWidthMultipliers != null) ? e.lodWidthMultipliers.Length : 0;
@@ -2600,6 +2603,7 @@ public class ImpostorRenderer : MonoBehaviour
         // buffer a kernel references to be bound):
         impostorSolverCompute.SetBuffer(kernelExpand, "_ProtoLODDistancesFlat", protoLODDistancesFlatBuffer);
         impostorSolverCompute.SetBuffer(kernelExpand, "_ProtoLODBand2", protoLODBand2Buffer);
+        impostorSolverCompute.SetBuffer(kernelExpand, "_ProtoLODBand", protoLODBandBuffer);   // per-instance distance LOD (mode 2)
         impostorSolverCompute.SetBuffer(kernelExpand, "_ProtoLODInfo", protoLODInfoBuffer);
         impostorSolverCompute.SetBuffer(kernelGenerateDistance, ShaderIDs.ActiveLOD0SliceMap, activeLOD0SliceMap);
         impostorSolverCompute.SetBuffer(kernelGenerateDistance, ShaderIDs.ActiveLOD0ResolutionMap, activeLOD0ResolutionMap);

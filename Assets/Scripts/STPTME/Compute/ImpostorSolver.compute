@@ -1232,7 +1232,9 @@ void CSExpandBlotches(uint3 gid : SV_GroupID, uint3 gtid : SV_GroupThreadID)
                 // Index-based density pruning (KeepInstanceByIndex, same as the distance path):
                 // only indices below ceil(ic * keep) can survive, so launch just those. Mixes pick
                 // the species (and its keep) per instance, so they launch everything.
-                if (!isMix)
+                // Mode 2 (per-instance distance LOD) without auto thinning: keep depends on each
+                // instance's own band, so launch everything and prune per instance in phase 2.
+                if (!isMix && !(_ProtoLODModeBuffer[protoIdx] == 2u && !useAuto))
                 {
                     float keep = useAuto ? autoKeep : KeepFractionForLOD(protoIdx, selectedLOD);
                     if (keep < 0.999) ic = min(ic, (uint)ceil(ic * keep));
@@ -1303,7 +1305,8 @@ void CSExpandBlotches(uint3 gid : SV_GroupID, uint3 gtid : SV_GroupThreadID)
             // Per-LOD density pruning (lodKeepFractions / auto thinning): index-based and nested,
             // exactly like the distance path. Phase 1 already launched only ceil(ic * keep) instances
             // of non-mix blotches; this decides the fractional last slot (and mix species).
-            float keep = uAuto ? aKeep : KeepFractionForLOD(p, selLOD);
+            bool distLOD = _ProtoLODModeBuffer[p] == 2u;   // chunk path, per-instance distance LOD
+            float keep = uAuto ? aKeep : (distLOD ? 1.0 : KeepFractionForLOD(p, selLOD));
             if (keep < 0.999)
             {
                 float density = UnpackBlotchDensity(bl.seedAndDensity, bl.packedMeta);
@@ -1330,6 +1333,31 @@ void CSExpandBlotches(uint3 gid : SV_GroupID, uint3 gtid : SV_GroupThreadID)
             if (_ConflictBitsMode == 2u || (_ConflictBitsMode == 1u && selLOD == 0 && chunkLOD == 0))
                 if (ConflictRejected(gs_blotchIdx[j], inst)) continue;
 
+            // Mode 2: mesh LOD from this instance's own distance (lodDistancesVariable bands, dithered
+            // like the distance path) instead of the chunk ring. Thinning above stays per blotch.
+            float3 wp = 0.0;
+            bool haveWp = false;
+            if (distLOD)
+            {
+                wp = BlotchWorldPosDir(instanceDir, face, base_lx, base_lz, uv_dx, uv_dz,
+                                       chunkLOD, storageSlot, p, bl.chunkPacked);
+                haveWp = true;
+                uint band;
+                if (!SelectLODByDistanceDithered(p, length(wp - _EyePos), pcg_hash(hi + 0x51EDu) / 4294967296.0, band)) continue;
+                selLOD = min(band, _ProtoMaxLODs[p]);
+                if (!uAuto)
+                {
+                    float k2 = KeepFractionForLOD(p, band);
+                    if (k2 < 0.999)
+                    {
+                        float density2 = UnpackBlotchDensity(bl.seedAndDensity, bl.packedMeta);
+                        float area2 = radius > 0.001 ? 3.14159 * radius * radius : 1.0;
+                        uint icFull2 = radius < 0.001 ? 1u : min((uint)ceil(density2 * _DensityMultiplierPerLOD[min(chunkLOD, 7)] * area2), MAX_BLOTCH_INST);
+                        if (!KeepInstanceByIndex(inst, icFull2, k2, hi)) continue;
+                    }
+                }
+            }
+
             uint bucketIdx = _BucketMap[p * MAX_BUCKET_LODS + selLOD];
             // Debug: slot 0 = (chunkLOD, selectedLOD, bucketIdx, protoMaxLOD) for the traced prototype.
             if (p == (uint)_DebugTraceProtoIdx)
@@ -1339,8 +1367,9 @@ void CSExpandBlotches(uint3 gid : SV_GroupID, uint3 gtid : SV_GroupThreadID)
             float2 scales = ComputeSizeScales(p, hi) * BlotchAuthoredScales(bl);
             float wMulC = uAuto ? aWidth : WidthMultiplierForLOD(p, selLOD);
             scales.y *= wMulC;   // width only, never height
-            float3 wp = BlotchWorldPosDir(instanceDir, face, base_lx, base_lz, uv_dx, uv_dz,
-                                          chunkLOD, storageSlot, p, bl.chunkPacked);
+            if (!haveWp)
+                wp = BlotchWorldPosDir(instanceDir, face, base_lx, base_lz, uv_dx, uv_dz,
+                                       chunkLOD, storageSlot, p, bl.chunkPacked);
             uint shadowG = ShadowGroupFor(p, selLOD, wp);
             bool culled = CullInstance(bucketIdx, p, wp, scales);
             if (culled && shadowG == 0xFFFFFFFFu) continue;   // not visible, casts no needed shadow
