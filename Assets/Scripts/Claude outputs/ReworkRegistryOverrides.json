@@ -1752,5 +1752,25 @@
     "_impostorMaterials": {
       "M_HS_LP_Forest": "Assets/HS_LowPoly/ForestEssentialsRework/Materials/M_HS_LP_Forest_ImpostorInstanced.mat"
     }
+  },
+  "Ground_Feathers_01_Black": {
+    "_template": "Ground_Feathers_01",
+    "_materials": {
+      "M_HS_LP_Forest": "Assets/HS_LowPoly/ForestEssentialsRework/Materials/M_HS_LP_Forest.mat"
+    },
+    "_lodSlots": [
+      [
+        "M_HS_LP_Forest"
+      ],
+      [
+        "M_HS_LP_Forest"
+      ],
+      [
+        "M_HS_LP_Forest"
+      ]
+    ],
+    "_impostorMaterials": {
+      "M_HS_LP_Forest": "Assets/HS_LowPoly/ForestEssentialsRework/Materials/M_HS_LP_Forest_ImpostorInstanced.mat"
+    }
   }
 }

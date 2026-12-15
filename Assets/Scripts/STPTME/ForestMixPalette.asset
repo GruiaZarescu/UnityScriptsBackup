@@ -39,42 +39,42 @@ MonoBehaviour:
     - prototypeIndex: 2
       weight: 0.005
   - name: Blue Spruce - Objects
-    patchiness: 0.3
+    patchiness: 0.22500001
     members:
     - prototypeIndex: 42
       weight: 86.3
     - prototypeIndex: 44
       weight: 4
     - prototypeIndex: 6
-      weight: 1.6
+      weight: 1.156
     - prototypeIndex: 75
-      weight: 1.2
+      weight: 0.86700004
     - prototypeIndex: 76
-      weight: 1.2
+      weight: 0.86700004
     - prototypeIndex: 77
-      weight: 0.4
+      weight: 0.289
     - prototypeIndex: 78
-      weight: 0.24000001
+      weight: 0.17340001
     - prototypeIndex: 65
-      weight: 1
+      weight: 0.85
     - prototypeIndex: 128
-      weight: 0.6
+      weight: 0.43350005
     - prototypeIndex: 124
-      weight: 0.5
+      weight: 0.36125
     - prototypeIndex: 137
-      weight: 0.4
+      weight: 0.289
     - prototypeIndex: 131
-      weight: 0.4
+      weight: 0.289
     - prototypeIndex: 134
-      weight: 0.1
+      weight: 0.07225
     - prototypeIndex: 56
-      weight: 0.3
+      weight: 0.25500003
     - prototypeIndex: 57
-      weight: 0.3
+      weight: 0.25500003
     - prototypeIndex: 58
-      weight: 0.3
+      weight: 0.25500003
   - name: Blue Spruce - Ground cover
-    patchiness: 0.5
+    patchiness: 0.375
     members:
     - prototypeIndex: 94
       weight: 46
@@ -83,54 +83,58 @@ MonoBehaviour:
     - prototypeIndex: 95
       weight: 16
     - prototypeIndex: 91
-      weight: 13
+      weight: 11.05
     - prototypeIndex: 92
-      weight: 13
+      weight: 11.05
     - prototypeIndex: 71
       weight: 0.9
     - prototypeIndex: 32
       weight: 0.1
   - name: Dark - Objects
-    patchiness: 0.3
+    patchiness: 0.15
     members:
     - prototypeIndex: 1
-      weight: 82
+      weight: 83.45
+    - prototypeIndex: 0
+      weight: 0.2
     - prototypeIndex: 44
-      weight: 2.5
-    - prototypeIndex: 73
-      weight: 1.2
-    - prototypeIndex: 74
-      weight: 1.2
-    - prototypeIndex: 75
-      weight: 1.5
-    - prototypeIndex: 76
-      weight: 1.5
-    - prototypeIndex: 77
-      weight: 0.6
-    - prototypeIndex: 78
-      weight: 0.1
-    - prototypeIndex: 79
-      weight: 0.8
+      weight: 3
+    - prototypeIndex: 129
+      weight: 1.4
+    - prototypeIndex: 125
+      weight: 1.1
+    - prototypeIndex: 138
+      weight: 1
+    - prototypeIndex: 132
+      weight: 1
+    - prototypeIndex: 135
+      weight: 0.5
+    - prototypeIndex: 6
+      weight: 0.5
     - prototypeIndex: 80
-      weight: 0.5
+      weight: 0.4
     - prototypeIndex: 81
-      weight: 0.5
+      weight: 0.4
+    - prototypeIndex: 77
+      weight: 0.035
+    - prototypeIndex: 78
+      weight: 0.015
+    - prototypeIndex: 73
+      weight: 0.45
+    - prototypeIndex: 74
+      weight: 0.45
+    - prototypeIndex: 79
+      weight: 0.4
+    - prototypeIndex: 75
+      weight: 0.6
+    - prototypeIndex: 76
+      weight: 0.6
     - prototypeIndex: 62
       weight: 1.5
     - prototypeIndex: 63
-      weight: 1.5
+      weight: 1.4
     - prototypeIndex: 64
       weight: 0.6
-    - prototypeIndex: 129
-      weight: 1
-    - prototypeIndex: 125
-      weight: 0.8
-    - prototypeIndex: 138
-      weight: 0.7
-    - prototypeIndex: 132
-      weight: 0.7
-    - prototypeIndex: 135
-      weight: 0.3
     - prototypeIndex: 56
       weight: 0.3
     - prototypeIndex: 57
@@ -139,27 +143,25 @@ MonoBehaviour:
       weight: 0.3
     - prototypeIndex: 96
       weight: 0.1
-    - prototypeIndex: 99
-      weight: 0.05
   - name: Dark - Ground cover
-    patchiness: 0.5
+    patchiness: 0.375
     members:
     - prototypeIndex: 94
-      weight: 30
+      weight: 35
     - prototypeIndex: 93
-      weight: 20
+      weight: 18
     - prototypeIndex: 95
-      weight: 15
+      weight: 17
     - prototypeIndex: 91
-      weight: 12
+      weight: 11
     - prototypeIndex: 92
-      weight: 12
+      weight: 11
     - prototypeIndex: 69
-      weight: 4
+      weight: 3.5
     - prototypeIndex: 87
-      weight: 4
-    - prototypeIndex: 98
-      weight: 3
+      weight: 3.5
+    - prototypeIndex: 140
+      weight: 0.5
   - name: Fir - Objects
     patchiness: 0.3
     members:
@@ -339,74 +341,78 @@ MonoBehaviour:
     - prototypeIndex: 98
       weight: 3
   - name: Light - Objects
-    patchiness: 0.3
+    patchiness: 0.225
     members:
-    - prototypeIndex: 45
-      weight: 25
     - prototypeIndex: 46
-      weight: 33
+      weight: 34.5
     - prototypeIndex: 47
-      weight: 33
+      weight: 34.5
+    - prototypeIndex: 45
+      weight: 20
     - prototypeIndex: 2
       weight: 1
-    - prototypeIndex: 6
-      weight: 1
-    - prototypeIndex: 49
-      weight: 0.1
     - prototypeIndex: 50
       weight: 0.3
-    - prototypeIndex: 133
-      weight: 0.25
-    - prototypeIndex: 136
-      weight: 0.05
-    - prototypeIndex: 126
-      weight: 0.3
+    - prototypeIndex: 49
+      weight: 0.1
     - prototypeIndex: 130
-      weight: 0.3
+      weight: 0.5
+    - prototypeIndex: 126
+      weight: 0.45
     - prototypeIndex: 139
-      weight: 0.25
-    - prototypeIndex: 121
-      weight: 0.3
-    - prototypeIndex: 122
-      weight: 0.3
-    - prototypeIndex: 123
-      weight: 0.3
+      weight: 0.4
+    - prototypeIndex: 133
+      weight: 0.4
+    - prototypeIndex: 136
+      weight: 0.1
     - prototypeIndex: 127
-      weight: 0.2
+      weight: 0.3
     - prototypeIndex: 62
-      weight: 1.5
+      weight: 1.6
     - prototypeIndex: 63
-      weight: 1.5
+      weight: 1.4
     - prototypeIndex: 64
       weight: 2.5
-    - prototypeIndex: 73
-      weight: 0.4
-    - prototypeIndex: 74
-      weight: 0.4
-    - prototypeIndex: 75
-      weight: 0.6
-    - prototypeIndex: 76
-      weight: 0.6
-    - prototypeIndex: 79
+    - prototypeIndex: 6
       weight: 0.3
+    - prototypeIndex: 73
+      weight: 0.3
+    - prototypeIndex: 74
+      weight: 0.3
+    - prototypeIndex: 75
+      weight: 0.35
+    - prototypeIndex: 76
+      weight: 0.35
+    - prototypeIndex: 79
+      weight: 0.2
+    - prototypeIndex: 121
+      weight: 0.25
+    - prototypeIndex: 122
+      weight: 0.25
+    - prototypeIndex: 123
+      weight: 0.25
     - prototypeIndex: 100
       weight: 0.1
   - name: Light - Ground cover
-    patchiness: 0.5
+    patchiness: 0.375
     members:
-    - prototypeIndex: 69
-      weight: 10
-    - prototypeIndex: 70
-      weight: 10
     - prototypeIndex: 120
-      weight: 25
-    - prototypeIndex: 98
-      weight: 4
+      weight: 40
+    - prototypeIndex: 69
+      weight: 22
+    - prototypeIndex: 70
+      weight: 22
     - prototypeIndex: 87
-      weight: 3
+      weight: 6.75
     - prototypeIndex: 88
-      weight: 2
+      weight: 1.125
     - prototypeIndex: 89
+      weight: 1.125
+    - prototypeIndex: 91
+      weight: 2.5
+    - prototypeIndex: 92
+      weight: 2.5
+    - prototypeIndex: 98
       weight: 2
   - name: Jungle - Objects
     patchiness: 0.3

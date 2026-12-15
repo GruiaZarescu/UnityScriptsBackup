@@ -26,12 +26,15 @@ using UnityEngine;
 ///  C. Objects (v3): an object instance (not instanceAlways, footprint r > 0, x its full width scale:
 ///     authored x size variation) is rejected when a STRONGER object instance lies closer than
 ///     (r_a + r_b) x ObjectOverlap. Stronger = not a candidate (single trees, map objects: they have
-///     no bit), then the larger footprint, then lower blotch index, then lower instance index. Not
+///     no bit), then the RARER prototype (smallest share it has in any mix; v5: keeps the authored
+///     shares of rare members like lemons, rocks, dead wood), then lower blotch index, then instance. Not
 ///     greedy: a rejected instance still counts as an obstacle, so the result is order-independent
 ///     (deterministic and parallel) at the cost of a few extra rejections in dense clumps.
-///     Canopy skirt (v4): a prototype with canopySkirtRadius > 0 (conifers whose branches reach the
-///     ground) also keeps clearly LOWER objects (height < SkirtHeightRatio x its own) out of that
-///     radius (x its width scale). Trees of similar height still only use the trunk footprints.
+///     Canopy skirt (v4/v5): a prototype with canopySkirtRadius > 0 (canopy close to the ground:
+///     conifers, fruit trees) keeps other objects out of that radius (x its width scale) whenever the
+///     two clearly differ in height (the lower one < SkirtHeightRatio x the taller one), whichever is
+///     taller: a rock under a spruce, or a birch trunk through a low lemon canopy. Similar heights
+///     (dense forest of one kind) still only use the trunk footprints.
 /// Instances pruned at LOD0 by lodKeepFractions[0] (only when auto thinning is off) take no cell.
 /// Cube-face edges are not crossed.
 ///
@@ -42,7 +45,7 @@ using UnityEngine;
 public static class ConflictBake
 {
     public const uint FileMagic = 0x54494243u;   // "CBIT"
-    public const uint Version = 4;               // bump when the rules or instance math change (2: index-based pruning, 3: objects + mixes, 4: canopy skirt)
+    public const uint Version = 6;               // bump when the rules or instance math change (2: index-based pruning, 3: objects + mixes, 4: canopy skirt)
     public const float SkirtHeightRatio = 0.6f;  // rule C: the skirt applies to objects lower than 60% of the tree
     public const float ObjectOverlap = 0.9f;     // rule C: footprints may overlap by 10% before one goes
     public const int GridRes = 225;              // cells per chunk side (was ConflictGridDefines.resolution)
@@ -318,6 +321,30 @@ public static class ConflictBake
         }
         // Rule C: objects with a footprint (the same radius that clears ground cover).
         var isObj = new bool[nProto];
+        // Rarity: the largest share a prototype has in any mix (1 = not in a mix, i.e. as common as it gets).
+        var share = new float[nProto];
+        for (int p = 0; p < nProto; p++) share[p] = 1f;
+        {
+            var palR = reg.forestMixPalette;
+            if (palR != null && palR.mixes != null)
+            {
+                var seen = new bool[nProto];
+                foreach (var m in palR.mixes)
+                {
+                    if (m?.members == null) continue;
+                    float tot = 0f; foreach (var mb in m.members) if (mb.weight > 0f) tot += mb.weight;
+                    if (tot <= 0f) continue;
+                    foreach (var mb in m.members)
+                    {
+                        int q = mb.prototypeIndex;
+                        if (q < 0 || q >= nProto || mb.weight <= 0f) continue;
+                        float sh = mb.weight / tot;
+                        share[q] = seen[q] ? Mathf.Max(share[q], sh) : sh;
+                        seen[q] = true;
+                    }
+                }
+            }
+        }
         var skirt = new float[nProto];
         var protoH = new float[nProto];
         float maxObjR = 0f;
@@ -505,8 +532,8 @@ public static class ConflictBake
                             float r = clearR[p] * w / L.chunkSize;   // chunk units
                             float sk = skirt[p] * w / L.chunkSize;
                             float ht = protoH[p] * hw.x * Mathf.Max(0.01f, b.AuthoredScale.x);
-                            uint rq = (uint)Mathf.Clamp(r * L.chunkSize * 1000f, 0f, 4194303f);
-                            ulong oKey = ((candB ? 1UL : 0UL) << 62) | ((ulong)(4194303u - rq) << 40)
+                            uint rq = (uint)Mathf.Clamp(share[p] * 4194303f, 0f, 4194303f);   // rarer = smaller = stronger
+                            ulong oKey = ((candB ? 1UL : 0UL) << 62) | ((ulong)rq << 40)
                                        | ((ulong)(uint)bi & 0xFFFFFFFUL) << 12 | (inst & 0xFFFu);
                             st.objs.Add(new Obj { x = px, z = pz, r = r, s = sk, h = ht, key = oKey, bit = candB ? ranges[bi * 2] + inst : ulong.MaxValue });
                         }
@@ -547,8 +574,9 @@ public static class ConflictBake
                                     if (q.key >= o.key) continue;                                         // only stronger ones
                                     float lim = (o.r + q.r) * ObjectOverlap;
                                     // Canopy skirt: the clearly taller one keeps the lower one out from under it.
-                                    if (q.s > 0f && o.h < q.h * SkirtHeightRatio) lim = Mathf.Max(lim, q.s + o.r * ObjectOverlap);
-                                    if (o.s > 0f && q.h < o.h * SkirtHeightRatio) lim = Mathf.Max(lim, o.s + q.r * ObjectOverlap);
+                                    bool differ = Mathf.Min(o.h, q.h) < Mathf.Max(o.h, q.h) * SkirtHeightRatio;
+                                    if (differ && q.s > 0f) lim = Mathf.Max(lim, q.s + o.r * ObjectOverlap);
+                                    if (differ && o.s > 0f) lim = Mathf.Max(lim, o.s + q.r * ObjectOverlap);
                                     float ddx = q.x - o.x, ddz = q.z - o.z;
                                     if (ddx * ddx + ddz * ddz < lim * lim) { rejected = true; break; }
                                 }

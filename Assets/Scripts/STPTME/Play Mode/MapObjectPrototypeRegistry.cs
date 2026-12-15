@@ -356,14 +356,15 @@ public class MapObjectPrototypeRegistry : ScriptableObject
         [Tooltip("FOOTPRINT radius (metres at scale 1). Two uses, both baked:\n" +
                  "- ground cover (instanceAlways prototypes) is not spawned within it (x the blotch's authored width);\n" +
                  "- objects (not instanceAlways) don't overlap: an instance closer than (r_a + r_b) x 0.9 to a stronger one " +
-                 "(single trees / larger footprint first) is dropped, x each instance's full width scale. 0 = neither.\n" +
+                 "(single trees first, then the rarer mix member) is dropped, x each instance's full width scale. 0 = neither.\n" +
                  "BAKED: run ImpostorRenderer > 'Bake Conflict Bits' (play mode) after changing it. Play start reports " +
                  "an error while the bake is stale.")]
         [Min(0f)] public float groundCoverClearRadius = 0f;
 
-        [Tooltip("Canopy skirt (metres at scale 1, x width scale): for trees whose branches reach the ground (spruce, " +
-                 "fir...). Objects LOWER than 60% of this tree (rocks, bushes, junipers, logs) are kept out of this radius " +
-                 "around it; trees of similar height still only use the footprint, so forests stay as dense. 0 = trunk only.\n" +
+        [Tooltip("Canopy skirt (metres at scale 1, x width scale): for trees whose canopy is close to the ground (spruce, " +
+                 "fir, fruit trees...). Any object clearly different in height (the lower one under 60% of the taller) is kept " +
+                 "out of this radius: rocks/bushes under a spruce, or a tall birch trunk through a low lemon canopy. Similar " +
+                 "heights still only use the footprint, so forests stay as dense. 0 = trunk only.\n" +
                  "BAKED with the conflict bits.")]
         [Min(0f)] public float canopySkirtRadius = 0f;
 
