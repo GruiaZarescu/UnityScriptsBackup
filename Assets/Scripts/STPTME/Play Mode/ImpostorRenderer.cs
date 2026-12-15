@@ -863,9 +863,10 @@ public class ImpostorRenderer : MonoBehaviour
                     int p = b.PrototypeIndex;
                     if (p >= 0 && p < protoTop.Length) objTop = Mathf.Max(objTop, protoTop[p] * authored);
                 }
-                else if (pal != null)
-                    foreach (var kv in pal.Shares(b.MixIndex))
-                        if (kv.Key >= 0 && kv.Key < protoTop.Length) objTop = Mathf.Max(objTop, protoTop[kv.Key] * authored);
+                else if (pal != null && b.MixIndex >= 0 && b.MixIndex < pal.MixCount && pal.mixes[b.MixIndex]?.members != null)
+                    foreach (var mb in pal.mixes[b.MixIndex].members)   // members may be scaled up (size override)
+                        if (mb.weight > 0f && mb.prototypeIndex >= 0 && mb.prototypeIndex < protoTop.Length)
+                            objTop = Mathf.Max(objTop, protoTop[mb.prototypeIndex] * authored * mb.HeightScale);
             }
             float newMax = terrainMax + (r.count > 0 ? objTop + 1f : 0f);
             if (newMax >= effMax) continue;   // never loosen
@@ -907,7 +908,10 @@ public class ImpostorRenderer : MonoBehaviour
         // Single table: headers (entry offsets made absolute, w = largest max-LOD distance of the members,
         // for distance-path mixes) followed by the entries.
         int hLen = Mathf.Max(4, headers.Length);
-        var table = new uint[hLen + Mathf.Max(1, entries.Length)];
+        // ...then 2 floats per entry: the member's size override (height, width).
+        float[] mScales = pal != null ? pal.GetEntryScales() : null;
+        int nEnt = Mathf.Max(1, entries.Length);
+        var table = new uint[hLen + nEnt + 2 * nEnt];
         for (int m = 0; m * 4 < headers.Length; m++)
         {
             table[m * 4]     = headers[m * 4] + (uint)hLen;
@@ -930,6 +934,16 @@ public class ImpostorRenderer : MonoBehaviour
             table[m * 4 + 3] = System.BitConverter.ToUInt32(System.BitConverter.GetBytes(maxDist), 0);
         }
         for (int i = 0; i < entries.Length; i++) table[hLen + i] = entries[i];
+        int scaleBase = hLen + nEnt;
+        for (int i = 0; i < nEnt; i++)
+        {
+            float hs = mScales != null && i * 2 + 1 < mScales.Length ? mScales[i * 2] : 1f;
+            float ws = mScales != null && i * 2 + 1 < mScales.Length ? mScales[i * 2 + 1] : 1f;
+            table[scaleBase + i * 2] = System.BitConverter.ToUInt32(System.BitConverter.GetBytes(hs), 0);
+            table[scaleBase + i * 2 + 1] = System.BitConverter.ToUInt32(System.BitConverter.GetBytes(ws), 0);
+        }
+        // Absolute entry index E (= hLen + i) -> scale at 2E + offset = scaleBase + 2i.
+        impostorSolverCompute.SetInt("_MixScaleOffset", scaleBase - 2 * hLen);
         mixTableBuffer = new ComputeBuffer(table.Length, sizeof(uint));
         mixTableBuffer.SetData(table);
         impostorSolverCompute.SetInt("_MixCount", mixCount);

@@ -47,6 +47,10 @@ public class ForestFillWindow : EditorWindow
         public bool keepOnLand = true;       // 8 points at 0.8 × radius must also be above minY
         public bool avoidExisting = true;    // keep spacing from trees of this prototype already there
         public bool clearExisting = false;   // remove this prototype's trees inside the area first
+        public bool clearAll = false;        // remove EVERY prototype's trees inside the zone first (warned)
+        public bool edgeFade = true;         // adaptive: cross-fade stitched edges per ZoneEdgeRules
+        public bool edgeBandOnly = false;    // adaptive: fill only the edge bands (edge mixes, e.g. lemons on Oak|Birch)
+        public string edgeBandNeighbour = "";// band-only: only edges towards this key ("Forest/Birch"; "nothing" = no zone; empty = all)
         public int seed = 12345;
 
         // Adaptive (multi-scale) mode
@@ -77,6 +81,8 @@ public class ForestFillWindow : EditorWindow
     private List<float> _radii, _dens;         // per stand (adaptive mode varies them)
     private float _areaM2;
     private bool _previewValid;
+    private Func<Vector2, bool> _regionTest;   // preview's fill region (zone + faded edge strips), for clearing
+    private Rect _regionBounds;
 
     private void OnEnable()
     {
@@ -213,7 +219,36 @@ public class ForestFillWindow : EditorWindow
             EditorGUILayout.HelpBox("Adaptive mode doesn't space around existing trees — tick 'Clear existing first' when refilling an area.", MessageType.None);
         using (new EditorGUI.DisabledScope(S.mode == 1))
         S.avoidExisting = EditorGUILayout.Toggle(new GUIContent("Keep spacing from existing", "Existing trees of this prototype count as centres (refill / extend without doubling)."), S.avoidExisting);
-        S.clearExisting = EditorGUILayout.Toggle(new GUIContent("Clear existing first", "Removes this prototype's trees inside the fill area (not in excluded zones) before filling."), S.clearExisting);
+        using (new EditorGUILayout.HorizontalScope())
+        {
+            S.clearExisting = EditorGUILayout.Toggle(new GUIContent("Clear existing first", "Removes this prototype's trees inside the fill area " +
+                "(zone + faded edge strips, not excluded zones) before filling."), S.clearExisting);
+            S.clearAll = EditorGUILayout.ToggleLeft(new GUIContent("Clear ALL prototypes", "Removes EVERY prototype's trees inside the zone itself " +
+                "(not the edge strips, not excluded zones): grass, crops, hand-placed trees, other stands. Asks before filling."), S.clearAll, GUILayout.Width(160));
+        }
+        if (S.clearAll) EditorGUILayout.HelpBox("Clear ALL removes every tree of every prototype inside this zone before filling (you'll be asked to confirm).", MessageType.Warning);
+
+        EditorGUILayout.Space();
+        EditorGUILayout.LabelField("Edges (adaptive mode)", EditorStyles.boldLabel);
+        var rulesAsset = FindRules();
+        using (new EditorGUILayout.HorizontalScope())
+        {
+            S.edgeFade = EditorGUILayout.Toggle(new GUIContent("Edge fade", "Cross-fade stitched edges (and edges towards nothing that a rule asks for) " +
+                "per the Zone Edge Rules asset: stands thin out across a band and reach past the border, so neighbouring forests interleave."), S.edgeFade);
+            if (rulesAsset == null && GUILayout.Button("Create rules asset", GUILayout.Width(140)))
+            {
+                rulesAsset = ScriptableObject.CreateInstance<ZoneEdgeRules>();
+                AssetDatabase.CreateAsset(rulesAsset, "Assets/Scripts/STPTME/ZoneEdgeRules.asset");
+                AssetDatabase.SaveAssets();
+            }
+            if (rulesAsset != null && GUILayout.Button("Select rules", GUILayout.Width(100))) Selection.activeObject = rulesAsset;
+        }
+        if (S.edgeFade && rulesAsset == null) EditorGUILayout.HelpBox("No Zone Edge Rules asset: edges stay hard until you create one.", MessageType.Info);
+        S.edgeBandOnly = EditorGUILayout.Toggle(new GUIContent("Edge band only", "Fill ONLY the faded edge bands of this zone (weight peaks on the border): " +
+            "for edge mixes such as lemons on the Oak | Birch edge. Use a separate carrier prototype."), S.edgeBandOnly);
+        if (S.edgeBandOnly)
+            S.edgeBandNeighbour = EditorGUILayout.TextField(new GUIContent("  only towards", "Zone key across the edge (\"Forest/Birch\", \"Forest\"); " +
+                "\"nothing\" = edges with no zone across; empty = every faded edge."), S.edgeBandNeighbour);
         S.seed = EditorGUILayout.IntField("Random seed", S.seed);
 
         if (EditorGUI.EndChangeCheck()) { _previewValid = false; EditorPrefs.SetString(PrefKey, JsonUtility.ToJson(S)); }
@@ -344,7 +379,7 @@ public class ForestFillWindow : EditorWindow
     private void Preview(ZoneDatabase db, CubeSphereAtlas atlas)
     {
         var sw = Stopwatch.StartNew();
-        _previewValid = false; _dirs = null;
+        _previewValid = false; _dirs = null; _regionTest = null;
         var zone = db.zones.Find(z => z.name == S.zone && !db.IsLine(z));
         if (zone == null) { _report = "Zone not found."; return; }
 
@@ -722,15 +757,43 @@ public class ForestFillWindow : EditorWindow
         if (!TryPoly(plane, zone.points, out var area)) { _report = "Zone is too large to project."; return; }
         var holes = BuildHoles(db, plane);
 
+        // Edge fade: which zone is stitched across each stretch of the border, and its rule's half-width.
+        EdgeField edge = null;
+        var rules = S.edgeFade || S.edgeBandOnly ? FindRules() : null;
+        if (rules != null)
+        {
+            string selfKey = ZoneKey(db, zone);
+            float reach = 0f;
+            foreach (var r in rules.rules) if (r != null && r.enabled) reach = Mathf.Max(reach, r.halfWidth);
+            reach = Mathf.Max(reach, rules.defaultSameTypeHalfWidth) + rules.stitchTolerance + 10f;
+            Rect grownA = Rect.MinMaxRect(area.bounds.xMin - reach, area.bounds.yMin - reach, area.bounds.xMax + reach, area.bounds.yMax + reach);
+            var others = new List<(Poly, string)>();
+            foreach (var z in db.zones)
+            {
+                if (z == zone || db.IsLine(z) || z.points == null || z.points.Count < 3) continue;
+                if (!TryPoly(plane, z.points, out var op) || !op.bounds.Overlaps(grownA)) continue;
+                others.Add((op, ZoneKey(db, z)));
+            }
+            edge = new EdgeField(area, selfKey, others, rules);
+        }
+        if (S.edgeBandOnly && (edge == null || edge.maxW <= 0f)) { _report = "Edge band only: this zone has no faded edges (no rules match, or no Zone Edge Rules asset)."; return; }
+        bool bandOnly = S.edgeBandOnly; string bandFilter = S.edgeBandNeighbour;
+        Func<Vector2, float> weightAt = edge != null
+            ? (p => edge.Weight(p, bandOnly, bandFilter))
+            : (Func<Vector2, float>)(p => area.Contains(p) ? 1f : 0f);
+
         float g = S.cellSize;
         Rect B = area.bounds;
+        if (edge != null && edge.maxW > 0f)
+            B = Rect.MinMaxRect(B.xMin - edge.maxW, B.yMin - edge.maxW, B.xMax + edge.maxW, B.yMax + edge.maxW);
         int gw = Mathf.CeilToInt(B.width / g) + 1, gh = Mathf.CeilToInt(B.height / g) + 1;
         long N = (long)gw * gh;
         if (N > 30_000_000L) { _report = $"Mask would be {N / 1e6:F0} M cells — raise 'Mask cell'."; return; }
         Vector2 CellPos(int x, int y) => new Vector2(B.xMin + (x + 0.5f) * g, B.yMin + (y + 0.5f) * g);
 
-        // 1. allowed mask
+        // 1. allowed mask (+ fade weight per cell)
         var allowed = new bool[N];
+        var wgt = new float[N];
         var tex = new TextureMask(S.textureGuids);
         int nAllowed = 0;
         try
@@ -742,7 +805,8 @@ public class ForestFillWindow : EditorWindow
                 for (int x = 0; x < gw; x++)
                 {
                     var p = CellPos(x, y);
-                    if (!area.Contains(p)) continue;
+                    float wt = weightAt(p);
+                    if (wt < 0.02f) continue;
                     bool hole = false; foreach (var h in holes) if (h.Contains(p)) { hole = true; break; }
                     if (hole) continue;
                     var d = plane.Unproject(p);
@@ -756,6 +820,7 @@ public class ForestFillWindow : EditorWindow
                     if (S.maxSlope > 0f && td.GetSteepness(u, v) > S.maxSlope) continue;
                     if (tex.Active && tex.Weight(t, u, v) < S.textureThreshold) continue;
                     allowed[(long)y * gw + x] = true;
+                    wgt[(long)y * gw + x] = wt;
                     nAllowed++;
                 }
             }
@@ -868,20 +933,33 @@ public class ForestFillWindow : EditorWindow
                 long si = (long)scy * sgw + scx;
                 if (sgrid[si] == 0) sgrid[si] = placed.Count;
             }
-            foreach (var p in placed) { cx_.Add(p); cr.Add(0f); }
-            singles = placed.Count;
+            foreach (var p in placed)
+            {
+                // edge fade: a single tree survives with the local weight
+                int ix = Mathf.Clamp((int)((p.x - B.xMin) / g), 0, gw - 1), iy = Mathf.Clamp((int)((p.y - B.yMin) / g), 0, gh - 1);
+                float wv = wgt[(long)iy * gw + ix];
+                if (wv < 0.999f && rng.NextDouble() >= wv) continue;
+                cx_.Add(p); cr.Add(0f); singles++;
+            }
         }
 
         // 4. per-stand density = target ÷ average overlap over its disc, then one global scale so the
         //    real mean over the forested allowed land lands exactly on target
+        //    Edge fade: each stand's target is scaled by the fade weight at its centre, and the global
+        //    scale matches the weighted target (so the faded band holds exactly its share).
         var raw = new float[cx_.Count];
         for (int k = 0; k < cx_.Count; k++)
-            raw[k] = cr[k] < 0.01f ? 1f : target / Mathf.Max(1f, AverageCover(cover, gw, gh, B, g, cx_[k], cr[k]));
+        {
+            if (cr[k] < 0.01f) { raw[k] = 1f; continue; }
+            int ix = Mathf.Clamp((int)((cx_[k].x - B.xMin) / g), 0, gw - 1), iy = Mathf.Clamp((int)((cx_[k].y - B.yMin) / g), 0, gh - 1);
+            float wc = Mathf.Max(wgt[(long)iy * gw + ix], 0.02f);
+            raw[k] = target * wc / Mathf.Max(1f, AverageCover(cover, gw, gh, B, g, cx_[k], cr[k]));
+        }
         var field = new float[N];
         for (int k = 0; k < cx_.Count; k++) if (cr[k] >= 0.01f) AddDisc(field, gw, gh, B, g, cx_[k], cr[k], raw[k]);
-        double fs = 0; long fn = 0;
-        for (long i = 0; i < N; i++) if (allowed[i] && cover[i] > 0) { fs += field[i]; fn++; }
-        float scale = fn > 0 && fs > 0 ? (float)(target / (fs / fn)) : 1f;
+        double fs = 0, ts = 0;
+        for (long i = 0; i < N; i++) if (allowed[i] && cover[i] > 0) { fs += field[i]; ts += target * wgt[i]; }
+        float scale = fs > 0 && ts > 0 ? (float)(ts / fs) : 1f;
 
         _dirs = new List<Vector3>(cx_.Count); _radii = new List<float>(cx_.Count); _dens = new List<float>(cx_.Count);
         double trees = 0; int uncovered = 0;
@@ -894,6 +972,8 @@ public class ForestFillWindow : EditorWindow
             _dirs.Add(plane.Unproject(cx_[k])); _radii.Add(r); _dens.Add(dsty);
         }
         _previewValid = _dirs.Count > 0;
+        _regionTest = p => weightAt(p) >= 0.02f;
+        _regionBounds = B;
 
         var lv = new System.Text.StringBuilder();
         foreach (var (r, n) in levelCounts) lv.Append($"r {r:F1} m: {n:N0} · ");
@@ -903,8 +983,127 @@ public class ForestFillWindow : EditorWindow
             $"Stands: {lv}singles: {singles:N0}.\n" +
             $"≈ {trees:N0} trees from {_dirs.Count:N0} blotches ({_dirs.Count * 20L / 1024f / 1024f:F1} MB of blotch VRAM), target {target:F3} trees/m².\n" +
             $"Allowed land not reached by any stand: {uncovered * 100f / Mathf.Max(1, nAllowed):F2}%" + (S.singles ? " (filled with single trees)." : ".") + "\n" +
-            $"Stands reach at most {S.tolerance:F1} m past the allowed area. {sw.Elapsed.TotalSeconds:F1} s.";
+            $"Stands reach at most {S.tolerance:F1} m past the allowed area. {sw.Elapsed.TotalSeconds:F1} s." +
+            EdgeReport(edge);
         SceneView.RepaintAll();
+    }
+
+    private string EdgeReport(EdgeField edge)
+    {
+        if (edge == null) return S.edgeFade ? "\nEdges: hard (no Zone Edge Rules asset)." : "";
+        if (edge.metres.Count == 0) return "\nEdges: hard everywhere (no stitched neighbours / no matching rules).";
+        var sb = new System.Text.StringBuilder("\nFaded edges" + (S.edgeBandOnly ? " (band only)" : "") + ": ");
+        foreach (var kv in edge.metres) sb.Append($"{kv.Key} {kv.Value:F0} m · ");
+        return sb.ToString().TrimEnd(' ', '·');
+    }
+
+    private static ZoneEdgeRules _rulesCache;
+    private static ZoneEdgeRules FindRules()
+    {
+        if (_rulesCache != null) return _rulesCache;   // OnGUI calls this every repaint
+        foreach (var g in AssetDatabase.FindAssets("t:ZoneEdgeRules"))
+        {
+            var r = AssetDatabase.LoadAssetAtPath<ZoneEdgeRules>(AssetDatabase.GUIDToAssetPath(g));
+            if (r != null) return _rulesCache = r;
+        }
+        return null;
+    }
+
+    private static string ZoneKey(ZoneDatabase db, ZoneDatabase.Zone z)
+    {
+        var t = db.TypeOf(z);
+        return ZoneEdgeRules.Key(t != null ? t.name : "", z.variant);
+    }
+
+    /// <summary>Per border stretch of the fill zone: which zone is stitched across it (or none) and the
+    /// fade half-width its rule gives. Query returns the signed distance to the border (negative inside)
+    /// and the nearest stretch's half-width / neighbour key.</summary>
+    private sealed class EdgeField
+    {
+        private const float Sub = 5f;           // border stretch length (m)
+        private readonly Poly _area;
+        private readonly Vector2[] _a, _b;      // edge i runs _a[i] -> _b[i]
+        private readonly float[] _len;
+        private readonly float[][] _w;
+        private readonly string[][] _key;
+        public readonly float maxW;
+        public readonly Dictionary<string, float> metres = new Dictionary<string, float>();   // rule label -> border length
+
+        public EdgeField(Poly area, string selfKey, List<(Poly poly, string key)> others, ZoneEdgeRules rules)
+        {
+            _area = area;
+            var v = area.v; int n = v.Length;
+            double sa = 0; for (int i = 0; i < n; i++) { var p0 = v[(i + n - 1) % n]; var p1 = v[i]; sa += (double)p0.x * p1.y - (double)p1.x * p0.y; }
+            bool ccw = sa > 0;
+            float tol = rules.stitchTolerance;
+            _a = new Vector2[n]; _b = new Vector2[n]; _len = new float[n]; _w = new float[n][]; _key = new string[n][];
+            for (int i = 0; i < n; i++)
+            {
+                Vector2 a = v[(i + n - 1) % n], b = v[i], ab = b - a;
+                float len = ab.magnitude;
+                _a[i] = a; _b[i] = b; _len[i] = len;
+                int m = Mathf.Max(1, Mathf.CeilToInt(len / Sub));
+                _w[i] = new float[m]; _key[i] = new string[m];
+                Vector2 dir = len > 1e-4f ? ab / len : Vector2.right;
+                Vector2 outward = ccw ? new Vector2(dir.y, -dir.x) : new Vector2(-dir.y, dir.x);
+                for (int j = 0; j < m; j++)
+                {
+                    Vector2 q = a + dir * Mathf.Min(len, (j + 0.5f) * len / m);
+                    string key = null; float bestD = float.MaxValue;
+                    foreach (var o in others)
+                    {
+                        var ob = o.poly.bounds;
+                        if (q.x < ob.xMin - tol || q.x > ob.xMax + tol || q.y < ob.yMin - tol || q.y > ob.yMax + tol) continue;
+                        float d = o.poly.EdgeDistance(q);
+                        if (d > tol || d >= bestD) continue;
+                        if (!o.poly.Contains(q + outward * (tol * 1.5f + 0.5f))) continue;   // must lie across the border
+                        bestD = d; key = o.key;
+                    }
+                    float w = rules.HalfWidth(selfKey, key, out string label);
+                    _w[i][j] = w; _key[i][j] = key;
+                    if (w > 0f)
+                    {
+                        metres.TryGetValue(label, out float acc); metres[label] = acc + len / m;
+                        if (w > maxW) maxW = w;
+                    }
+                }
+            }
+        }
+
+        public void Query(Vector2 p, out float signedDist, out float w, out string key)
+        {
+            float best = float.MaxValue; int bi = 0; float bt = 0f;
+            for (int i = 0; i < _a.Length; i++)
+            {
+                Vector2 a = _a[i], ab = _b[i] - a;
+                float t = ab.sqrMagnitude > 0f ? Mathf.Clamp01(Vector2.Dot(p - a, ab) / ab.sqrMagnitude) : 0f;
+                float d2 = (a + ab * t - p).sqrMagnitude;
+                if (d2 < best) { best = d2; bi = i; bt = t; }
+            }
+            int m = _w[bi].Length;
+            int j = Mathf.Clamp((int)(bt * m), 0, m - 1);
+            float d = Mathf.Sqrt(best);
+            signedDist = _area.Contains(p) ? -d : d;
+            w = _w[bi][j]; key = _key[bi][j];
+        }
+
+        /// <summary>Fill weight at p (0 = not part of the fill). Band mode: only the faded bands, peaking on the border.</summary>
+        public float Weight(Vector2 p, bool bandOnly, string bandFilter)
+        {
+            Query(p, out float s, out float w, out string key);
+            if (bandOnly)
+            {
+                if (w <= 0f || Mathf.Abs(s) >= w) return 0f;
+                if (!string.IsNullOrEmpty(bandFilter))
+                {
+                    bool nothing = string.Equals(bandFilter.Trim(), "nothing", StringComparison.OrdinalIgnoreCase);
+                    if (nothing ? key != null : !ZoneEdgeRules.Matches(bandFilter, key)) return 0f;
+                }
+                return 1f - Mathf.Abs(s) / w;
+            }
+            if (s > 0f && (w <= 0f || s >= w)) return 0f;
+            return w > 0f ? ZoneEdgeRules.Fade(s, w) : 1f;
+        }
     }
 
     private static void Shuffle(List<long> a, Random rng)
@@ -1021,9 +1220,13 @@ public class ForestFillWindow : EditorWindow
         if (S.useMix && S.writeMode != 0) { _report = "Forest mixes are stored per tree: set 'Store radius/density as' to Per-tree overrides."; return; }
         var zone = db.zones.Find(z => z.name == S.zone && !db.IsLine(z));
         if (zone == null) return;
+        if (S.clearAll && !EditorUtility.DisplayDialog("Forest Fill: Clear ALL prototypes",
+                $"Every tree of EVERY prototype inside '{zone.name}' (excluded zones kept) will be removed before filling: " +
+                "grass carpets, crops, hand-placed trees and other stands included.\n\nContinue?", "Clear all and fill", "Cancel")) return;
         var plane = new Plane(ZoneDatabase.Centroid(zone.points), atlas.sphereRadius + 1000f);
         TryPoly(plane, zone.points, out var area);
         var holes = BuildHoles(db, plane);
+        Func<Vector2, bool> inRegion = _regionTest ?? area.Contains;
 
         // Per-face grid origin, same as BlotchOverrideGizmoDrawer.RebuildCache.
         var gridMin = new Vector2[6]; var tileSize = new float[6];
@@ -1075,17 +1278,10 @@ public class ForestFillWindow : EditorWindow
             var t = kv.Key; int f = kv.Value.face;
             var td = t.terrainData; Vector3 tp = t.GetPosition(), sz = td.size;
             var list = new List<TreeInstance>(td.treeInstances);
-            if (S.clearExisting)
+            if (S.clearExisting || S.clearAll)
             {
                 int before = list.Count;
-                list.RemoveAll(tr =>
-                {
-                    if (tr.prototypeIndex != S.unityProto) return false;
-                    var d = atlas.FlatToDir(f, tp.x + tr.position.x * sz.x, tp.z + tr.position.z * sz.z);
-                    if (!plane.Project(d, out var p) || !area.Contains(p)) return false;
-                    foreach (var h in holes) if (h.Contains(p)) return false;
-                    return true;
-                });
+                list.RemoveAll(tr => ShouldClear(tr, atlas, f, tp, sz, plane, area, holes, inRegion));
                 cleared += before - list.Count;
             }
             list.AddRange(kv.Value.list);
@@ -1112,7 +1308,7 @@ public class ForestFillWindow : EditorWindow
             }
         }
         // Clearing can leave trees outside perTerrain's tiles in the zone: handle those too.
-        if (S.clearExisting) cleared += ClearElsewhere(atlas, plane, area, holes, perTerrain);
+        if (S.clearExisting || S.clearAll) cleared += ClearElsewhere(atlas, plane, area, holes, inRegion, perTerrain);
 
         if (S.writeMode == 0)
         {
@@ -1139,27 +1335,37 @@ public class ForestFillWindow : EditorWindow
         _report += $"\n\nFilled: {added:N0} stand trees on {perTerrain.Count} terrain(s)" + (cleared > 0 ? $", cleared {cleared:N0} old ones" : "") +
                    (S.writeMode == 0 ? $", {entries.Count:N0} overrides written." : ", prototype default set.") +
                    (undo ? " Ctrl+Z undoes the trees." : " Not undoable.") + " Save the project, then bake.";
-        _previewValid = false; _dirs = null; _radii = null; _dens = null;
+        _previewValid = false; _dirs = null; _radii = null; _dens = null; _regionTest = null;
         SceneView.RepaintAll();
     }
 
-    private int ClearElsewhere(CubeSphereAtlas atlas, Plane plane, Poly area, List<Hole> holes, Dictionary<Terrain, (int, List<TreeInstance>, List<Vector2>)> done)
+    /// <summary>Clear rule: this prototype's trees anywhere in the fill region (zone + faded edge strips);
+    /// with Clear ALL, every prototype's trees inside the zone itself as well.</summary>
+    private bool ShouldClear(TreeInstance tr, CubeSphereAtlas atlas, int f, Vector3 tp, Vector3 sz, Plane plane, Poly area,
+                             List<Hole> holes, Func<Vector2, bool> inRegion)
+    {
+        bool own = tr.prototypeIndex == S.unityProto;
+        if (!own && !S.clearAll) return false;
+        if (own && !S.clearExisting && !S.clearAll) return false;
+        var d = atlas.FlatToDir(f, tp.x + tr.position.x * sz.x, tp.z + tr.position.z * sz.z);
+        if (!plane.Project(d, out var p)) return false;
+        if (own ? !inRegion(p) : !area.Contains(p)) return false;
+        foreach (var h in holes) if (h.Contains(p)) return false;
+        return true;
+    }
+
+    private int ClearElsewhere(CubeSphereAtlas atlas, Plane plane, Poly area, List<Hole> holes, Func<Vector2, bool> inRegion,
+                               Dictionary<Terrain, (int, List<TreeInstance>, List<Vector2>)> done)
     {
         int n = 0;
-        foreach (var (t, f) in TerrainsNear(atlas, plane, area.bounds))
+        Rect rb = _regionTest != null ? _regionBounds : area.bounds;
+        foreach (var (t, f) in TerrainsNear(atlas, plane, rb))
         {
             if (done.ContainsKey(t)) continue;
             var td = t.terrainData; Vector3 tp = t.GetPosition(), sz = td.size;
             var list = new List<TreeInstance>(td.treeInstances);
             int before = list.Count;
-            list.RemoveAll(tr =>
-            {
-                if (tr.prototypeIndex != S.unityProto) return false;
-                var d = atlas.FlatToDir(f, tp.x + tr.position.x * sz.x, tp.z + tr.position.z * sz.z);
-                if (!plane.Project(d, out var p) || !area.Contains(p)) return false;
-                foreach (var h in holes) if (h.Contains(p)) return false;
-                return true;
-            });
+            list.RemoveAll(tr => ShouldClear(tr, atlas, f, tp, sz, plane, area, holes, inRegion));
             if (list.Count == before) continue;
             Undo.RegisterCompleteObjectUndo(td, "Forest Fill clear");
             td.SetTreeInstances(list.ToArray(), true);

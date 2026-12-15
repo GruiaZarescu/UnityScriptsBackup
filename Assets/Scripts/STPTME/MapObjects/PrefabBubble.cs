@@ -443,6 +443,7 @@ namespace STPTME.MapObjects
 
             uint sizeSeed = cluster ? BlotchHash.SizeSeed(b.Seed, inst) : BlotchHash.SizeSeed(b.Seed);
             Vector2 scales = Vector2.Scale(entry.sizeVariability.ComputeSizeScalesCPU(sizeSeed), b.AuthoredScale);
+            if (b.IsMix) { prototypeRegistry.ResolvePrototype(b, inst, out Vector2 ms); scales = Vector2.Scale(scales, ms); }   // member size override
             uint rotQ = cluster ? BlotchHash.InstanceRotQ(b, inst) : BlotchHash.InstanceRotQ(b);
             Quaternion rot = MapObjectToBlotchConversion.InstanceWorldRotation(worldPos, _sphereCenter, rotQ);
 

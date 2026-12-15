@@ -703,6 +703,9 @@ bool IsMixBlotch(uint m)    { return (m & BLOTCH_MIX_FLAG) != 0; }
 StructuredBuffer<uint> _MixTable;
 uint4 MixHeader(uint m) { uint b = m * 4u; return uint4(_MixTable[b], _MixTable[b + 1u], _MixTable[b + 2u], _MixTable[b + 3u]); }
 uint _MixCount;
+// Member size overrides: 2 floats (height, width) per entry, after the entries. Scale of the entry at
+// absolute table index E = _MixTable[2E + _MixScaleOffset] (renderer sets the offset).
+int _MixScaleOffset;
 #define MIX_GOLDEN_STEP 40503u   // 0.6180339887 * 65536
 bool IsInstanceAlways(uint protoIdx) { return (_ProtoFlags[protoIdx] & 2u) != 0; }
 
@@ -1138,7 +1141,8 @@ uint MixRepresentative(uint mixIdx)
 }
 // Species of instance `inst`: one species for the whole blotch on patch blotches, otherwise the
 // golden-ratio sequence through the cumulative weights. Caller guarantees mixIdx < _MixCount.
-uint MixPick(uint mixIdx, uint hb, uint inst)
+// Absolute table index of the entry instance inst picks (0xFFFFFFFF = none). Mirrors ForestMixPalette.PickEntry.
+uint MixPickEntry(uint mixIdx, uint hb, uint inst)
 {
     uint4 h = MixHeader(mixIdx);
     uint u = (hb & 0xFFFFu) < h.z ? (hb >> 16) : (((hb >> 16) + inst * MIX_GOLDEN_STEP) & 0xFFFFu);
@@ -1146,9 +1150,19 @@ uint MixPick(uint mixIdx, uint hb, uint inst)
     [loop] for (uint i = 0; i < h.y; i++)
     {
         uint e = _MixTable[h.x + i];
-        if (u < (e >> 16) || i == last) return e & 0xFFFFu;
+        if (u < (e >> 16) || i == last) return h.x + i;
     }
     return 0xFFFFFFFFu;
+}
+uint MixPick(uint mixIdx, uint hb, uint inst)
+{
+    uint e = MixPickEntry(mixIdx, hb, inst);
+    return e == 0xFFFFFFFFu ? e : (_MixTable[e] & 0xFFFFu);
+}
+float2 MixEntryScale(uint e)
+{
+    int k = (int)(e * 2u) + _MixScaleOffset;
+    return float2(asfloat(_MixTable[k]), asfloat(_MixTable[k + 1]));
 }
 
 // Mesh LOD for a prototype on a chunk: per-prototype ring table if present, otherwise chunk LOD 1:1.
@@ -1315,10 +1329,13 @@ void CSExpandBlotches(uint3 gid : SV_GroupID, uint3 gtid : SV_GroupThreadID)
             // Species of this instance (mix blotches) and its per-prototype state.
             uint p = protoIdx; uint selLOD = selectedLOD;
             bool uAuto = useAuto; float aKeep = gs_autoKeep[j], aWidth = gs_autoWidth[j];
+            float2 memberScale = 1.0;
             if (isMix)
             {
-                p = MixPick(UnpackProto(bl.packedMeta), MixBlotchHash(bl.seedAndDensity, bl.packedPos), inst);
-                if (p == 0xFFFFFFFFu) continue;
+                uint me = MixPickEntry(UnpackProto(bl.packedMeta), MixBlotchHash(bl.seedAndDensity, bl.packedPos), inst);
+                if (me == 0xFFFFFFFFu) continue;
+                p = _MixTable[me] & 0xFFFFu;
+                memberScale = MixEntryScale(me);
                 selLOD = SelectMeshLOD(p, chunkLOD, storageSlot);
                 uAuto = AutoThinEnabled(p);
                 aKeep = 1.0; aWidth = 1.0;
@@ -1389,7 +1406,7 @@ void CSExpandBlotches(uint3 gid : SV_GroupID, uint3 gtid : SV_GroupThreadID)
                 _DebugTraceOutputBuffer[0] = uint4(chunkLOD, selLOD, bucketIdx, _ProtoMaxLODs[p]);
             if (bucketIdx == 0xFFFFFFFF) continue;
 
-            float2 scales = ComputeSizeScales(p, hi) * BlotchAuthoredScales(bl);
+            float2 scales = ComputeSizeScales(p, hi) * BlotchAuthoredScales(bl) * memberScale;
             float wMulC = uAuto ? aWidth : WidthMultiplierForLOD(p, selLOD);
             scales.y *= wMulC;   // width only, never height
             if (!haveWp)
@@ -1606,10 +1623,13 @@ void CSGenerateDistanceInstances(uint3 gid : SV_GroupID, uint3 gtid : SV_GroupTh
     uint protoIdx = UnpackProto(bl.packedMeta);
     // Mix blotch: this instance's species (same pick as the chunk path); from here on everything is per
     // prototype as before (its own LOD bands, keep, bucket, size).
+    float2 memberScale = 1.0;
     if (IsMixBlotch(bl.packedMeta))
     {
-        protoIdx = MixPick(protoIdx, MixBlotchHash(bl.seedAndDensity, bl.packedPos), inst);
-        if (protoIdx == 0xFFFFFFFFu) return;
+        uint me = MixPickEntry(protoIdx, MixBlotchHash(bl.seedAndDensity, bl.packedPos), inst);
+        if (me == 0xFFFFFFFFu) return;
+        protoIdx = _MixTable[me] & 0xFFFFu;
+        memberScale = MixEntryScale(me);
     }
     uint face = UnpackFace(bl.packedMeta);
     float base_lx = (bl.packedPos & 0xFFFFu) / 65535.0;
@@ -1689,7 +1709,7 @@ void CSGenerateDistanceInstances(uint3 gid : SV_GroupID, uint3 gtid : SV_GroupTh
     uint rotQ = ResolveRotQ(bl, (h1 >> 24) & 0xFFu);
     uint bucketIdx = _BucketMap[protoIdx * MAX_BUCKET_LODS + selectedLOD];
     if (bucketIdx == 0xFFFFFFFF) return;
-    float2 scales = ComputeSizeScales(protoIdx, hi) * BlotchAuthoredScales(bl);
+    float2 scales = ComputeSizeScales(protoIdx, hi) * BlotchAuthoredScales(bl) * memberScale;
     scales.y *= bandWidthMul;   // width only — height is never scaled by LOD (bands past the last mesh get their own width)
     uint shadowG = ShadowGroupFor(protoIdx, selectedLOD, wp);
     bool culled = CullInstance(bucketIdx, protoIdx, wp, scales);

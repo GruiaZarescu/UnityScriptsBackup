@@ -34,6 +34,14 @@ namespace CustomTypes
             [Tooltip("Index in the MapObjectPrototypeRegistry.")]
             public int prototypeIndex;
             [Min(0f)] public float weight;
+            [Tooltip("Size override for this member, multiplied on top of the prototype's size variation and the " +
+                     "stand's authored scale. 0 = 1. The same prototype may appear several times with different " +
+                     "sizes (e.g. a normal and a crawl-through hollow log), each with its own weight.")]
+            [Min(0f)] public float heightScale;
+            [Tooltip("Width (x/z) size override for this member. 0 = 1.")]
+            [Min(0f)] public float widthScale;
+            public float HeightScale => heightScale > 0f ? heightScale : 1f;
+            public float WidthScale => widthScale > 0f ? widthScale : 1f;
         }
 
         [Serializable]
@@ -54,6 +62,7 @@ namespace CustomTypes
         // ── compiled tables (runtime, rebuilt when the asset changes) ──
         [NonSerialized] private uint[] _headers;   // 4 uints per mix: offset, count, patchQ, 0
         [NonSerialized] private uint[] _entries;   // proto (low 16) | cumulative bound (high 16)
+        [NonSerialized] private float[] _scales;   // 2 per entry: member height, width scale
         [NonSerialized] private bool _dirty = true;
 
         private void OnValidate() { _dirty = true; }
@@ -78,12 +87,20 @@ namespace CustomTypes
             headers = _headers; entries = _entries;
         }
 
+        /// <summary>Per entry (same order as GetTables' entries): member height, width scale.</summary>
+        public float[] GetEntryScales()
+        {
+            EnsureCompiled();
+            return _scales;
+        }
+
         private void EnsureCompiled()
         {
             if (!_dirty && _headers != null) return;
             int n = Mathf.Max(1, MixCount);
             var headers = new uint[n * 4];
             var entries = new List<uint>();
+            var scales = new List<float>();
             for (int m = 0; m < MixCount; m++)
             {
                 var mix = mixes[m];
@@ -102,6 +119,7 @@ namespace CustomTypes
                         acc += mb.weight;
                         uint bound = (uint)Math.Min(65535.0, Math.Round(acc / total * 65536.0));
                         entries.Add(((uint)mb.prototypeIndex & 0xFFFFu) | (bound << 16));
+                        scales.Add(mb.HeightScale); scales.Add(mb.WidthScale);
                         count++;
                     }
                 }
@@ -110,9 +128,10 @@ namespace CustomTypes
                 headers[m * 4 + 2] = (uint)Mathf.Clamp(Mathf.RoundToInt((mix?.patchiness ?? 0f) * 65536f), 0, 65536);
                 headers[m * 4 + 3] = 0u;
             }
-            if (entries.Count == 0) entries.Add(0u);
+            if (entries.Count == 0) { entries.Add(0u); scales.Add(1f); scales.Add(1f); }
             _headers = headers;
             _entries = entries.ToArray();
+            _scales = scales.ToArray();
             _dirty = false;
         }
 
@@ -125,6 +144,20 @@ namespace CustomTypes
         /// mix doesn't exist or has no members.</summary>
         public int Pick(int mixIndex, uint blotchHash, uint inst)
         {
+            int e = PickEntry(mixIndex, blotchHash, inst);
+            return e < 0 ? -1 : (int)(_entries[e] & 0xFFFFu);
+        }
+
+        /// <summary>Member size (height, width) of entry <paramref name="entry"/> (from PickEntry); (1,1) if none.</summary>
+        public Vector2 EntryScale(int entry)
+        {
+            EnsureCompiled();
+            return entry < 0 || entry * 2 + 1 >= _scales.Length ? Vector2.one : new Vector2(_scales[entry * 2], _scales[entry * 2 + 1]);
+        }
+
+        /// <summary>Entry index (into the compiled table) instance <paramref name="inst"/> picks, or -1.</summary>
+        public int PickEntry(int mixIndex, uint blotchHash, uint inst)
+        {
             EnsureCompiled();
             if (mixIndex < 0 || mixIndex >= MixCount) return -1;
             uint off = _headers[mixIndex * 4], cnt = _headers[mixIndex * 4 + 1], patchQ = _headers[mixIndex * 4 + 2];
@@ -134,7 +167,7 @@ namespace CustomTypes
             for (uint i = 0; i < cnt; i++)
             {
                 uint e = _entries[off + i];
-                if (u < (e >> 16) || i == cnt - 1) return (int)(e & 0xFFFFu);
+                if (u < (e >> 16) || i == cnt - 1) return (int)(off + i);
             }
             return -1;
         }
@@ -202,6 +235,20 @@ namespace CustomTypes
             if (!b.IsMix) return b.PrototypeIndex;
             var pal = registry != null ? registry.forestMixPalette : null;
             if (pal == null) return -1;
+            return pal.Pick(b.MixIndex, ForestMixPalette.MixBlotchHash(b.seedAndDensity, b.packedPos), inst);
+        }
+
+        /// <summary>Prototype of instance <paramref name="inst"/> plus its mix member's size override
+        /// (height, width; (1,1) for plain blotches). Multiply into the instance's size like the GPU does.</summary>
+        public static int ResolvePrototype(this MapObjectPrototypeRegistry registry, in BlotchData b, uint inst, out Vector2 memberScale)
+        {
+            memberScale = Vector2.one;
+            if (!b.IsMix) return b.PrototypeIndex;
+            var pal = registry != null ? registry.forestMixPalette : null;
+            if (pal == null) return -1;
+            int e = pal.PickEntry(b.MixIndex, ForestMixPalette.MixBlotchHash(b.seedAndDensity, b.packedPos), inst);
+            if (e < 0) return -1;
+            memberScale = pal.EntryScale(e);
             return pal.Pick(b.MixIndex, ForestMixPalette.MixBlotchHash(b.seedAndDensity, b.packedPos), inst);
         }
 

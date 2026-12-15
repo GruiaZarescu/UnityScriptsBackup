@@ -45,7 +45,7 @@ using UnityEngine;
 public static class ConflictBake
 {
     public const uint FileMagic = 0x54494243u;   // "CBIT"
-    public const uint Version = 6;               // bump when the rules or instance math change (2: index-based pruning, 3: objects + mixes, 4: canopy skirt)
+    public const uint Version = 7;               // bump when the rules or instance math change (2: index-based pruning, 3: objects + mixes, 4: canopy skirt)
     public const float SkirtHeightRatio = 0.6f;  // rule C: the skirt applies to objects lower than 60% of the tree
     public const float ObjectOverlap = 0.9f;     // rule C: footprints may overlap by 10% before one goes
     public const int GridRes = 225;              // cells per chunk side (was ConflictGridDefines.resolution)
@@ -177,7 +177,7 @@ public static class ConflictBake
                 if (m == null) { h = Mix(h, 0xDEADu); continue; }
                 h = MixF(h, m.patchiness);
                 if (m.members != null)
-                    foreach (var mb in m.members) { h = Mix(h, (uint)mb.prototypeIndex); h = MixF(h, mb.weight); }
+                    foreach (var mb in m.members) { h = Mix(h, (uint)mb.prototypeIndex); h = MixF(h, mb.weight); h = MixF(h, mb.HeightScale); h = MixF(h, mb.WidthScale); }
             }
         }
         return h;
@@ -431,10 +431,10 @@ public static class ConflictBake
                     float wScale = Mathf.Max(0.01f, b.AuthoredScale.y);
                     for (uint inst = 0; inst < count; inst++)
                     {
-                        int p = b.IsMix ? reg.ResolvePrototype(b, inst) : b.PrototypeIndex;
+                        Vector2 msB; int p = reg.ResolvePrototype(b, inst, out msB);
                         if (p < 0 || p >= nProto || clearR[p] <= 0f) continue;
                         InstancePos(b, gcx, gcy, inst, L.chunkSize, out float px, out float pz);
-                        float rCells = clearR[p] * wScale * cellsPerMeter;
+                        float rCells = clearR[p] * wScale * msB.y * cellsPerMeter;
                         float cx = (px - tx) * GridRes, cz = (pz - tz) * GridRes;   // cell space of this chunk
                         int x0 = Math.Max(0, (int)Math.Floor(cx - rCells)), x1 = Math.Min(GridRes - 1, (int)Math.Floor(cx + rCells));
                         int z0 = Math.Max(0, (int)Math.Floor(cz - rCells)), z1 = Math.Min(GridRes - 1, (int)Math.Floor(cz + rCells));
@@ -522,16 +522,16 @@ public static class ConflictBake
                         float wAuth = Mathf.Max(0.01f, b.AuthoredScale.y);
                         for (uint inst = 0; inst < count; inst++)
                         {
-                            int p = b.IsMix ? reg.ResolvePrototype(b, inst) : b.PrototypeIndex;
+                            int p = reg.ResolvePrototype(b, inst, out Vector2 msC);
                             if (p < 0 || p >= nProto || !isObj[p]) continue;
                             if (PrunedAtLOD0(b, inst, count, keep0[p])) continue;
                             InstancePos(b, gcx, gcy, inst, L.chunkSize, out float px, out float pz);
                             uint sizeSeed = cluster ? BlotchHash.SizeSeed(b.Seed, inst) : BlotchHash.SizeSeed(b.Seed);
                             Vector2 hw = reg.entries[p].sizeVariability.ComputeSizeScalesCPU(sizeSeed);
-                            float w = hw.y * wAuth;
+                            float w = hw.y * wAuth * msC.y;
                             float r = clearR[p] * w / L.chunkSize;   // chunk units
                             float sk = skirt[p] * w / L.chunkSize;
-                            float ht = protoH[p] * hw.x * Mathf.Max(0.01f, b.AuthoredScale.x);
+                            float ht = protoH[p] * hw.x * Mathf.Max(0.01f, b.AuthoredScale.x) * msC.x;
                             uint rq = (uint)Mathf.Clamp(share[p] * 4194303f, 0f, 4194303f);   // rarer = smaller = stronger
                             ulong oKey = ((candB ? 1UL : 0UL) << 62) | ((ulong)rq << 40)
                                        | ((ulong)(uint)bi & 0xFFFFFFFUL) << 12 | (inst & 0xFFFu);
