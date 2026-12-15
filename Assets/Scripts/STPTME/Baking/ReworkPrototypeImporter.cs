@@ -517,6 +517,8 @@ public class ReworkPrototypeImporter : EditorWindow
     //                                                                   from the Blender build report)
     //             "_impostorDir": folder for generated "<slot>_ImpostorInstanced.mat" (default: the FBX's folder)
     //             "_impostorTemplate": material copied for those (default Flower1Leaves_ImpostorInstanced)
+    //             "_impostorMaterials": { "<slot name>": "Assets/x.mat" } use an existing registry material for that slot
+    //                                   (e.g. a textured ..._CustomInstancingPipeline material) instead of a colour copy
     // Prefab LODs get the source materials, registry LODs get the ImpostorInstanced copies (colour taken from
     // the source material's _BaseColor/_Color). Without "_materials" the window's two default materials are used.
     const string DefaultImpostorTemplate = "Assets/Nature/GrassAndFlowers/Flowers/Models/Flower1Leaves_ImpostorInstanced.mat";
@@ -549,6 +551,12 @@ public class ReworkPrototypeImporter : EditorWindow
 
     static Material ImpostorFor(Material src, string slot, Dictionary<string, object> f, StringBuilder log)
     {
+        if (f.TryGetValue("_impostorMaterials", out var im) && im is Dictionary<string, object> imap && imap.TryGetValue(slot, out var ip))
+        {
+            var given = ResolveMaterial(Convert.ToString(ip));
+            if (given == null) throw new Exception($"'_impostorMaterials' material '{ip}' not found");
+            return given;
+        }
         string dir = f.TryGetValue("_impostorDir", out var d) ? Convert.ToString(d)
             : Path.GetDirectoryName(Convert.ToString(f.TryGetValue("_fbx", out var fb) ? fb : "")).Replace('\\', '/');
         string path = dir.TrimEnd('/') + "/" + slot + "_ImpostorInstanced.mat";

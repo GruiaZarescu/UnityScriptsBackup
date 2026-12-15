@@ -789,5 +789,31 @@
       0
     ],
     "lodBandSettings": []
+  },
+  "Stump_01_Oak": {
+    "_template": "Stump_01",
+    "_materials": {
+      "Nature_Mat_01": "Assets/Store Assets/SimpleNaturePack/Materials/SimpleNaturePack_Texture_01.mat"
+    },
+    "_lodSlots": [
+      [
+        "Nature_Mat_01"
+      ],
+      [
+        "Nature_Mat_01"
+      ],
+      [
+        "Nature_Mat_01"
+      ],
+      [
+        "Nature_Mat_01"
+      ],
+      [
+        "Nature_Mat_01"
+      ]
+    ],
+    "_impostorMaterials": {
+      "Nature_Mat_01": "Assets/Store Assets/SimpleNaturePack/Materials/SimpleNaturePack_Texture_01_CustomInstancingPipeline_forTree03.mat"
+    }
   }
 }
