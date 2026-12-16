@@ -43,6 +43,10 @@ public class ZonePlannerWindow : EditorWindow
     [SerializeField] private int corridorType;           // Forest
     [SerializeField] private string corridorVariant = "Swamp Jungle";
     [SerializeField] private bool corridorNetwork = true;
+    [SerializeField] private bool corridorTaper;
+    [SerializeField] private float corridorTaperWidth = 60f;
+    [SerializeField] private float corridorTaperLength = 400f;
+    [SerializeField] private string corridorClip = "";
     private static readonly string[] VisFilterNames = { "Shown + hidden", "Shown", "Hidden" };
     private static readonly string[] ShapeFilterNames = { "Areas + lines", "Areas", "Lines" };
 
@@ -350,11 +354,45 @@ public class ZonePlannerWindow : EditorWindow
         corridorVariant = EditorGUILayout.TextField(new GUIContent("Mix / variant", "Forest variant of the new zone, e.g. Swamp Jungle."), corridorVariant);
         corridorNetwork = EditorGUILayout.Toggle(new GUIContent("Whole connected network",
             "Also wrap every line of the same type that touches this one (tributaries, other river pieces), merged into one zone."), corridorNetwork);
+        corridorTaper = EditorGUILayout.Toggle(new GUIContent("Taper toward the end",
+            "Narrow toward each line's LAST point (river mouth: imported rivers run source → mouth). Lines that end on " +
+            "another line of the network (tributaries) stay full width."), corridorTaper);
+        if (corridorTaper)
+        {
+            EditorGUI.indentLevel++;
+            corridorTaperWidth = Mathf.Max(1f, EditorGUILayout.FloatField(new GUIContent("Width at the end (m)", "Total width at the last point."), corridorTaperWidth));
+            corridorTaperLength = Mathf.Max(1f, EditorGUILayout.FloatField(new GUIContent("Over the last (m)", "Distance along the line over which it narrows."), corridorTaperLength));
+            EditorGUI.indentLevel--;
+        }
+        corridorClip = EditorGUILayout.TextField(new GUIContent("Only inside zones",
+            "Cut the corridor to these area zones: exact zone names or 'Type/Variant' (e.g. 'Forest/Jungle, Forest/Beach Jungle'), " +
+            "comma separated. Where the line leaves them counts as its end (for the taper). Empty = no cut."), corridorClip);
+        if (!string.IsNullOrWhiteSpace(corridorClip))
+        {
+            int nClip = ClipZones().Count;
+            EditorGUILayout.LabelField(nClip == 0 ? "No area zone matches." : $"{nClip} area zone(s) match.", EditorStyles.miniLabel);
+        }
         bool lineType = database.IsLineType(corridorType);
         if (lineType) EditorGUILayout.HelpBox("Pick an area type for the corridor.", MessageType.Warning);
         using (new EditorGUI.DisabledScope(lineType || z.points.Count < 2))
             if (GUILayout.Button("Create corridor zone")) CreateCorridor(z, R);
         EditorGUI.indentLevel--;
+    }
+
+    private List<ZoneDatabase.Zone> ClipZones()
+    {
+        var res = new List<ZoneDatabase.Zone>();
+        if (string.IsNullOrWhiteSpace(corridorClip)) return res;
+        var parts = corridorClip.Split(',');
+        foreach (var z in database.zones)
+        {
+            if (database.IsLine(z) || z.points.Count < 3) continue;
+            var t = database.TypeOf(z);
+            string key = ZoneEdgeRules.Key(t != null ? t.name : "", z.variant);
+            foreach (var p in parts)
+                if (!string.IsNullOrWhiteSpace(p) && ZoneEdgeRules.MatchesZone(p.Trim(), key, z.name)) { res.Add(z); break; }
+        }
+        return res;
     }
 
     private void CreateCorridor(ZoneDatabase.Zone z, float R)
@@ -381,13 +419,77 @@ public class ZonePlannerWindow : EditorWindow
                 }
             }
         }
-        var lines = members.ConvertAll(m => m.points);
+        var clipZones = ClipZones();
+        if (!string.IsNullOrWhiteSpace(corridorClip) && clipZones.Count == 0)
+        { EditorUtility.DisplayDialog("Corridor", "'Only inside zones' matches no area zone.", "OK"); return; }
+        System.Func<Vector3, bool> inClip = d => { foreach (var cz in clipZones) if (ZoneDatabase.Contains(cz, d)) return true; return false; };
+
+        // Lines (cut into the runs inside the clip zones). Taper a run's end where it leaves the zones, or where the
+        // line itself ends at the sea; not where it ends on another member (a tributary joining its river).
+        var lines = new List<List<Vector3>>();
+        var taper = new List<bool>();
+        int tapered = 0;
+        foreach (var m in members)
+        {
+            bool endsOnOther = false;
+            if (m.points.Count > 0)
+            {
+                Vector3 end = m.points[m.points.Count - 1];
+                foreach (var o in members)
+                    if (o != m && ZoneDatabase.AngleToLine(o, end) * R <= database.WidthOf(o) * 0.5f + database.WidthOf(m) * 0.5f + 5f) { endsOnOther = true; break; }
+            }
+            if (clipZones.Count == 0)
+            {
+                lines.Add(m.points);
+                bool tp = corridorTaper && !endsOnOther;
+                if (tp) tapered++;
+                taper.Add(tp);
+                continue;
+            }
+            List<Vector3> run = null;
+            bool prevIn = false;
+            for (int i = 0; i < m.points.Count; i++)
+            {
+                Vector3 p = m.points[i];
+                bool pin = inClip(p);
+                if (i > 0 && pin != prevIn)
+                {
+                    // Bisect the crossing on the great circle.
+                    Vector3 a = m.points[i - 1], b = p;
+                    float lo = 0f, hi = 1f;
+                    for (int it = 0; it < 24; it++)
+                    {
+                        float mid = 0.5f * (lo + hi);
+                        if (inClip(Vector3.Slerp(a, b, mid).normalized) == prevIn) lo = mid; else hi = mid;
+                    }
+                    Vector3 x = Vector3.Slerp(a, b, 0.5f * (lo + hi)).normalized;
+                    if (prevIn && run != null)
+                    {
+                        run.Add(x);
+                        if (run.Count >= 2) { lines.Add(run); taper.Add(corridorTaper); if (corridorTaper) tapered++; }
+                        run = null;
+                    }
+                    else run = new List<Vector3> { x };
+                }
+                if (pin) { run ??= new List<Vector3>(); run.Add(p); }
+                prevIn = pin;
+            }
+            if (run != null && run.Count >= 2)
+            {
+                bool tp = corridorTaper && !endsOnOther;
+                if (tp) tapered++;
+                lines.Add(run); taper.Add(tp);
+            }
+        }
+        if (lines.Count == 0) { EditorUtility.DisplayDialog("Corridor", "The line doesn't run inside those zones.", "OK"); return; }
         List<List<Vector3>> polys;
         string info;
         try
         {
             EditorUtility.DisplayProgressBar("Corridor", "Building the corridor…", 0.5f);
-            polys = ZoneCorridor.Build(lines, corridorWidth, R, out info);
+            polys = ZoneCorridor.Build(lines, corridorWidth, R, out info, taper, corridorTaperWidth, corridorTaperLength,
+                                       clipZones.Count > 0 ? clipZones.ConvertAll(cz => cz.points) : null);
+            if (corridorTaper) info += $", {tapered} line end(s) tapered";
         }
         finally { EditorUtility.ClearProgressBar(); }
         if (polys.Count == 0) { EditorUtility.DisplayDialog("Corridor", "No corridor made: " + info, "OK"); return; }
@@ -405,7 +507,9 @@ public class ZonePlannerWindow : EditorWindow
                 name = nm,
                 type = corridorType,
                 variant = corridorVariant,
-                notes = $"Corridor {corridorWidth:0.#} m around: {string.Join(", ", members.ConvertAll(m => m.name))}",
+                notes = $"Corridor {corridorWidth:0.#} m" + (corridorTaper ? $", tapering to {corridorTaperWidth:0.#} m over the last {corridorTaperLength:0.#} m" : "") +
+                        (clipZones.Count > 0 ? $", inside {corridorClip}" : "") +
+                        $" around: {string.Join(", ", members.ConvertAll(m => m.name))}",
                 points = polys[i],
             });
         }

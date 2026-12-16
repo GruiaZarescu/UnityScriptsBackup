@@ -67,12 +67,21 @@ public class ZoneEdgeRules : ScriptableObject
         [TextArea(1, 3)] public string notes = "";
 
         /// <summary>Does this rule apply to a fill of the zone with this key ("Type/Variant") and name?</summary>
-        public bool AppliesTo(string zoneKey, string zoneName)
+        public bool AppliesTo(string zoneKey, string zoneName) => AppliesScore(zoneKey, zoneName) >= 0;
+
+        /// <summary>-1 = doesn't apply; otherwise how specific the match is: 0 empty (every fill), 1 "Type",
+        /// 2 "Type/Variant", 3 exact zone name. For the same from/to pair the most specific rule wins.</summary>
+        public int AppliesScore(string zoneKey, string zoneName)
         {
-            if (string.IsNullOrWhiteSpace(appliesTo)) return true;
+            if (string.IsNullOrWhiteSpace(appliesTo)) return 0;
+            int best = -1;
             foreach (var part in appliesTo.Split(','))
-                if (!string.IsNullOrWhiteSpace(part) && MatchesZone(part.Trim(), zoneKey, zoneName)) return true;
-            return false;
+            {
+                string pt = part.Trim();
+                if (pt.Length == 0 || !MatchesZone(pt, zoneKey, zoneName)) continue;
+                best = Math.Max(best, SpecificityFor(pt, zoneName));
+            }
+            return best;
         }
     }
 

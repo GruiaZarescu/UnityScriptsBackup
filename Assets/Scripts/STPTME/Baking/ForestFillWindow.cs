@@ -877,10 +877,22 @@ public class ForestFillWindow : EditorWindow
             if (tr != null && tr.textureRules != null)
             {
                 texDominance = tr.textureDominance;
+                // Per from/to pair only the most specific matching rule counts (zone name > Type/Variant > Type > all),
+                // so e.g. one named fir zone can override the general Forest/Fir distance.
+                string zKey = ZoneKey(db, zone);
+                var bestScore = new Dictionary<(TerrainLayer, TerrainLayer), int>();
+                var candidates = new List<(ZoneEdgeRules.TextureRule r, int score)>();
                 foreach (var r in tr.textureRules)
-                    if (r != null && r.enabled && r.to != null && Mathf.Abs(r.distance) > 0.01f && !texPre.Allows(r.to)
-                        && (r.from == null || texPre.Allows(r.from)) && r.AppliesTo(ZoneKey(db, zone), zone.name))
-                        texRules.Add(r);
+                {
+                    if (r == null || !r.enabled || r.to == null || texPre.Allows(r.to) || (r.from != null && !texPre.Allows(r.from))) continue;
+                    int sc = r.AppliesScore(zKey, zone.name);
+                    if (sc < 0) continue;
+                    var pair = (r.from, r.to);
+                    if (!bestScore.TryGetValue(pair, out int bs) || sc > bs) bestScore[pair] = sc;
+                    candidates.Add((r, sc));
+                }
+                foreach (var (r, sc) in candidates)
+                    if (sc == bestScore[(r.from, r.to)] && Mathf.Abs(r.distance) > 0.01f) texRules.Add(r);
             }
         }
         float texMargin = 0f;

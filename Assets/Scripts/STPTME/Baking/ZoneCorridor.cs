@@ -15,8 +15,15 @@ public static class ZoneCorridor
     /// <param name="lines">Polylines as unit directions.</param>
     /// <param name="width">Total corridor width in metres (width/2 each side of the line).</param>
     /// <param name="radius">Sphere radius the metres are measured at (sea level).</param>
+    /// <param name="taper">Per line: narrow toward its LAST point (a river mouth). Null = no taper.</param>
+    /// <param name="taperWidth">Total width at the last point (m).</param>
+    /// <param name="taperLength">Length (m, along the line) over which it narrows from width to taperWidth.</param>
+    /// <param name="clip">Optional area polygons (unit directions): the corridor is cut to their union, its outline
+    /// following their borders.</param>
     /// <param name="maxCells">Grid budget; the cell grows past width/12 if needed.</param>
-    public static List<List<Vector3>> Build(List<List<Vector3>> lines, float width, float radius, out string info, int maxCells = 4_000_000)
+    public static List<List<Vector3>> Build(List<List<Vector3>> lines, float width, float radius, out string info,
+                                            List<bool> taper = null, float taperWidth = 0f, float taperLength = 0f,
+                                            List<List<Vector3>> clip = null, int maxCells = 4_000_000)
     {
         var result = new List<List<Vector3>>();
         info = "";
@@ -34,10 +41,14 @@ public static class ZoneCorridor
 
         // Project the lines; bounding box.
         var L = new List<D3[]>();
+        var LT = new List<bool>();
+        int lineIdx = -1;
         double minX = double.MaxValue, minY = double.MaxValue, maxX = double.MinValue, maxY = double.MinValue;
         foreach (var l in lines)
         {
+            lineIdx++;
             if (l.Count < 1) continue;
+            LT.Add(taper != null && lineIdx < taper.Count && taper[lineIdx] && taperLength > 0f);
             var arr = new D3[l.Count];
             for (int i = 0; i < l.Count; i++)
             {
@@ -59,14 +70,30 @@ public static class ZoneCorridor
         int nx = (int)Math.Ceiling(spanX / cell) + 3, ny = (int)Math.Ceiling(spanY / cell) + 3;
 
         // Distance field (metres to the nearest line) minus half the width: < 0 inside.
-        var f = new float[nx * ny];
-        for (int i = 0; i < f.Length; i++) f[i] = (float)(half + margin);
-        foreach (var arr in L)
+        // Tapered lines: half-width eases from 'half' down to taperWidth/2 over the last taperLength metres.
+        double tHalf = Math.Max(0.5, taperWidth * 0.5);
+        Func<double, double> halfAt = rem =>
         {
+            if (rem >= taperLength) return half;
+            double u = Math.Max(0, rem / taperLength);
+            u = u * u * (3 - 2 * u);
+            return tHalf + (half - tHalf) * u;
+        };
+        var f = new float[nx * ny];
+        for (int i = 0; i < f.Length; i++) f[i] = (float)margin;
+        for (int li = 0; li < L.Count; li++)
+        {
+            var arr = L[li];
+            bool tp = LT[li];
+            // Remaining length to the last point, per vertex.
+            var rem = new double[arr.Length];
+            for (int v = arr.Length - 2; v >= 0; v--)
+                rem[v] = rem[v + 1] + Math.Acos(Math.Max(-1, Math.Min(1, D3.Dot(arr[v], arr[v + 1])))) * R;
             int segs = Math.Max(1, arr.Length - 1);
             for (int s = 0; s < segs; s++)
             {
                 D3 a = arr[s], b = arr[Math.Min(s + 1, arr.Length - 1)];
+                double ra = rem[s], rb = rem[Math.Min(s + 1, arr.Length - 1)];
                 Fwd(a, C, T1, T2, R, out double ax, out double ay);
                 Fwd(b, C, T1, T2, R, out double bx, out double by);
                 int i0 = Math.Max(0, (int)Math.Floor((Math.Min(ax, bx) - margin - x0) / cell));
@@ -77,13 +104,57 @@ public static class ZoneCorridor
                     for (int i = i0; i <= i1; i++)
                     {
                         D3 d = Inv(x0 + i * cell, y0 + j * cell, C, T1, T2, R);
-                        float dist = (float)(SegAngle(d, a, b) * R);
+                        double ang = SegAngle(d, a, b, out double t);
+                        double h = tp ? halfAt(ra + (rb - ra) * t) : half;
+                        float v = (float)(ang * R - h);
                         int k = j * nx + i;
-                        if (dist < f[k]) f[k] = dist;
+                        if (v < f[k]) f[k] = v;
                     }
             }
         }
-        for (int i = 0; i < f.Length; i++) f[i] -= (float)half;
+        // Clip to the areas: intersection of two signed distance fields (max), so the cut follows their borders smoothly.
+        bool clipped = clip != null && clip.Count > 0;
+        if (clipped)
+        {
+            var polys2 = new List<double[][]>();
+            foreach (var poly in clip)
+            {
+                if (poly == null || poly.Count < 3) continue;
+                var pp = new double[poly.Count][];
+                for (int v = 0; v < poly.Count; v++)
+                {
+                    Fwd(new D3(poly[v].x, poly[v].y, poly[v].z).Norm(), C, T1, T2, R, out double px, out double py);
+                    pp[v] = new[] { px, py };
+                }
+                polys2.Add(pp);
+            }
+            for (int j = 0; j < ny; j++)
+                for (int i = 0; i < nx; i++)
+                {
+                    int k = j * nx + i;
+                    if (f[k] >= 0f) continue;
+                    double x = x0 + i * cell, y = y0 + j * cell;
+                    bool inside = false; double best = double.MaxValue;
+                    foreach (var pp in polys2)
+                    {
+                        bool inThis = false;
+                        for (int a = 0, b = pp.Length - 1; a < pp.Length; b = a++)
+                        {
+                            double xa = pp[a][0], ya = pp[a][1], xb = pp[b][0], yb = pp[b][1];
+                            if ((ya > y) != (yb > y) && x < (xb - xa) * (y - ya) / (yb - ya) + xa) inThis = !inThis;
+                            double vx = xb - xa, vy = yb - ya, wx = x - xa, wy = y - ya, l2 = vx * vx + vy * vy;
+                            double tt = l2 > 0 ? Math.Max(0, Math.Min(1, (wx * vx + wy * vy) / l2)) : 0;
+                            double dx = wx - tt * vx, dy = wy - tt * vy, dd = dx * dx + dy * dy;
+                            if (dd < best) best = dd;
+                        }
+                        inside |= inThis;
+                    }
+                    double sd = Math.Sqrt(best);
+                    float outside = (float)(inside ? -sd : sd);     // < 0 inside the areas
+                    if (outside > f[k]) f[k] = outside;
+                }
+        }
+
         // Border samples stay outside so every outline closes.
         for (int i = 0; i < nx; i++) { f[i] = Math.Max(f[i], 1f); f[(ny - 1) * nx + i] = Math.Max(f[(ny - 1) * nx + i], 1f); }
         for (int j = 0; j < ny; j++) { f[j * nx] = Math.Max(f[j * nx], 1f); f[j * nx + nx - 1] = Math.Max(f[j * nx + nx - 1], 1f); }
@@ -109,7 +180,8 @@ public static class ZoneCorridor
         }
         keep.Sort((p, q) => Math.Abs(Area(q)).CompareTo(Math.Abs(Area(p))));
 
-        double tol = Math.Max(0.5, cell * 0.35);
+        // Clipped outlines run along other zones' borders: keep them within ~1.5 m so the edges count as stitched.
+        double tol = clipped ? Math.Max(0.5, Math.Min(1.5, cell * 0.35)) : Math.Max(0.5, cell * 0.35);
         foreach (var poly in keep)
         {
             var s = SimplifyPath(poly, tol, true);
@@ -156,9 +228,10 @@ public static class ZoneCorridor
         return (C * Math.Cos(ang) + T1 * (x * s) + T2 * (y * s)).Norm();
     }
 
-    /// <summary>Angle (radians) from d to the great-circle segment a–b.</summary>
-    private static double SegAngle(D3 d, D3 a, D3 b)
+    /// <summary>Angle (radians) from d to the great-circle segment a–b; t = where along it (0 = a, 1 = b) the closest point is.</summary>
+    private static double SegAngle(D3 d, D3 a, D3 b, out double t)
     {
+        t = 0;
         D3 n = D3.Cross(a, b);
         double nl = n.Len;
         double da = Math.Acos(Math.Max(-1, Math.Min(1, D3.Dot(d, a))));
@@ -166,9 +239,16 @@ public static class ZoneCorridor
         n = n * (1.0 / nl);
         D3 p = d - n * D3.Dot(d, n);
         if (p.Len > 1e-12 && D3.Dot(D3.Cross(a, p), n) >= 0 && D3.Dot(D3.Cross(p, b), n) >= 0)
+        {
+            double ab = Math.Acos(Math.Max(-1, Math.Min(1, D3.Dot(a, b))));
+            D3 pn = p.Norm();
+            double ap = Math.Acos(Math.Max(-1, Math.Min(1, D3.Dot(a, pn))));
+            t = ab > 1e-15 ? Math.Min(1, ap / ab) : 0;
             return Math.Asin(Math.Min(1, Math.Abs(D3.Dot(d, n))));
+        }
         double db = Math.Acos(Math.Max(-1, Math.Min(1, D3.Dot(d, b))));
-        return Math.Min(da, db);
+        if (db < da) { t = 1; return db; }
+        return da;
     }
 
     private static double Area(List<double[]> p)
