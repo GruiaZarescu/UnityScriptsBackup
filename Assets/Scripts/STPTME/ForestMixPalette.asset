@@ -127,6 +127,14 @@ MonoBehaviour:
       weight: 0.25500003
       heightScale: 0
       widthScale: 0
+    - prototypeIndex: 60
+      weight: 0.14
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 60
+      weight: 0.060000002
+      heightScale: 1.6
+      widthScale: 1.6
   - name: Blue Spruce - Ground cover
     patchiness: 0.375
     members:
@@ -261,6 +269,14 @@ MonoBehaviour:
       weight: 0.1
       heightScale: 0
       widthScale: 0
+    - prototypeIndex: 60
+      weight: 0.28
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 60
+      weight: 0.120000005
+      heightScale: 1.6
+      widthScale: 1.6
   - name: Dark - Ground cover
     patchiness: 0.375
     members:
@@ -297,70 +313,54 @@ MonoBehaviour:
       heightScale: 0
       widthScale: 0
   - name: Fir - Objects
-    patchiness: 0.3
+    patchiness: 0.225
     members:
     - prototypeIndex: 0
-      weight: 80
+      weight: 83
       heightScale: 0
       widthScale: 0
     - prototypeIndex: 1
-      weight: 2
+      weight: 1.2
       heightScale: 0
       widthScale: 0
     - prototypeIndex: 6
-      weight: 5
-      heightScale: 0
-      widthScale: 0
-    - prototypeIndex: 113
-      weight: 0.5
-      heightScale: 0
-      widthScale: 0
-    - prototypeIndex: 62
-      weight: 1.5
-      heightScale: 0
-      widthScale: 0
-    - prototypeIndex: 63
-      weight: 1.5
-      heightScale: 0
-      widthScale: 0
-    - prototypeIndex: 64
-      weight: 0.8
+      weight: 2.6133332
       heightScale: 0
       widthScale: 0
     - prototypeIndex: 73
-      weight: 1
+      weight: 0.5226667
       heightScale: 0
       widthScale: 0
     - prototypeIndex: 74
-      weight: 1
+      weight: 0.5226667
       heightScale: 0
       widthScale: 0
     - prototypeIndex: 75
-      weight: 1.2
+      weight: 0.60977775
       heightScale: 0
       widthScale: 0
     - prototypeIndex: 76
-      weight: 1.2
-      heightScale: 0
-      widthScale: 0
-    - prototypeIndex: 77
-      weight: 0.8
-      heightScale: 0
-      widthScale: 0
-    - prototypeIndex: 78
-      weight: 0.5
+      weight: 0.60977775
       heightScale: 0
       widthScale: 0
     - prototypeIndex: 79
-      weight: 0.8
+      weight: 0.34844443
       heightScale: 0
       widthScale: 0
     - prototypeIndex: 80
-      weight: 0.6
+      weight: 0.30488887
       heightScale: 0
       widthScale: 0
     - prototypeIndex: 81
-      weight: 0.6
+      weight: 0.30488887
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 77
+      weight: 0.1568
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 78
+      weight: 0.06533334
       heightScale: 0
       widthScale: 0
     - prototypeIndex: 111
@@ -368,82 +368,98 @@ MonoBehaviour:
       heightScale: 0
       widthScale: 0
     - prototypeIndex: 109
-      weight: 0.4
+      weight: 0.45
       heightScale: 0
       widthScale: 0
     - prototypeIndex: 112
-      weight: 0.3
+      weight: 0.4
       heightScale: 0
       widthScale: 0
     - prototypeIndex: 114
-      weight: 0.3
+      weight: 0.4
       heightScale: 0
       widthScale: 0
     - prototypeIndex: 115
       weight: 0.1
       heightScale: 0
       widthScale: 0
+    - prototypeIndex: 113
+      weight: 0.25
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 113
+      weight: 0.1
+      heightScale: 1.6
+      widthScale: 1.6
+    - prototypeIndex: 62
+      weight: 1.5
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 63
+      weight: 1.3
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 64
+      weight: 0.8
+      heightScale: 0
+      widthScale: 0
     - prototypeIndex: 117
-      weight: 0.3
+      weight: 0.25
       heightScale: 0
       widthScale: 0
     - prototypeIndex: 118
-      weight: 0.3
+      weight: 0.25
       heightScale: 0
       widthScale: 0
     - prototypeIndex: 119
-      weight: 0.3
+      weight: 0.25
       heightScale: 0
       widthScale: 0
     - prototypeIndex: 96
       weight: 0.1
       heightScale: 0
       widthScale: 0
-    - prototypeIndex: 99
-      weight: 0.05
-      heightScale: 0
-      widthScale: 0
   - name: Fir - Ground cover
-    patchiness: 0.5
+    patchiness: 0.375
     members:
-    - prototypeIndex: 91
-      weight: 15
-      heightScale: 0
-      widthScale: 0
-    - prototypeIndex: 92
-      weight: 15
-      heightScale: 0
-      widthScale: 0
     - prototypeIndex: 93
-      weight: 25
+      weight: 24
       heightScale: 0
       widthScale: 0
     - prototypeIndex: 94
-      weight: 5
+      weight: 8
       heightScale: 0
       widthScale: 0
     - prototypeIndex: 116
-      weight: 15
+      weight: 18
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 91
+      weight: 14
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 92
+      weight: 14
       heightScale: 0
       widthScale: 0
     - prototypeIndex: 68
-      weight: 2
+      weight: 2.5
       heightScale: 0
       widthScale: 0
     - prototypeIndex: 69
-      weight: 2
+      weight: 2.5
       heightScale: 0
       widthScale: 0
     - prototypeIndex: 70
-      weight: 2
+      weight: 2.5
       heightScale: 0
       widthScale: 0
     - prototypeIndex: 71
-      weight: 2
+      weight: 2.5
       heightScale: 0
       widthScale: 0
     - prototypeIndex: 72
-      weight: 2
+      weight: 2.5
       heightScale: 0
       widthScale: 0
     - prototypeIndex: 87
@@ -451,11 +467,11 @@ MonoBehaviour:
       heightScale: 0
       widthScale: 0
     - prototypeIndex: 88
-      weight: 2
+      weight: 1.5
       heightScale: 0
       widthScale: 0
     - prototypeIndex: 89
-      weight: 2
+      weight: 1.5
       heightScale: 0
       widthScale: 0
     - prototypeIndex: 98
@@ -695,10 +711,6 @@ MonoBehaviour:
       weight: 0.1
       heightScale: 0
       widthScale: 0
-    - prototypeIndex: 127
-      weight: 0.3
-      heightScale: 0
-      widthScale: 0
     - prototypeIndex: 62
       weight: 1.6
       heightScale: 0
@@ -751,6 +763,14 @@ MonoBehaviour:
       weight: 0.1
       heightScale: 0
       widthScale: 0
+    - prototypeIndex: 127
+      weight: 0.21000001
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 127
+      weight: 0.09
+      heightScale: 1.6
+      widthScale: 1.6
   - name: Light - Ground cover
     patchiness: 0.375
     members:
@@ -791,161 +811,189 @@ MonoBehaviour:
       heightScale: 0
       widthScale: 0
   - name: Jungle - Objects
-    patchiness: 0.3
+    patchiness: 0.225
     members:
-    - prototypeIndex: 2
-      weight: 0.5
+    - prototypeIndex: 4
+      weight: 47.6
       heightScale: 0
       widthScale: 0
-    - prototypeIndex: 7
-      weight: 0.1
+    - prototypeIndex: 3
+      weight: 25.6
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 12
+      weight: 0.4603751
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 13
+      weight: 0.5799321
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 14
+      weight: 0.5433359
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 15
+      weight: 0.4745545
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 16
+      weight: 0.6284361
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 17
+      weight: 0.5263258
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 18
+      weight: 0.448907
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 19
+      weight: 0.67811084
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 20
+      weight: 0.31100976
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 21
+      weight: 0.5153304
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 22
+      weight: 0.6627454
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 23
+      weight: 0.478267
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 24
+      weight: 0.49266922
       heightScale: 0
       widthScale: 0
     - prototypeIndex: 43
-      weight: 4
+      weight: 3.8
       heightScale: 0
       widthScale: 0
     - prototypeIndex: 48
       weight: 0.5
       heightScale: 0
       widthScale: 0
+    - prototypeIndex: 2
+      weight: 0.43
+      heightScale: 0
+      widthScale: 0
     - prototypeIndex: 50
       weight: 0.1
       heightScale: 0
       widthScale: 0
+    - prototypeIndex: 7
+      weight: 0.085
+      heightScale: 0
+      widthScale: 0
     - prototypeIndex: 51
-      weight: 0.8
+      weight: 1.8
       heightScale: 0
       widthScale: 0
     - prototypeIndex: 52
-      weight: 0.4
-      heightScale: 0
-      widthScale: 0
-    - prototypeIndex: 62
-      weight: 2
-      heightScale: 0
-      widthScale: 0
-    - prototypeIndex: 63
-      weight: 2
-      heightScale: 0
-      widthScale: 0
-    - prototypeIndex: 64
-      weight: 0.4
-      heightScale: 0
-      widthScale: 0
-    - prototypeIndex: 6
-      weight: 4
-      heightScale: 0
-      widthScale: 0
-    - prototypeIndex: 73
-      weight: 1.2
-      heightScale: 0
-      widthScale: 0
-    - prototypeIndex: 74
-      weight: 1.2
-      heightScale: 0
-      widthScale: 0
-    - prototypeIndex: 75
-      weight: 1.5
-      heightScale: 0
-      widthScale: 0
-    - prototypeIndex: 76
-      weight: 1.5
-      heightScale: 0
-      widthScale: 0
-    - prototypeIndex: 77
-      weight: 0.8
-      heightScale: 0
-      widthScale: 0
-    - prototypeIndex: 78
-      weight: 0.6
-      heightScale: 0
-      widthScale: 0
-    - prototypeIndex: 79
       weight: 1
       heightScale: 0
       widthScale: 0
+    - prototypeIndex: 54
+      weight: 0.6
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 53
+      weight: 0.5
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 55
+      weight: 0.4
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 56
+      weight: 0.2
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 57
+      weight: 0.2
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 58
+      weight: 0.2
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 60
+      weight: 0.28
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 60
+      weight: 0.12
+      heightScale: 1.6
+      widthScale: 1.6
+    - prototypeIndex: 62
+      weight: 2.3
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 63
+      weight: 2.2
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 64
+      weight: 0.5
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 6
+      weight: 1.6
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 73
+      weight: 0.48000002
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 74
+      weight: 0.48000002
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 75
+      weight: 0.56
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 76
+      weight: 0.56
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 79
+      weight: 0.4
+      heightScale: 0
+      widthScale: 0
     - prototypeIndex: 80
-      weight: 0.8
+      weight: 0.28
       heightScale: 0
       widthScale: 0
     - prototypeIndex: 81
-      weight: 0.8
+      weight: 0.28
       heightScale: 0
       widthScale: 0
-    - prototypeIndex: 12
-      weight: 0.638
+    - prototypeIndex: 77
+      weight: 0.120000005
       heightScale: 0
       widthScale: 0
-    - prototypeIndex: 13
-      weight: 0.535
-      heightScale: 0
-      widthScale: 0
-    - prototypeIndex: 14
-      weight: 0.832
-      heightScale: 0
-      widthScale: 0
-    - prototypeIndex: 15
-      weight: 0.488
-      heightScale: 0
-      widthScale: 0
-    - prototypeIndex: 16
-      weight: 0.764
-      heightScale: 0
-      widthScale: 0
-    - prototypeIndex: 17
-      weight: 0.663
-      heightScale: 0
-      widthScale: 0
-    - prototypeIndex: 18
-      weight: 0.48
-      heightScale: 0
-      widthScale: 0
-    - prototypeIndex: 19
-      weight: 0.747
-      heightScale: 0
-      widthScale: 0
-    - prototypeIndex: 20
-      weight: 0.468
-      heightScale: 0
-      widthScale: 0
-    - prototypeIndex: 21
-      weight: 0.703
-      heightScale: 0
-      widthScale: 0
-    - prototypeIndex: 22
-      weight: 0.487
-      heightScale: 0
-      widthScale: 0
-    - prototypeIndex: 23
-      weight: 0.499
-      heightScale: 0
-      widthScale: 0
-    - prototypeIndex: 24
-      weight: 0.697
-      heightScale: 0
-      widthScale: 0
-    - prototypeIndex: 4
-      weight: 44.07
-      heightScale: 0
-      widthScale: 0
-    - prototypeIndex: 3
-      weight: 23.73
+    - prototypeIndex: 78
+      weight: 0.048
       heightScale: 0
       widthScale: 0
   - name: Jungle - Ground cover
-    patchiness: 0.5
+    patchiness: 0.375
     members:
     - prototypeIndex: 66
-      weight: 25
+      weight: 24
       heightScale: 0
       widthScale: 0
     - prototypeIndex: 67
-      weight: 25
-      heightScale: 0
-      widthScale: 0
-    - prototypeIndex: 70
-      weight: 2
+      weight: 24
       heightScale: 0
       widthScale: 0
     - prototypeIndex: 91
@@ -957,42 +1005,114 @@ MonoBehaviour:
       heightScale: 0
       widthScale: 0
     - prototypeIndex: 95
-      weight: 12
+      weight: 14
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 70
+      weight: 1.5
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 101
+      weight: 1.5
       heightScale: 0
       widthScale: 0
     - prototypeIndex: 98
       weight: 3
       heightScale: 0
       widthScale: 0
-    - prototypeIndex: 101
+    - prototypeIndex: 87
       weight: 1
       heightScale: 0
       widthScale: 0
+    - prototypeIndex: 88
+      weight: 0.5
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 89
+      weight: 0.5
+      heightScale: 0
+      widthScale: 0
   - name: Swamp Jungle - Objects
-    patchiness: 0.3
+    patchiness: 0.225
     members:
+    - prototypeIndex: 36
+      weight: 75.872604
+      heightScale: 0
+      widthScale: 0
     - prototypeIndex: 4
-      weight: 0.65
+      weight: 7.988
       heightScale: 0
       widthScale: 0
     - prototypeIndex: 3
-      weight: 0.35
+      weight: 4.49325
       heightScale: 0
       widthScale: 0
-    - prototypeIndex: 2
-      weight: 0.2
+    - prototypeIndex: 12
+      weight: 0.15342312
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 13
+      weight: 0.19326629
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 14
+      weight: 0.18107037
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 15
+      weight: 0.1581485
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 16
+      weight: 0.20943058
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 17
+      weight: 0.17540164
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 18
+      weight: 0.14960128
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 19
+      weight: 0.22598502
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 20
+      weight: 0.10364611
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 21
+      weight: 0.17173733
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 22
+      weight: 0.22086439
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 23
+      weight: 0.15938571
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 24
+      weight: 0.16418535
       heightScale: 0
       widthScale: 0
     - prototypeIndex: 43
       weight: 1
       heightScale: 0
       widthScale: 0
-    - prototypeIndex: 7
+    - prototypeIndex: 48
+      weight: 0.3
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 2
       weight: 0.1
       heightScale: 0
       widthScale: 0
-    - prototypeIndex: 48
-      weight: 0.3
+    - prototypeIndex: 7
+      weight: 0.1
       heightScale: 0
       widthScale: 0
     - prototypeIndex: 50
@@ -1000,94 +1120,70 @@ MonoBehaviour:
       heightScale: 0
       widthScale: 0
     - prototypeIndex: 51
-      weight: 0.3
+      weight: 0.45
       heightScale: 0
       widthScale: 0
     - prototypeIndex: 52
+      weight: 0.25
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 54
+      weight: 0.15
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 53
+      weight: 0.13
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 55
       weight: 0.1
       heightScale: 0
       widthScale: 0
+    - prototypeIndex: 56
+      weight: 0.05
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 57
+      weight: 0.05
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 58
+      weight: 0.05
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 60
+      weight: 0.105
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 60
+      weight: 0.045
+      heightScale: 1.6
+      widthScale: 1.6
     - prototypeIndex: 62
       weight: 3
       heightScale: 0
       widthScale: 0
     - prototypeIndex: 63
-      weight: 3
+      weight: 2.9
       heightScale: 0
       widthScale: 0
     - prototypeIndex: 64
-      weight: 0.2
+      weight: 0.25
       heightScale: 0
       widthScale: 0
     - prototypeIndex: 90
-      weight: 0.2
-      heightScale: 0
-      widthScale: 0
-    - prototypeIndex: 12
-      weight: 0.099
-      heightScale: 0
-      widthScale: 0
-    - prototypeIndex: 13
-      weight: 0.055
-      heightScale: 0
-      widthScale: 0
-    - prototypeIndex: 14
-      weight: 0.061
-      heightScale: 0
-      widthScale: 0
-    - prototypeIndex: 15
-      weight: 0.087
-      heightScale: 0
-      widthScale: 0
-    - prototypeIndex: 16
-      weight: 0.107
-      heightScale: 0
-      widthScale: 0
-    - prototypeIndex: 17
-      weight: 0.083
-      heightScale: 0
-      widthScale: 0
-    - prototypeIndex: 18
-      weight: 0.072
-      heightScale: 0
-      widthScale: 0
-    - prototypeIndex: 19
-      weight: 0.109
-      heightScale: 0
-      widthScale: 0
-    - prototypeIndex: 20
-      weight: 0.05
-      heightScale: 0
-      widthScale: 0
-    - prototypeIndex: 21
-      weight: 0.101
-      heightScale: 0
-      widthScale: 0
-    - prototypeIndex: 22
-      weight: 0.065
-      heightScale: 0
-      widthScale: 0
-    - prototypeIndex: 23
-      weight: 0.056
-      heightScale: 0
-      widthScale: 0
-    - prototypeIndex: 24
-      weight: 0.055
-      heightScale: 0
-      widthScale: 0
-    - prototypeIndex: 36
-      weight: 89.55
+      weight: 0.15
       heightScale: 0
       widthScale: 0
   - name: Swamp Jungle - Ground cover
-    patchiness: 0.5
+    patchiness: 0.375
     members:
     - prototypeIndex: 66
-      weight: 28
+      weight: 27
       heightScale: 0
       widthScale: 0
     - prototypeIndex: 67
-      weight: 28
+      weight: 27
       heightScale: 0
       widthScale: 0
     - prototypeIndex: 102
@@ -1098,61 +1194,185 @@ MonoBehaviour:
       weight: 8
       heightScale: 0
       widthScale: 0
-    - prototypeIndex: 101
-      weight: 3
-      heightScale: 0
-      widthScale: 0
     - prototypeIndex: 86
-      weight: 6
+      weight: 2.5
       heightScale: 0
       widthScale: 0
     - prototypeIndex: 85
-      weight: 6
+      weight: 2.5
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 101
+      weight: 2.5
       heightScale: 0
       widthScale: 0
     - prototypeIndex: 98
+      weight: 3
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 95
       weight: 2
       heightScale: 0
       widthScale: 0
+    - prototypeIndex: 68
+      weight: 0.15
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 69
+      weight: 0.15
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 70
+      weight: 0.15
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 71
+      weight: 0.15
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 72
+      weight: 0.15
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 87
+      weight: 2.5
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 88
+      weight: 0.75
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 89
+      weight: 0.75
+      heightScale: 0
+      widthScale: 0
   - name: Beach Jungle - Objects
-    patchiness: 0.3
+    patchiness: 0.225
     members:
     - prototypeIndex: 7
-      weight: 35
-      heightScale: 0
-      widthScale: 0
-    - prototypeIndex: 3
-      weight: 12
-      heightScale: 0
-      widthScale: 0
-    - prototypeIndex: 2
-      weight: 0.4
+      weight: 56.98994
       heightScale: 0
       widthScale: 0
     - prototypeIndex: 43
-      weight: 3
-      heightScale: 0
-      widthScale: 0
-    - prototypeIndex: 48
-      weight: 0.4
-      heightScale: 0
-      widthScale: 0
-    - prototypeIndex: 50
-      weight: 0.1
+      weight: 4.5
       heightScale: 0
       widthScale: 0
     - prototypeIndex: 36
-      weight: 3
+      weight: 1
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 4
+      weight: 14.398112
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 3
+      weight: 7.7435226
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 12
+      weight: 0.13925488
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 13
+      weight: 0.17541865
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 14
+      weight: 0.16434899
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 15
+      weight: 0.14354388
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 16
+      weight: 0.1900902
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 17
+      weight: 0.15920375
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 18
+      weight: 0.135786
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 19
+      weight: 0.20511588
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 20
+      weight: 0.09407465
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 21
+      weight: 0.15587783
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 22
+      weight: 0.20046812
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 23
+      weight: 0.14466685
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 24
+      weight: 0.14902325
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 48
+      weight: 0.15124068
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 2
+      weight: 0.13006699
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 50
+      weight: 0.030248135
       heightScale: 0
       widthScale: 0
     - prototypeIndex: 51
-      weight: 0.6
+      weight: 1.4
       heightScale: 0
       widthScale: 0
     - prototypeIndex: 52
-      weight: 0.3
+      weight: 0.8
       heightScale: 0
       widthScale: 0
+    - prototypeIndex: 54
+      weight: 0.5
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 53
+      weight: 0.45
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 55
+      weight: 0.35
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 56
+      weight: 0.15
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 57
+      weight: 0.15
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 58
+      weight: 0.15
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 60
+      weight: 0.245
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 60
+      weight: 0.105
+      heightScale: 1.6
+      widthScale: 1.6
     - prototypeIndex: 62
       weight: 2
       heightScale: 0
@@ -1162,111 +1382,55 @@ MonoBehaviour:
       heightScale: 0
       widthScale: 0
     - prototypeIndex: 64
-      weight: 0.4
-      heightScale: 0
-      widthScale: 0
-    - prototypeIndex: 6
-      weight: 3
+      weight: 0.5
       heightScale: 0
       widthScale: 0
     - prototypeIndex: 90
       weight: 0.05
       heightScale: 0
       widthScale: 0
+    - prototypeIndex: 6
+      weight: 1.679614
+      heightScale: 0
+      widthScale: 0
     - prototypeIndex: 73
-      weight: 0.9
+      weight: 0.5038842
       heightScale: 0
       widthScale: 0
     - prototypeIndex: 74
-      weight: 0.9
+      weight: 0.5038842
       heightScale: 0
       widthScale: 0
     - prototypeIndex: 75
-      weight: 1.12
+      weight: 0.5878649
       heightScale: 0
       widthScale: 0
     - prototypeIndex: 76
-      weight: 1.12
-      heightScale: 0
-      widthScale: 0
-    - prototypeIndex: 77
-      weight: 0.6
-      heightScale: 0
-      widthScale: 0
-    - prototypeIndex: 78
-      weight: 0.45
+      weight: 0.5878649
       heightScale: 0
       widthScale: 0
     - prototypeIndex: 79
-      weight: 0.75
+      weight: 0.4199035
       heightScale: 0
       widthScale: 0
     - prototypeIndex: 80
-      weight: 0.6
+      weight: 0.29393244
       heightScale: 0
       widthScale: 0
     - prototypeIndex: 81
-      weight: 0.6
+      weight: 0.29393244
       heightScale: 0
       widthScale: 0
-    - prototypeIndex: 12
-      weight: 0.425
+    - prototypeIndex: 77
+      weight: 0.12597105
       heightScale: 0
       widthScale: 0
-    - prototypeIndex: 13
-      weight: 0.629
-      heightScale: 0
-      widthScale: 0
-    - prototypeIndex: 14
-      weight: 0.374
-      heightScale: 0
-      widthScale: 0
-    - prototypeIndex: 15
-      weight: 0.535
-      heightScale: 0
-      widthScale: 0
-    - prototypeIndex: 16
-      weight: 0.558
-      heightScale: 0
-      widthScale: 0
-    - prototypeIndex: 17
-      weight: 0.451
-      heightScale: 0
-      widthScale: 0
-    - prototypeIndex: 18
-      weight: 0.521
-      heightScale: 0
-      widthScale: 0
-    - prototypeIndex: 19
-      weight: 0.326
-      heightScale: 0
-      widthScale: 0
-    - prototypeIndex: 20
-      weight: 0.325
-      heightScale: 0
-      widthScale: 0
-    - prototypeIndex: 21
-      weight: 0.384
-      heightScale: 0
-      widthScale: 0
-    - prototypeIndex: 22
-      weight: 0.574
-      heightScale: 0
-      widthScale: 0
-    - prototypeIndex: 23
-      weight: 0.473
-      heightScale: 0
-      widthScale: 0
-    - prototypeIndex: 24
-      weight: 0.427
-      heightScale: 0
-      widthScale: 0
-    - prototypeIndex: 4
-      weight: 24.71
+    - prototypeIndex: 78
+      weight: 0.05038842
       heightScale: 0
       widthScale: 0
   - name: Beach Jungle - Ground cover
-    patchiness: 0.5
+    patchiness: 0.375
     members:
     - prototypeIndex: 66
       weight: 22
@@ -1274,10 +1438,6 @@ MonoBehaviour:
       widthScale: 0
     - prototypeIndex: 67
       weight: 22
-      heightScale: 0
-      widthScale: 0
-    - prototypeIndex: 70
-      weight: 2
       heightScale: 0
       widthScale: 0
     - prototypeIndex: 91
@@ -1297,58 +1457,74 @@ MonoBehaviour:
       heightScale: 0
       widthScale: 0
     - prototypeIndex: 101
-      weight: 1
-      heightScale: 0
-      widthScale: 0
-    - prototypeIndex: 86
       weight: 2
       heightScale: 0
       widthScale: 0
-    - prototypeIndex: 103
-      weight: 3
+    - prototypeIndex: 70
+      weight: 1.5
       heightScale: 0
       widthScale: 0
-  - name: Cherry - Objects (placeholder)
+    - prototypeIndex: 102
+      weight: 1.5
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 103
+      weight: 1.5
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 86
+      weight: 0.8
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 85
+      weight: 0.4
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 87
+      weight: 0.75
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 88
+      weight: 0.375
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 89
+      weight: 0.375
+      heightScale: 0
+      widthScale: 0
+  - name: Cherry - Objects
     patchiness: 0.3
     members:
     - prototypeIndex: 39
-      weight: 28
+      weight: 28.33
       heightScale: 0
       widthScale: 0
     - prototypeIndex: 40
-      weight: 28
+      weight: 28.33
       heightScale: 0
       widthScale: 0
     - prototypeIndex: 41
-      weight: 28
+      weight: 28.34
       heightScale: 0
       widthScale: 0
     - prototypeIndex: 2
       weight: 5
       heightScale: 0
       widthScale: 0
-    - prototypeIndex: 6
-      weight: 1
+    - prototypeIndex: 30
+      weight: 0.667
       heightScale: 0
       widthScale: 0
-    - prototypeIndex: 62
-      weight: 2
+    - prototypeIndex: 37
+      weight: 0.667
       heightScale: 0
       widthScale: 0
-    - prototypeIndex: 63
-      weight: 2
+    - prototypeIndex: 38
+      weight: 0.666
       heightScale: 0
       widthScale: 0
-    - prototypeIndex: 75
-      weight: 1
-      heightScale: 0
-      widthScale: 0
-    - prototypeIndex: 76
-      weight: 1
-      heightScale: 0
-      widthScale: 0
-    - prototypeIndex: 79
-      weight: 0.5
+    - prototypeIndex: 43
+      weight: 1.5
       heightScale: 0
       widthScale: 0
     - prototypeIndex: 104
@@ -1359,50 +1535,94 @@ MonoBehaviour:
       weight: 0.4
       heightScale: 0
       widthScale: 0
-    - prototypeIndex: 56
+    - prototypeIndex: 106
       weight: 0.3
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 107
+      weight: 0.3
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 110
+      weight: 0.21
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 110
+      weight: 0.09
+      heightScale: 1.6
+      widthScale: 1.6
+    - prototypeIndex: 62
+      weight: 1.3
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 63
+      weight: 1.2
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 79
+      weight: 0.5
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 73
+      weight: 0.35
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 74
+      weight: 0.35
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 80
+      weight: 0.2
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 81
+      weight: 0.2
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 56
+      weight: 0.2
       heightScale: 0
       widthScale: 0
     - prototypeIndex: 57
-      weight: 0.3
+      weight: 0.2
       heightScale: 0
       widthScale: 0
     - prototypeIndex: 58
-      weight: 0.3
+      weight: 0.2
       heightScale: 0
       widthScale: 0
-  - name: Cherry - Ground cover (placeholder)
-    patchiness: 0.5
+  - name: Cherry - Ground cover
+    patchiness: 0.375
     members:
     - prototypeIndex: 69
-      weight: 8
+      weight: 12
       heightScale: 0
       widthScale: 0
     - prototypeIndex: 72
-      weight: 8
-      heightScale: 0
-      widthScale: 0
-    - prototypeIndex: 68
-      weight: 4
+      weight: 12
       heightScale: 0
       widthScale: 0
     - prototypeIndex: 91
-      weight: 15
+      weight: 18
       heightScale: 0
       widthScale: 0
     - prototypeIndex: 92
-      weight: 15
+      weight: 18
       heightScale: 0
       widthScale: 0
     - prototypeIndex: 95
-      weight: 15
+      weight: 12
       heightScale: 0
       widthScale: 0
     - prototypeIndex: 87
-      weight: 3
+      weight: 2
       heightScale: 0
       widthScale: 0
     - prototypeIndex: 88
+      weight: 2
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 98
       weight: 2
       heightScale: 0
       widthScale: 0
@@ -1443,5 +1663,224 @@ MonoBehaviour:
       widthScale: 0
     - prototypeIndex: 62
       weight: 0.5
+      heightScale: 0
+      widthScale: 0
+  - name: Oak Cherry - Objects
+    patchiness: 0.3
+    members:
+    - prototypeIndex: 2
+      weight: 33.2
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 39
+      weight: 16.6
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 40
+      weight: 16.6
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 41
+      weight: 16.6
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 30
+      weight: 0.667
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 37
+      weight: 0.667
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 38
+      weight: 0.666
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 43
+      weight: 1.5
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 104
+      weight: 0.7
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 105
+      weight: 0.55
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 106
+      weight: 0.45
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 107
+      weight: 0.45
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 108
+      weight: 0.1
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 110
+      weight: 0.28
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 110
+      weight: 0.12
+      heightScale: 1.6
+      widthScale: 1.6
+    - prototypeIndex: 62
+      weight: 1.6
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 63
+      weight: 1.5
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 64
+      weight: 1.5
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 6
+      weight: 0.3
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 79
+      weight: 0.45
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 73
+      weight: 0.4
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 74
+      weight: 0.4
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 75
+      weight: 0.25
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 76
+      weight: 0.25
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 80
+      weight: 0.2
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 81
+      weight: 0.2
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 56
+      weight: 0.25
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 57
+      weight: 0.25
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 58
+      weight: 0.25
+      heightScale: 0
+      widthScale: 0
+  - name: Oak Cherry - Ground cover
+    patchiness: 0.375
+    members:
+    - prototypeIndex: 95
+      weight: 22
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 91
+      weight: 15
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 92
+      weight: 15
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 69
+      weight: 8
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 72
+      weight: 8
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 68
+      weight: 2
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 70
+      weight: 2
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 71
+      weight: 2
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 88
+      weight: 1.5
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 89
+      weight: 1
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 87
+      weight: 1.5
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 98
+      weight: 2
+      heightScale: 0
+      widthScale: 0
+  - name: Carpet - Plains
+    patchiness: 0.4
+    members:
+    - prototypeIndex: 9
+      weight: 63
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 9
+      weight: 25
+      heightScale: 1.25
+      widthScale: 1.1
+    - prototypeIndex: 9
+      weight: 2
+      heightScale: 1.5
+      widthScale: 1.2
+    - prototypeIndex: 102
+      weight: 4
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 103
+      weight: 3
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 8
+      weight: 3
+      heightScale: 0
+      widthScale: 0
+  - name: Carpet - Forest
+    patchiness: 0.15
+    members:
+    - prototypeIndex: 9
+      weight: 60
+      heightScale: 0.7
+      widthScale: 0.85
+    - prototypeIndex: 9
+      weight: 39
+      heightScale: 0.85
+      widthScale: 0.92
+    - prototypeIndex: 8
+      weight: 1
+      heightScale: 0
+      widthScale: 0
+  - name: Edge - Lemons (Oak | Birch)
+    patchiness: 0
+    members:
+    - prototypeIndex: 49
+      weight: 1
       heightScale: 0
       widthScale: 0

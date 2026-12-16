@@ -23,12 +23,15 @@ public class ZoneEdgeRules : ScriptableObject
     public class Rule
     {
         public bool enabled = true;
-        [Tooltip("\"Type\" or \"Type/Variant\" (zone type name / zone variant), e.g. \"Forest/Oak\".")]
+        [Tooltip("\"Type\", \"Type/Variant\" (zone type name / zone variant, e.g. \"Forest/Oak\") or an exact zone NAME " +
+                 "(e.g. \"Top Island Green Forest lake\"; a name beats a type).")]
         public string a = "Forest/";
         [Tooltip("Other side, same format. Empty = no zone across the edge (outer edge into open land).")]
         public string b = "";
-        [Tooltip("Half-width of the band (m): the fade runs from this far inside to this far outside the border.")]
-        [Min(0f)] public float halfWidth = 75f;
+        [Tooltip("> 0: half-width of the cross-fade band (m), from this far inside to this far outside the border.\n" +
+                 "< 0: keep this margin (m) from the other zone: nothing closer, soft ramp over the next half margin.\n" +
+                 "0: hard edge.\nAlso applies to zones EXCLUDED from a fill (their border fades / keeps out instead of a hard hole).")]
+        public float halfWidth = 75f;
         [TextArea(1, 3)] public string notes = "";
     }
 
@@ -42,8 +45,39 @@ public class ZoneEdgeRules : ScriptableObject
 
     public List<Rule> rules = new List<Rule>();
 
+    /// <summary>Texture edges (Forest Fill's 'Only on textures'): how a fill behaves where its texture meets
+    /// another one. distance &gt; 0: fade INTO the other texture over that many metres (forest thinning out
+    /// into snow); &lt; 0: keep that margin away from it (forest stopping short of a beach); 0 = sharp cut
+    /// (the default for any pair without a rule, e.g. grass | rock).</summary>
+    [Serializable]
+    public class TextureRule
+    {
+        public bool enabled = true;
+        [Tooltip("The fill's own texture (one of its ticked 'Only on textures'). Empty = any of them.")]
+        public TerrainLayer from;
+        [Tooltip("The other texture (not ticked in the fill).")]
+        public TerrainLayer to;
+        [Tooltip("> 0: fade INTO 'to' over this many metres (density 100% on the border -> 0%).\n" +
+                 "< 0: keep this margin (m) away from 'to' (no trees closer, soft ramp over the next half margin).\n" +
+                 "0: sharp (same as no rule).")]
+        public float distance;
+        [TextArea(1, 3)] public string notes = "";
+    }
+
+    [Tooltip("A cell counts as the 'to' texture where that layer weighs at least this much.")]
+    [Range(0.05f, 1f)] public float textureDominance = 0.5f;
+    public List<TextureRule> textureRules = new List<TextureRule>();
+
     public static string Key(string typeName, string variant)
         => string.IsNullOrEmpty(variant) ? (typeName ?? "") : $"{typeName}/{variant}";
+
+    /// <summary>Pattern matches the zone by exact name, or by type key (see Matches).</summary>
+    public static bool MatchesZone(string pattern, string key, string name)
+        => (!string.IsNullOrEmpty(pattern) && !string.IsNullOrEmpty(name) && string.Equals(pattern.Trim(), name, StringComparison.OrdinalIgnoreCase))
+           || Matches(pattern, key);
+
+    private static int SpecificityFor(string pattern, string name)
+        => !string.IsNullOrEmpty(pattern) && !string.IsNullOrEmpty(name) && string.Equals(pattern.Trim(), name, StringComparison.OrdinalIgnoreCase) ? 3 : Specificity(pattern);
 
     public static bool Matches(string pattern, string key)
     {
@@ -62,18 +96,26 @@ public class ZoneEdgeRules : ScriptableObject
     /// <paramref name="other"/> (null/empty = nothing across). 0 = hard edge. The most specific matching
     /// rule wins (either order); otherwise same-type stitched pairs get the default.</summary>
     public float HalfWidth(string self, string other, out string ruleLabel)
+        => HalfWidth(self, null, other, null, true, out ruleLabel);
+
+    /// <summary>As above, with zone names (rules may name a zone exactly). allowDefault = false: only
+    /// explicit rules (used for excluded zones, which stay hard holes without one).</summary>
+    public float HalfWidth(string self, string selfName, string other, string otherName, bool allowDefault, out string ruleLabel)
     {
         Rule best = null; int bestScore = -1;
+        bool otherNull = string.IsNullOrEmpty(other) && string.IsNullOrEmpty(otherName);
         foreach (var r in rules)
         {
             if (r == null || !r.enabled) continue;
             int score = -1;
-            if (Matches(r.a, self) && Matches(r.b, other)) score = Specificity(r.a) + Specificity(r.b);
-            else if (!string.IsNullOrEmpty(other) && Matches(r.b, self) && Matches(r.a, other)) score = Specificity(r.a) + Specificity(r.b);
+            if (MatchesZone(r.a, self, selfName) && (otherNull ? string.IsNullOrEmpty(r.b) : MatchesZone(r.b, other, otherName)))
+                score = SpecificityFor(r.a, selfName) + (otherNull ? 0 : SpecificityFor(r.b, otherName));
+            else if (!otherNull && MatchesZone(r.b, self, selfName) && MatchesZone(r.a, other, otherName))
+                score = SpecificityFor(r.b, selfName) + SpecificityFor(r.a, otherName);
             if (score > bestScore) { bestScore = score; best = r; }
         }
         if (best != null) { ruleLabel = $"{best.a} | {(string.IsNullOrEmpty(best.b) ? "nothing" : best.b)}"; return best.halfWidth; }
-        if (!string.IsNullOrEmpty(other) && !string.IsNullOrEmpty(self))
+        if (allowDefault && !string.IsNullOrEmpty(other) && !string.IsNullOrEmpty(self))
         {
             string ta = self.Split('/')[0], tb = other.Split('/')[0];
             if (string.Equals(ta, tb, StringComparison.OrdinalIgnoreCase) && defaultSameTypeHalfWidth > 0f)
@@ -83,10 +125,18 @@ public class ZoneEdgeRules : ScriptableObject
         return 0f;
     }
 
-    /// <summary>Density weight of a zone at signed distance s (m, negative inside) from an edge of half-width w.</summary>
+    /// <summary>Density weight of a zone at signed distance s (m, negative inside its own side) from an edge
+    /// with rule value w: w &gt; 0 cross-fade, w &lt; 0 keep |w| away (soft ramp over the next |w|/2), 0 hard.</summary>
     public static float Fade(float s, float w)
     {
-        if (w <= 0f) return s <= 0f ? 1f : 0f;
+        if (w < 0f)
+        {
+            float m = -w, d = -s;   // distance back into the own side
+            if (d < m) return 0f;
+            if (d < 1.5f * m) { float k = (d - m) / (0.5f * m); return k * k * (3f - 2f * k); }
+            return 1f;
+        }
+        if (w == 0f) return s <= 0f ? 1f : 0f;
         float t = Mathf.Clamp01((s + w) / (2f * w));
         return 1f - t * t * (3f - 2f * t);
     }

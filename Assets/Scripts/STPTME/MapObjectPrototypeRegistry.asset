@@ -677,7 +677,7 @@ MonoBehaviour:
     - 1
     - 1
     lodBandSettings: []
-    lodInstanceCapacityOverride: 0402000024030000fa020000e6040000
+    lodInstanceCapacityOverride: 0402000024030000fa02000012050000
     autoThinning: 1
     autoStartDistance: 200
     autoFalloff: 0.2
@@ -2467,7 +2467,7 @@ MonoBehaviour:
       densityBias: 1
       falloffOffset: 0
       transitionWidth: 0
-    lodInstanceCapacityOverride: 0600000005000000050000000300000003000000030000000900000018000000
+    lodInstanceCapacityOverride: 060000000500000005000000030000000f0000000c0000001b00000018000000
     autoThinning: 1
     autoStartDistance: 200
     autoFalloff: 1
@@ -2588,7 +2588,7 @@ MonoBehaviour:
       densityBias: 1
       falloffOffset: 0
       transitionWidth: 0
-    lodInstanceCapacityOverride: 0900000008000000080000000200000006000000080000000b0000000f000000
+    lodInstanceCapacityOverride: 0900000008000000080000000200000006000000080000000c0000000f000000
     autoThinning: 1
     autoStartDistance: 200
     autoFalloff: 1
@@ -3913,7 +3913,7 @@ MonoBehaviour:
       densityBias: 1
       falloffOffset: 0
       transitionWidth: 0
-    lodInstanceCapacityOverride: 02000000020000000200000002000000020000000200000083010000
+    lodInstanceCapacityOverride: 8f030000020300009605000014060000d4030000dc05000062030000
     autoThinning: 1
     autoStartDistance: 0
     autoFalloff: 1
@@ -4026,7 +4026,7 @@ MonoBehaviour:
       densityBias: 1
       falloffOffset: 0
       transitionWidth: 0
-    lodInstanceCapacityOverride: 02000000020000000200000002000000020000000200000002000000
+    lodInstanceCapacityOverride: 02000000020000000200000002000000020000000200000050000000
     autoThinning: 1
     autoStartDistance: 0
     autoFalloff: 1
@@ -4139,7 +4139,7 @@ MonoBehaviour:
       densityBias: 1
       falloffOffset: 0
       transitionWidth: 0
-    lodInstanceCapacityOverride: 02000000020000000200000002000000020000000200000002000000
+    lodInstanceCapacityOverride: 0200000002000000020000000200000002000000020000003f000000
     autoThinning: 1
     autoStartDistance: 0
     autoFalloff: 1
@@ -4252,7 +4252,7 @@ MonoBehaviour:
       densityBias: 1
       falloffOffset: 0
       transitionWidth: 0
-    lodInstanceCapacityOverride: 0200000002000000020000000200000002000000020000008f000000
+    lodInstanceCapacityOverride: c3000000bc0100008c01000035010000ed000000c80000008f000000
     autoThinning: 1
     autoStartDistance: 0
     autoFalloff: 1
@@ -4365,7 +4365,7 @@ MonoBehaviour:
       densityBias: 1
       falloffOffset: 0
       transitionWidth: 0
-    lodInstanceCapacityOverride: 02000000020000000200000002000000020000000200000090000000
+    lodInstanceCapacityOverride: d5000000bb010000ca0100004301000017010000a100000090000000
     autoThinning: 1
     autoStartDistance: 0
     autoFalloff: 1
@@ -4478,7 +4478,7 @@ MonoBehaviour:
       densityBias: 1
       falloffOffset: 0
       transitionWidth: 0
-    lodInstanceCapacityOverride: 02000000020000000200000002000000020000000200000075000000
+    lodInstanceCapacityOverride: d2000000c5010000c701000058010000d8000000e300000075000000
     autoThinning: 1
     autoStartDistance: 0
     autoFalloff: 1
@@ -4694,7 +4694,7 @@ MonoBehaviour:
       densityBias: 1
       falloffOffset: 0
       transitionWidth: 0
-    lodInstanceCapacityOverride: 02000000020000000200000002000000020000000200000074000000
+    lodInstanceCapacityOverride: 140000000500000009000000090000003600000084000000d1000000
     autoThinning: 1
     autoStartDistance: 0
     autoFalloff: 1
@@ -5259,7 +5259,7 @@ MonoBehaviour:
       densityBias: 1
       falloffOffset: 0
       transitionWidth: 0
-    lodInstanceCapacityOverride: 02000000020000000200000002000000020000000200000015000000
+    lodInstanceCapacityOverride: 05000000020000000500000003000000030000001400000026000000
     autoThinning: 1
     autoStartDistance: 0
     autoFalloff: 1
@@ -5485,7 +5485,7 @@ MonoBehaviour:
       densityBias: 1
       falloffOffset: 0
       transitionWidth: 0
-    lodInstanceCapacityOverride: 150000000b0000000800000006000000060000000500000003000000
+    lodInstanceCapacityOverride: 150000000b0000000800000006000000060000000500000005000000
     autoThinning: 1
     autoStartDistance: 0
     autoFalloff: 1
@@ -5598,7 +5598,7 @@ MonoBehaviour:
       densityBias: 1
       falloffOffset: 0
       transitionWidth: 0
-    lodInstanceCapacityOverride: 0200000002000000020000000200000002000000020000001b000000
+    lodInstanceCapacityOverride: 05000000020000000500000003000000030000001500000027000000
     autoThinning: 1
     autoStartDistance: 0
     autoFalloff: 1
@@ -5701,7 +5701,7 @@ MonoBehaviour:
       densityBias: 1
       falloffOffset: 0
       transitionWidth: 0
-    lodInstanceCapacityOverride: 020000000200000002000000020000000200000006000000
+    lodInstanceCapacityOverride: 020000000300000003000000020000000800000017000000
     autoThinning: 1
     autoStartDistance: 0
     autoFalloff: 1
@@ -5804,7 +5804,7 @@ MonoBehaviour:
       densityBias: 1
       falloffOffset: 0
       transitionWidth: 0
-    lodInstanceCapacityOverride: 020000000200000002000000020000000200000002000000
+    lodInstanceCapacityOverride: 020000000200000003000000020000000200000002000000
     autoThinning: 1
     autoStartDistance: 0
     autoFalloff: 1
@@ -6103,7 +6103,7 @@ MonoBehaviour:
       densityBias: 1
       falloffOffset: 0
       transitionWidth: 0
-    lodInstanceCapacityOverride: 020000000200000002000000020000000200000002000000
+    lodInstanceCapacityOverride: 020000000200000003000000030000000200000045000000
     autoThinning: 1
     autoStartDistance: 0
     autoFalloff: 1
@@ -6196,7 +6196,7 @@ MonoBehaviour:
       densityBias: 1
       falloffOffset: 0
       transitionWidth: 0
-    lodInstanceCapacityOverride: 0200000002000000020000000200000003000000
+    lodInstanceCapacityOverride: 0200000008000000020000000200000042000000
     autoThinning: 1
     autoStartDistance: 0
     autoFalloff: 1
@@ -6299,7 +6299,7 @@ MonoBehaviour:
       densityBias: 1
       falloffOffset: 0
       transitionWidth: 0
-    lodInstanceCapacityOverride: 020000000200000002000000020000000200000003000000
+    lodInstanceCapacityOverride: 02000000020000000500000005000000020000003f000000
     autoThinning: 1
     autoStartDistance: 0
     autoFalloff: 1
@@ -6505,7 +6505,7 @@ MonoBehaviour:
       densityBias: 1
       falloffOffset: 0
       transitionWidth: 0
-    lodInstanceCapacityOverride: 02000000010000006d0000004a0000007600000076000000
+    lodInstanceCapacityOverride: 030000000c0000006d0000004a0000007600000076000000
     autoThinning: 1
     autoStartDistance: 0
     autoFalloff: 1
@@ -6691,7 +6691,7 @@ MonoBehaviour:
       densityBias: 1
       falloffOffset: 0
       transitionWidth: 0
-    lodInstanceCapacityOverride: 2c0000001a0000003500000095000000
+    lodInstanceCapacityOverride: 350000001a000000350000006d040000
     autoThinning: 1
     autoStartDistance: 0
     autoFalloff: 1
@@ -6774,7 +6774,7 @@ MonoBehaviour:
       densityBias: 1
       falloffOffset: 0
       transitionWidth: 0
-    lodInstanceCapacityOverride: 30000000410000002d00000095000000
+    lodInstanceCapacityOverride: 300000004100000032000000e4030000
     autoThinning: 1
     autoStartDistance: 0
     autoFalloff: 1
@@ -6847,7 +6847,7 @@ MonoBehaviour:
       densityBias: 1
       falloffOffset: 0
       transitionWidth: 0
-    lodInstanceCapacityOverride: 1e00000041000000f8000000
+    lodInstanceCapacityOverride: 1e00000041000000f8030000
     autoThinning: 1
     autoStartDistance: 0
     autoFalloff: 1
@@ -6999,7 +6999,7 @@ MonoBehaviour:
     - 1
     - 1
     lodBandSettings: []
-    lodInstanceCapacityOverride: 000000000000000000000000000000000200000002000000
+    lodInstanceCapacityOverride: 0000000000000000000000000000000002000000ca0b0000
     autoThinning: 1
     autoStartDistance: 0
     autoFalloff: 0.5
@@ -7078,7 +7078,7 @@ MonoBehaviour:
     - 1
     - 1
     lodBandSettings: []
-    lodInstanceCapacityOverride: 000000000000000000000000000000000200000002000000
+    lodInstanceCapacityOverride: 0000000000000000000000000000000002000000350a0000
     autoThinning: 1
     autoStartDistance: 0
     autoFalloff: 0.5
@@ -7139,7 +7139,7 @@ MonoBehaviour:
     - 1
     - 1
     lodBandSettings: []
-    lodInstanceCapacityOverride: 000000000000000002000000
+    lodInstanceCapacityOverride: 000000000000000094010000
     autoThinning: 1
     autoStartDistance: 0
     autoFalloff: 0.5
@@ -7322,7 +7322,7 @@ MonoBehaviour:
     - 1
     - 1
     lodBandSettings: []
-    lodInstanceCapacityOverride: 000000000000000000000000
+    lodInstanceCapacityOverride: 000000000000000049010000
     autoThinning: 1
     autoStartDistance: 0
     autoFalloff: 0.5
@@ -7383,7 +7383,7 @@ MonoBehaviour:
     - 1
     - 1
     lodBandSettings: []
-    lodInstanceCapacityOverride: 000000000000000000000000
+    lodInstanceCapacityOverride: 000000000000000061010000
     autoThinning: 1
     autoStartDistance: 0
     autoFalloff: 0.5
@@ -7466,7 +7466,7 @@ MonoBehaviour:
       densityBias: 1
       falloffOffset: 0
       transitionWidth: 0
-    lodInstanceCapacityOverride: 170000000e0000000b0000002a000000
+    lodInstanceCapacityOverride: 170000000e0000000e00000071010000
     autoThinning: 1
     autoStartDistance: 0
     autoFalloff: 1
@@ -7549,7 +7549,7 @@ MonoBehaviour:
       densityBias: 1
       falloffOffset: 0
       transitionWidth: 0
-    lodInstanceCapacityOverride: 08000000270000000b0000003f000000
+    lodInstanceCapacityOverride: 11000000270000000b00000055010000
     autoThinning: 1
     autoStartDistance: 0
     autoFalloff: 1
@@ -7632,7 +7632,7 @@ MonoBehaviour:
       densityBias: 1
       falloffOffset: 0
       transitionWidth: 0
-    lodInstanceCapacityOverride: 0b000000350000006d0000004a000000
+    lodInstanceCapacityOverride: 0b000000350000006d00000052010000
     autoThinning: 1
     autoStartDistance: 0
     autoFalloff: 1
@@ -7715,7 +7715,7 @@ MonoBehaviour:
       densityBias: 1
       falloffOffset: 0
       transitionWidth: 0
-    lodInstanceCapacityOverride: 170000000c0000001100000042000000
+    lodInstanceCapacityOverride: 170000001100000011000000bb010000
     autoThinning: 1
     autoStartDistance: 0
     autoFalloff: 1
@@ -7798,7 +7798,7 @@ MonoBehaviour:
       densityBias: 1
       falloffOffset: 0
       transitionWidth: 0
-    lodInstanceCapacityOverride: 02000000350000006d0000004a000000
+    lodInstanceCapacityOverride: 06000000350000006d00000065000000
     autoThinning: 1
     autoStartDistance: 0
     autoFalloff: 1
@@ -7881,7 +7881,7 @@ MonoBehaviour:
       densityBias: 1
       falloffOffset: 0
       transitionWidth: 0
-    lodInstanceCapacityOverride: 02000000020000000200000011000000
+    lodInstanceCapacityOverride: 02000000020000000200000036000000
     autoThinning: 1
     autoStartDistance: 0
     autoFalloff: 1
@@ -7964,7 +7964,7 @@ MonoBehaviour:
       densityBias: 1
       falloffOffset: 0
       transitionWidth: 0
-    lodInstanceCapacityOverride: 0e000000350000006d0000004a000000
+    lodInstanceCapacityOverride: 0e000000350000006d000000e4000000
     autoThinning: 1
     autoStartDistance: 0
     autoFalloff: 1
@@ -8057,7 +8057,7 @@ MonoBehaviour:
       densityBias: 1
       falloffOffset: 0
       transitionWidth: 0
-    lodInstanceCapacityOverride: 020000000200000002000000020000002a000000
+    lodInstanceCapacityOverride: 0500000008000000050000000b000000bc000000
     autoThinning: 1
     autoStartDistance: 0
     autoFalloff: 1
@@ -8150,7 +8150,7 @@ MonoBehaviour:
       densityBias: 1
       falloffOffset: 0
       transitionWidth: 0
-    lodInstanceCapacityOverride: 020000000200000002000000020000001b000000
+    lodInstanceCapacityOverride: 09000000020000000500000005000000b3000000
     autoThinning: 1
     autoStartDistance: 0
     autoFalloff: 1
@@ -8486,7 +8486,7 @@ MonoBehaviour:
     - 1
     - 1
     lodBandSettings: []
-    lodInstanceCapacityOverride: 000000000000000002000000
+    lodInstanceCapacityOverride: 000000000000000084020000
     autoThinning: 1
     autoStartDistance: 0
     autoFalloff: 0.5
@@ -8565,7 +8565,7 @@ MonoBehaviour:
     - 1
     - 1
     lodBandSettings: []
-    lodInstanceCapacityOverride: 000000000000000000000000000000000200000002000000
+    lodInstanceCapacityOverride: 000000000000000000000000000000000300000076020000
     autoThinning: 1
     autoStartDistance: 0
     autoFalloff: 0.5
@@ -8626,7 +8626,7 @@ MonoBehaviour:
     - 1
     - 1
     lodBandSettings: []
-    lodInstanceCapacityOverride: 020000000500000044010000
+    lodInstanceCapacityOverride: 0200000005000000d4010000
     autoThinning: 1
     autoStartDistance: 0
     autoFalloff: 0.5
@@ -8687,7 +8687,7 @@ MonoBehaviour:
     - 1
     - 1
     lodBandSettings: []
-    lodInstanceCapacityOverride: 020000000e00000098000000
+    lodInstanceCapacityOverride: 020000000e000000f8000000
     autoThinning: 1
     autoStartDistance: 0
     autoFalloff: 0.5
@@ -8748,7 +8748,7 @@ MonoBehaviour:
     - 1
     - 1
     lodBandSettings: []
-    lodInstanceCapacityOverride: 0000000003000000b1000000
+    lodInstanceCapacityOverride: 0000000003000000cf000000
     autoThinning: 1
     autoStartDistance: 0
     autoFalloff: 0.5
@@ -8811,7 +8811,7 @@ MonoBehaviour:
       densityBias: 1
       falloffOffset: 0
       transitionWidth: 0
-    lodInstanceCapacityOverride: 0200000005000000
+    lodInstanceCapacityOverride: 030000000b000000
     autoThinning: 1
     autoStartDistance: 0
     autoFalloff: 1
@@ -8890,7 +8890,7 @@ MonoBehaviour:
     - 1
     - 1
     lodBandSettings: []
-    lodInstanceCapacityOverride: 000000000000000002000000020000000300000089000000
+    lodInstanceCapacityOverride: 000000000000000002000000020000003200000067040000
     autoThinning: 1
     autoStartDistance: 0
     autoFalloff: 0.5
@@ -8969,7 +8969,7 @@ MonoBehaviour:
     - 1
     - 1
     lodBandSettings: []
-    lodInstanceCapacityOverride: 00000000000000000200000006000000060000008a000000
+    lodInstanceCapacityOverride: 000000000000000002000000060000002f000000a6040000
     autoThinning: 1
     autoStartDistance: 0
     autoFalloff: 0.5
@@ -9036,7 +9036,7 @@ MonoBehaviour:
     - 1
     - 1
     lodBandSettings: []
-    lodInstanceCapacityOverride: 00000000000000000000000000000000
+    lodInstanceCapacityOverride: 000000000000000000000000b9030000
     autoThinning: 1
     autoStartDistance: 0
     autoFalloff: 0.5
@@ -9103,7 +9103,7 @@ MonoBehaviour:
     - 1
     - 1
     lodBandSettings: []
-    lodInstanceCapacityOverride: 00000000000000000000000000000000
+    lodInstanceCapacityOverride: 0000000000000000000000000d010000
     autoThinning: 1
     autoStartDistance: 0
     autoFalloff: 0.5
@@ -9182,7 +9182,7 @@ MonoBehaviour:
     - 1
     - 1
     lodBandSettings: []
-    lodInstanceCapacityOverride: 000000000000000000000000000000000200000002000000
+    lodInstanceCapacityOverride: 000000000000000000000000000000000200000032030000
     autoThinning: 1
     autoStartDistance: 0
     autoFalloff: 0.5
@@ -9285,7 +9285,7 @@ MonoBehaviour:
       densityBias: 1
       falloffOffset: 0
       transitionWidth: 0
-    lodInstanceCapacityOverride: 020000000200000002000000020000000200000002000000
+    lodInstanceCapacityOverride: 020000000200000002000000020000000200000021000000
     autoThinning: 1
     autoStartDistance: 0
     autoFalloff: 1
@@ -9680,7 +9680,7 @@ MonoBehaviour:
     - 1
     - 1
     lodBandSettings: []
-    lodInstanceCapacityOverride: 000000000000000000000000000000000200000000000000
+    lodInstanceCapacityOverride: 00000000000000000000000000000000020000006c000000
     autoThinning: 1
     autoStartDistance: 0
     autoFalloff: 1.3
@@ -9759,7 +9759,7 @@ MonoBehaviour:
     - 1
     - 1
     lodBandSettings: []
-    lodInstanceCapacityOverride: 000000000000000000000000000000000000000002000000
+    lodInstanceCapacityOverride: 0000000000000000000000000000000000000000be010000
     autoThinning: 1
     autoStartDistance: 0
     autoFalloff: 1
@@ -9838,7 +9838,7 @@ MonoBehaviour:
     - 1
     - 1
     lodBandSettings: []
-    lodInstanceCapacityOverride: 000000000000000000000000000000000200000002000000
+    lodInstanceCapacityOverride: 000000000000000000000000000000000b00000086010000
     autoThinning: 1
     autoStartDistance: 0
     autoFalloff: 1
@@ -9931,7 +9931,7 @@ MonoBehaviour:
       densityBias: 1
       falloffOffset: 0
       transitionWidth: 0
-    lodInstanceCapacityOverride: 0200000002000000020000000200000002000000
+    lodInstanceCapacityOverride: 030000000c0000000500000005000000c9000000
     autoThinning: 1
     autoStartDistance: 0
     autoFalloff: 1
@@ -10024,7 +10024,7 @@ MonoBehaviour:
       densityBias: 1
       falloffOffset: 0
       transitionWidth: 0
-    lodInstanceCapacityOverride: 0200000002000000020000000200000006000000
+    lodInstanceCapacityOverride: 050000000500000006000000090000008c000000
     autoThinning: 1
     autoStartDistance: 0
     autoFalloff: 1
@@ -10127,7 +10127,7 @@ MonoBehaviour:
       densityBias: 1
       falloffOffset: 0
       transitionWidth: 0
-    lodInstanceCapacityOverride: 020000000200000002000000020000000200000002000000
+    lodInstanceCapacityOverride: 020000000200000002000000020000000200000071000000
     autoThinning: 1
     autoStartDistance: 0
     autoFalloff: 1
@@ -10230,7 +10230,7 @@ MonoBehaviour:
       densityBias: 1
       falloffOffset: 0
       transitionWidth: 0
-    lodInstanceCapacityOverride: 020000000200000002000000020000000200000002000000
+    lodInstanceCapacityOverride: 020000000200000002000000020000000200000077000000
     autoThinning: 1
     autoStartDistance: 0
     autoFalloff: 1
@@ -10333,7 +10333,7 @@ MonoBehaviour:
       densityBias: 1
       falloffOffset: 0
       transitionWidth: 0
-    lodInstanceCapacityOverride: 020000000200000002000000020000000200000002000000
+    lodInstanceCapacityOverride: 020000000200000002000000020000000200000036000000
     autoThinning: 1
     autoStartDistance: 0
     autoFalloff: 1
@@ -10426,7 +10426,7 @@ MonoBehaviour:
       densityBias: 1
       falloffOffset: 0
       transitionWidth: 0
-    lodInstanceCapacityOverride: 0200000002000000020000000200000002000000
+    lodInstanceCapacityOverride: 0f000000080000000b00000005000000b4000000
     autoThinning: 1
     autoStartDistance: 0
     autoFalloff: 1
@@ -10612,7 +10612,7 @@ MonoBehaviour:
       densityBias: 1
       falloffOffset: 0
       transitionWidth: 0
-    lodInstanceCapacityOverride: 0200000002000000020000000200000002000000
+    lodInstanceCapacityOverride: 11000000140000000900000002000000cb000000
     autoThinning: 1
     autoStartDistance: 0
     autoFalloff: 1
@@ -10705,7 +10705,7 @@ MonoBehaviour:
       densityBias: 1
       falloffOffset: 0
       transitionWidth: 0
-    lodInstanceCapacityOverride: 0200000002000000020000000200000002000000
+    lodInstanceCapacityOverride: 03000000110000000b0000000b00000099000000
     autoThinning: 1
     autoStartDistance: 0
     autoFalloff: 1
@@ -10798,7 +10798,7 @@ MonoBehaviour:
       densityBias: 1
       falloffOffset: 0
       transitionWidth: 0
-    lodInstanceCapacityOverride: 02000000010000006d0000004a00000076000000
+    lodInstanceCapacityOverride: 0c000000030000006d0000004a00000090000000
     autoThinning: 1
     autoStartDistance: 0
     autoFalloff: 1
@@ -10891,7 +10891,7 @@ MonoBehaviour:
       densityBias: 1
       falloffOffset: 0
       transitionWidth: 0
-    lodInstanceCapacityOverride: 0200000002000000020000000200000002000000
+    lodInstanceCapacityOverride: 080000000b0000000c00000009000000b6000000
     autoThinning: 1
     autoStartDistance: 0
     autoFalloff: 1
@@ -10984,7 +10984,7 @@ MonoBehaviour:
       densityBias: 1
       falloffOffset: 0
       transitionWidth: 0
-    lodInstanceCapacityOverride: 0200000002000000020000000200000002000000
+    lodInstanceCapacityOverride: 120000000200000002000000050000002c000000
     autoThinning: 1
     autoStartDistance: 0
     autoFalloff: 1
@@ -11063,7 +11063,7 @@ MonoBehaviour:
     - 1
     - 1
     lodBandSettings: []
-    lodInstanceCapacityOverride: 000000000000000000000000000000000200000002000000
+    lodInstanceCapacityOverride: 0000000000000000000000000000000033000000cf050000
     autoThinning: 1
     autoStartDistance: 0
     autoFalloff: 0.5
@@ -11166,7 +11166,7 @@ MonoBehaviour:
       densityBias: 1
       falloffOffset: 0
       transitionWidth: 0
-    lodInstanceCapacityOverride: 020000000200000002000000020000000200000002000000
+    lodInstanceCapacityOverride: 030000000300000002000000020000000200000086000000
     autoThinning: 1
     autoStartDistance: 0
     autoFalloff: 1
@@ -11259,7 +11259,7 @@ MonoBehaviour:
       densityBias: 1
       falloffOffset: 0
       transitionWidth: 0
-    lodInstanceCapacityOverride: 0200000002000000020000000200000002000000
+    lodInstanceCapacityOverride: 0300000003000000050000000200000054000000
     autoThinning: 1
     autoStartDistance: 0
     autoFalloff: 1
@@ -11362,7 +11362,7 @@ MonoBehaviour:
       densityBias: 1
       falloffOffset: 0
       transitionWidth: 0
-    lodInstanceCapacityOverride: 020000000200000002000000020000000200000002000000
+    lodInstanceCapacityOverride: 05000000020000000200000002000000020000006b000000
     autoThinning: 1
     autoStartDistance: 0
     autoFalloff: 1

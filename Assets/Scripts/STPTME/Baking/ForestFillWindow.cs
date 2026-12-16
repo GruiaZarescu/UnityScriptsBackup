@@ -49,6 +49,7 @@ public class ForestFillWindow : EditorWindow
         public bool clearExisting = false;   // remove this prototype's trees inside the area first
         public bool clearAll = false;        // remove EVERY prototype's trees inside the zone first (warned)
         public bool edgeFade = true;         // adaptive: cross-fade stitched edges per ZoneEdgeRules
+        public bool textureFade = true;      // adaptive: texture edge rules (fade into / margin from other textures)
         public bool edgeBandOnly = false;    // adaptive: fill only the edge bands (edge mixes, e.g. lemons on Oak|Birch)
         public string edgeBandNeighbour = "";// band-only: only edges towards this key ("Forest/Birch"; "nothing" = no zone; empty = all)
         public int seed = 12345;
@@ -685,7 +686,11 @@ public class ForestFillWindow : EditorWindow
                     if (!now && on) S.textureGuids.Remove(g);
                 }
                 if (S.textureGuids.Count > 0)
+                {
                     S.textureThreshold = EditorGUILayout.Slider(new GUIContent("Threshold", "Combined weight of the ticked layers needed (0.5 = they dominate)."), S.textureThreshold, 0.05f, 1f);
+                    S.textureFade = EditorGUILayout.Toggle(new GUIContent("Texture edge rules", "Adaptive mode: apply the Zone Edge Rules asset's texture rules " +
+                        "(fade INTO e.g. snow over N m, keep a margin from e.g. sand, sharp elsewhere)."), S.textureFade);
+                }
             }
         }
     }
@@ -705,6 +710,35 @@ public class ForestFillWindow : EditorWindow
                 if (l != null) _allowed.Add(l);
             }
         }
+
+        private readonly Dictionary<(Terrain, TerrainLayer), (float[,] w, int res)> _layerCache = new Dictionary<(Terrain, TerrainLayer), (float[,], int)>();
+
+        /// <summary>Weight of one layer at (u, v) on terrain t (0 if the terrain doesn't use it).</summary>
+        public float LayerWeight(Terrain t, float u, float v, TerrainLayer layer)
+        {
+            if (layer == null) return 0f;
+            if (!_layerCache.TryGetValue((t, layer), out var c))
+            {
+                var td = t.terrainData;
+                int res = td.alphamapResolution, li = -1;
+                var layers = td.terrainLayers;
+                for (int i = 0; i < layers.Length; i++) if (layers[i] == layer) { li = i; break; }
+                float[,] w = null;
+                if (li >= 0)
+                {
+                    var a = td.GetAlphamaps(0, 0, res, res);
+                    w = new float[res, res];
+                    for (int y = 0; y < res; y++) for (int x = 0; x < res; x++) w[y, x] = a[y, x, li];
+                }
+                c = (w, res);
+                _layerCache[(t, layer)] = c;
+            }
+            if (c.w == null) return 0f;
+            int px = Mathf.Clamp((int)(u * c.res), 0, c.res - 1), pz = Mathf.Clamp((int)(v * c.res), 0, c.res - 1);
+            return c.w[pz, px];
+        }
+
+        public bool Allows(TerrainLayer l) => l != null && _allowed.Contains(l);
 
         public float Weight(Terrain t, float u, float v)
         {
@@ -764,28 +798,95 @@ public class ForestFillWindow : EditorWindow
         {
             string selfKey = ZoneKey(db, zone);
             float reach = 0f;
-            foreach (var r in rules.rules) if (r != null && r.enabled) reach = Mathf.Max(reach, r.halfWidth);
+            foreach (var r in rules.rules) if (r != null && r.enabled) reach = Mathf.Max(reach, Mathf.Abs(r.halfWidth));
             reach = Mathf.Max(reach, rules.defaultSameTypeHalfWidth) + rules.stitchTolerance + 10f;
             Rect grownA = Rect.MinMaxRect(area.bounds.xMin - reach, area.bounds.yMin - reach, area.bounds.xMax + reach, area.bounds.yMax + reach);
-            var others = new List<(Poly, string)>();
+            var others = new List<(Poly, string, string)>();
             foreach (var z in db.zones)
             {
                 if (z == zone || db.IsLine(z) || z.points == null || z.points.Count < 3) continue;
+                if (S.exclude.Contains(z.name)) continue;   // excluded zones are handled as soft holes below
                 if (!TryPoly(plane, z.points, out var op) || !op.bounds.Overlaps(grownA)) continue;
-                others.Add((op, ZoneKey(db, z)));
+                others.Add((op, ZoneKey(db, z), z.name));
             }
-            edge = new EdgeField(area, selfKey, others, rules);
+            edge = new EdgeField(area, selfKey, zone.name, others, rules);
         }
         if (S.edgeBandOnly && (edge == null || edge.maxW <= 0f)) { _report = "Edge band only: this zone has no faded edges (no rules match, or no Zone Edge Rules asset)."; return; }
         bool bandOnly = S.edgeBandOnly; string bandFilter = S.edgeBandNeighbour;
-        Func<Vector2, float> weightAt = edge != null
+        Func<Vector2, float> zoneWeight = edge != null
             ? (p => edge.Weight(p, bandOnly, bandFilter))
             : (Func<Vector2, float>)(p => area.Contains(p) ? 1f : 0f);
+
+        // Excluded zones: with a matching rule their border fades (w > 0: cross-fade into them, so the
+        // excluded zone's own fill can fade out to meet this one) or keeps a margin (w < 0) instead of a
+        // hard hole. Without a rule, and for lines (roads, rivers), they stay hard holes as before.
+        var softHoles = new List<(Poly poly, float w, Rect reach)>();
+        var hardHoles = new List<Hole>();
+        {
+            var holeRules = rules ?? FindRules();
+            string selfKeyH = ZoneKey(db, zone);
+            foreach (var nme in S.exclude)
+            {
+                var z = db.zones.Find(q => q.name == nme);
+                if (z == null) continue;
+                if (db.IsLine(z))
+                {
+                    if (z.points.Count < 2) continue;
+                    var lineV = new Vector2[z.points.Count]; bool lineOk = true;
+                    for (int li = 0; li < lineV.Length && lineOk; li++) lineOk = plane.Project(z.points[li], out lineV[li]);
+                    if (lineOk) hardHoles.Add(new Hole(lineV, db.WidthOf(z) * 0.5f + S.lineClearance));
+                    continue;
+                }
+                if (z.points.Count < 3 || !TryPoly(plane, z.points, out var hp)) continue;
+                float hw = holeRules != null && (S.edgeFade || bandOnly)
+                    ? holeRules.HalfWidth(selfKeyH, zone.name, ZoneKey(db, z), z.name, false, out _) : 0f;
+                if (hw == 0f) { hardHoles.Add(new Hole(hp)); continue; }
+                float rr = Mathf.Abs(hw) * (hw < 0f ? 1.5f : 1f);
+                var hb = hp.bounds;
+                softHoles.Add((hp, hw, Rect.MinMaxRect(hb.xMin - rr, hb.yMin - rr, hb.xMax + rr, hb.yMax + rr)));
+            }
+        }
+        Func<Vector2, float> weightAt = p =>
+        {
+            float w = zoneWeight(p);
+            if (w < 0.02f) return 0f;
+            foreach (var h in hardHoles) if (h.Contains(p)) return 0f;
+            foreach (var sh in softHoles)
+            {
+                if (!sh.reach.Contains(p)) continue;
+                float d = sh.poly.EdgeDistance(p);
+                float sgn = sh.poly.Contains(p) ? d : -d;   // positive inside the excluded zone (= outside our side)
+                w *= sh.w > 0f ? (sgn >= sh.w ? 0f : ZoneEdgeRules.Fade(sgn, sh.w)) : ZoneEdgeRules.Fade(sgn, sh.w);
+                if (w < 0.02f) return 0f;
+            }
+            return w;
+        };
 
         float g = S.cellSize;
         Rect B = area.bounds;
         if (edge != null && edge.maxW > 0f)
             B = Rect.MinMaxRect(B.xMin - edge.maxW, B.yMin - edge.maxW, B.xMax + edge.maxW, B.yMax + edge.maxW);
+
+        // Texture edge rules: fade INTO another texture (distance > 0) or keep a margin from it (< 0).
+        var texPre = new TextureMask(S.textureGuids);
+        var texRules = new List<ZoneEdgeRules.TextureRule>();
+        float texDominance = 0.5f;
+        if (S.textureFade && texPre.Active)
+        {
+            var tr = FindRules();
+            if (tr != null && tr.textureRules != null)
+            {
+                texDominance = tr.textureDominance;
+                foreach (var r in tr.textureRules)
+                    if (r != null && r.enabled && r.to != null && Mathf.Abs(r.distance) > 0.01f && !texPre.Allows(r.to)
+                        && (r.from == null || texPre.Allows(r.from)))
+                        texRules.Add(r);
+            }
+        }
+        float texMargin = 0f;
+        foreach (var r in texRules) if (r.distance < 0f) texMargin = Mathf.Max(texMargin, -r.distance * 1.5f);
+        if (texMargin > 0f)   // see the other texture a margin beyond the fill area too (beaches just outside the zone)
+            B = Rect.MinMaxRect(B.xMin - texMargin, B.yMin - texMargin, B.xMax + texMargin, B.yMax + texMargin);
         int gw = Mathf.CeilToInt(B.width / g) + 1, gh = Mathf.CeilToInt(B.height / g) + 1;
         long N = (long)gw * gh;
         if (N > 30_000_000L) { _report = $"Mask would be {N / 1e6:F0} M cells — raise 'Mask cell'."; return; }
@@ -794,8 +895,13 @@ public class ForestFillWindow : EditorWindow
         // 1. allowed mask (+ fade weight per cell)
         var allowed = new bool[N];
         var wgt = new float[N];
-        var tex = new TextureMask(S.textureGuids);
+        var tex = texPre;
         int nAllowed = 0;
+        bool useTexRules = texRules.Count > 0;
+        bool anyFadeInto = false; foreach (var r in texRules) if (r.distance > 0f) anyFadeInto = true;
+        bool[] texOkArr = useTexRules ? new bool[N] : null;
+        bool[][] inTo = new bool[texRules.Count][];
+        for (int r = 0; r < texRules.Count; r++) inTo[r] = new bool[N];
         try
         {
             for (int y = 0; y < gh; y++)
@@ -805,20 +911,27 @@ public class ForestFillWindow : EditorWindow
                 for (int x = 0; x < gw; x++)
                 {
                     var p = CellPos(x, y);
+                    long ci = (long)y * gw + x;
                     float wt = weightAt(p);
-                    if (wt < 0.02f) continue;
-                    bool hole = false; foreach (var h in holes) if (h.Contains(p)) { hole = true; break; }
-                    if (hole) continue;
+                    if (wt < 0.02f && !useTexRules) continue;
                     var d = plane.Unproject(p);
                     if (!atlas.DirToFlat(d, out int f, out Vector2 xz)) continue;
                     var t = atlas.TerrainAt(f, xz.x, xz.y);
                     if (t == null) continue;
                     var td = t.terrainData; Vector3 tp = t.GetPosition(), sz = td.size;
                     float u = Mathf.Clamp01((xz.x - tp.x) / sz.x), v = Mathf.Clamp01((xz.y - tp.z) / sz.z);
+                    bool texOk = !tex.Active || tex.Weight(t, u, v) >= S.textureThreshold;
+                    if (useTexRules)
+                    {   // textures are read everywhere in the grid (also outside the zone): margins see a beach just outside it
+                        texOkArr[ci] = texOk;
+                        for (int r = 0; r < texRules.Count; r++)
+                            if (tex.LayerWeight(t, u, v, texRules[r].to) >= texDominance) inTo[r][ci] = true;
+                    }
+                    if (wt < 0.02f) continue;   // zone, edge fade and excluded zones (hard or faded) are all in weightAt
                     float wy = tp.y + td.GetInterpolatedHeight(u, v);
                     if (wy <= S.minY || (S.maxY > 0f && wy > S.maxY)) continue;
                     if (S.maxSlope > 0f && td.GetSteepness(u, v) > S.maxSlope) continue;
-                    if (tex.Active && tex.Weight(t, u, v) < S.textureThreshold) continue;
+                    if (!texOk && !anyFadeInto) continue;   // without a fade-into rule a texture cut is sharp, as before
                     allowed[(long)y * gw + x] = true;
                     wgt[(long)y * gw + x] = wt;
                     nAllowed++;
@@ -826,6 +939,62 @@ public class ForestFillWindow : EditorWindow
             }
         }
         finally { EditorUtility.ClearProgressBar(); }
+
+        // Texture edge rules, applied as a weight on the mask:
+        //  - fade INTO 'to' (d > 0): a cell on 'to' keeps 1 - smoothstep(dist to the fill's own texture / d);
+        //  - margin from 'to' (d < 0): a cell on the fill's texture closer than |d| to 'to' is dropped, then
+        //    ramps back to full over the next |d|/2;
+        //  - a cell on a foreign texture that no fade-into rule covers is dropped (sharp, as without rules).
+        string texReport = "";
+        if (useTexRules)
+        {
+            var notOk = new bool[N];
+            for (long i = 0; i < N; i++) notOk[i] = !texOkArr[i];
+            float[] distToOk = anyFadeInto ? DistanceToForbidden(notOk, gw, gh, g, false) : null;   // on foreign cells: m to own texture
+            var texW = new float[N];
+            for (long i = 0; i < N; i++) texW[i] = texOkArr[i] ? 1f : 0f;
+            var tb = new System.Text.StringBuilder();
+            for (int r = 0; r < texRules.Count; r++)
+            {
+                var rule = texRules[r]; float dd = rule.distance;
+                long hit = 0;
+                if (dd > 0f)
+                {
+                    for (long i = 0; i < N; i++)
+                    {
+                        if (!allowed[i] || texOkArr[i] || !inTo[r][i]) continue;
+                        float tt = Mathf.Clamp01(distToOk[i] / dd);
+                        float w = 1f - tt * tt * (3f - 2f * tt);
+                        if (w > texW[i]) { texW[i] = w; hit++; }
+                    }
+                    tb.Append($"{rule.to.name} fade into {dd:F0} m ({hit * g * g / 1e6f:F2} km²) · ");
+                }
+                else
+                {
+                    var notTo = new bool[N];
+                    for (long i = 0; i < N; i++) notTo[i] = !inTo[r][i];
+                    float[] distTo = DistanceToForbidden(notTo, gw, gh, g, false);   // m to the nearest 'to' cell
+                    float m = -dd;
+                    for (long i = 0; i < N; i++)
+                    {
+                        if (!allowed[i] || !texOkArr[i]) continue;
+                        float dt = distTo[i];
+                        float w = dt < m ? 0f : dt < 1.5f * m ? Smooth01((dt - m) / (0.5f * m)) : 1f;
+                        if (w < 1f) { texW[i] = Mathf.Min(texW[i], w); hit++; }
+                    }
+                    tb.Append($"{rule.to.name} margin {m:F0} m ({hit * g * g / 1e6f:F2} km²) · ");
+                }
+            }
+            nAllowed = 0;
+            for (long i = 0; i < N; i++)
+            {
+                if (!allowed[i]) continue;
+                float w = wgt[i] * texW[i];
+                if (w < 0.02f) { allowed[i] = false; wgt[i] = 0f; continue; }
+                wgt[i] = w; nAllowed++;
+            }
+            texReport = "\nTexture rules: " + tb.ToString().TrimEnd(' ', '·');
+        }
         if (nAllowed == 0) { _report = "Nothing in the zone passes the filters."; return; }
 
         // placed map objects: forbid a disc around each
@@ -984,7 +1153,8 @@ public class ForestFillWindow : EditorWindow
             $"≈ {trees:N0} trees from {_dirs.Count:N0} blotches ({_dirs.Count * 20L / 1024f / 1024f:F1} MB of blotch VRAM), target {target:F3} trees/m².\n" +
             $"Allowed land not reached by any stand: {uncovered * 100f / Mathf.Max(1, nAllowed):F2}%" + (S.singles ? " (filled with single trees)." : ".") + "\n" +
             $"Stands reach at most {S.tolerance:F1} m past the allowed area. {sw.Elapsed.TotalSeconds:F1} s." +
-            EdgeReport(edge);
+            EdgeReport(edge) + texReport +
+            (softHoles.Count > 0 ? $"\nExcluded zones fading/keeping out per rules: {softHoles.Count}." : "");
         SceneView.RepaintAll();
     }
 
@@ -1029,7 +1199,7 @@ public class ForestFillWindow : EditorWindow
         public readonly float maxW;
         public readonly Dictionary<string, float> metres = new Dictionary<string, float>();   // rule label -> border length
 
-        public EdgeField(Poly area, string selfKey, List<(Poly poly, string key)> others, ZoneEdgeRules rules)
+        public EdgeField(Poly area, string selfKey, string selfName, List<(Poly poly, string key, string name)> others, ZoneEdgeRules rules)
         {
             _area = area;
             var v = area.v; int n = v.Length;
@@ -1049,7 +1219,7 @@ public class ForestFillWindow : EditorWindow
                 for (int j = 0; j < m; j++)
                 {
                     Vector2 q = a + dir * Mathf.Min(len, (j + 0.5f) * len / m);
-                    string key = null; float bestD = float.MaxValue;
+                    string key = null, oname = null; float bestD = float.MaxValue;
                     foreach (var o in others)
                     {
                         var ob = o.poly.bounds;
@@ -1057,11 +1227,11 @@ public class ForestFillWindow : EditorWindow
                         float d = o.poly.EdgeDistance(q);
                         if (d > tol || d >= bestD) continue;
                         if (!o.poly.Contains(q + outward * (tol * 1.5f + 0.5f))) continue;   // must lie across the border
-                        bestD = d; key = o.key;
+                        bestD = d; key = o.key; oname = o.name;
                     }
-                    float w = rules.HalfWidth(selfKey, key, out string label);
+                    float w = rules.HalfWidth(selfKey, selfName, key, oname, true, out string label);
                     _w[i][j] = w; _key[i][j] = key;
-                    if (w > 0f)
+                    if (w != 0f)
                     {
                         metres.TryGetValue(label, out float acc); metres[label] = acc + len / m;
                         if (w > maxW) maxW = w;
@@ -1093,7 +1263,7 @@ public class ForestFillWindow : EditorWindow
             Query(p, out float s, out float w, out string key);
             if (bandOnly)
             {
-                if (w <= 0f || Mathf.Abs(s) >= w) return 0f;
+                if (w <= 0f || Mathf.Abs(s) >= w) return 0f;   // keep-out edges have no band
                 if (!string.IsNullOrEmpty(bandFilter))
                 {
                     bool nothing = string.Equals(bandFilter.Trim(), "nothing", StringComparison.OrdinalIgnoreCase);
@@ -1102,7 +1272,7 @@ public class ForestFillWindow : EditorWindow
                 return 1f - Mathf.Abs(s) / w;
             }
             if (s > 0f && (w <= 0f || s >= w)) return 0f;
-            return w > 0f ? ZoneEdgeRules.Fade(s, w) : 1f;
+            return w != 0f ? ZoneEdgeRules.Fade(s, w) : 1f;   // w < 0: keep-out margin inside the own zone
         }
     }
 
@@ -1153,7 +1323,11 @@ public class ForestFillWindow : EditorWindow
 
     /// <summary>Exact Euclidean distance (m) from each cell to the nearest forbidden cell
     /// (Felzenszwalb–Huttenlocher, two 1-D passes). Cells outside the grid count as forbidden.</summary>
-    private static float[] DistanceToForbidden(bool[] allowed, int gw, int gh, float g)
+    private static float Smooth01(float t) { t = Mathf.Clamp01(t); return t * t * (3f - 2f * t); }
+
+    /// <param name="outsideForbidden">true (default): beyond the grid counts as forbidden. false: the grid
+    /// edge is neutral (distances only to real forbidden cells; none at all = very large).</param>
+    private static float[] DistanceToForbidden(bool[] allowed, int gw, int gh, float g, bool outsideForbidden = true)
     {
         const double INF = 1e12;                       // > any squared distance in cells, exact in double
         long N = (long)gw * gh;
@@ -1188,18 +1362,18 @@ public class ForestFillWindow : EditorWindow
         // columns, padded with a forbidden cell beyond each end (outside the grid = forbidden)
         for (int x = 0; x < gw; x++)
         {
-            line[0] = 0.0;
+            line[0] = outsideForbidden ? 0.0 : INF;
             for (int y = 0; y < gh; y++) line[y + 1] = f2[(long)y * gw + x];
-            line[gh + 1] = 0.0;
+            line[gh + 1] = outsideForbidden ? 0.0 : INF;
             Pass(gh + 2);
             for (int y = 0; y < gh; y++) f2[(long)y * gw + x] = outl[y + 1];
         }
         // rows
         for (int y = 0; y < gh; y++)
         {
-            line[0] = 0.0;
+            line[0] = outsideForbidden ? 0.0 : INF;
             for (int x = 0; x < gw; x++) line[x + 1] = f2[(long)y * gw + x];
-            line[gw + 1] = 0.0;
+            line[gw + 1] = outsideForbidden ? 0.0 : INF;
             Pass(gw + 2);
             for (int x = 0; x < gw; x++) f2[(long)y * gw + x] = outl[x + 1];
         }
@@ -1349,7 +1523,12 @@ public class ForestFillWindow : EditorWindow
         if (own && !S.clearExisting && !S.clearAll) return false;
         var d = atlas.FlatToDir(f, tp.x + tr.position.x * sz.x, tp.z + tr.position.z * sz.z);
         if (!plane.Project(d, out var p)) return false;
-        if (own ? !inRegion(p) : !area.Contains(p)) return false;
+        if (own)
+        {
+            if (!inRegion(p)) return false;
+            if (_regionTest != null) return true;   // the preview region already accounts for excluded zones
+        }
+        else if (!area.Contains(p)) return false;
         foreach (var h in holes) if (h.Contains(p)) return false;
         return true;
     }
