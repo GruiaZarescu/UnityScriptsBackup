@@ -28,6 +28,7 @@ public class ZonePlannerWindow : EditorWindow
 
     [SerializeField] private ZoneDatabase database;
     [SerializeField] private int selected = -1;
+    [System.NonSerialized] private int _detailsShownFor = int.MinValue;   // zone the 'Selected zone' fields last showed
     [SerializeField] private float seaLevel = 1000f;
     private static bool EditZones { get => EditorPrefs.GetBool("STPTME.Zones.edit", true); set => EditorPrefs.SetBool("STPTME.Zones.edit", value); }
     [SerializeField] private Vector2 scroll;
@@ -227,6 +228,18 @@ public class ZonePlannerWindow : EditorWindow
         }
 
         // Selected zone details
+        // IMGUI keeps a focused text field's edit buffer when the zone behind it changes: the fields would
+        // keep showing (and could write!) the previous zone's text. Drop focus whenever the selection moves.
+        if (selected != _detailsShownFor)
+        {
+            if (_detailsShownFor != int.MinValue)
+            {
+                GUIUtility.keyboardControl = 0;
+                EditorGUIUtility.editingTextField = false;
+                GUI.FocusControl(null);
+            }
+            _detailsShownFor = selected;
+        }
         if (selected >= 0 && selected < database.zones.Count)
         {
             var z = database.zones[selected];
