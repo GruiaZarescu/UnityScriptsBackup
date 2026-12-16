@@ -57,11 +57,23 @@ public class ZoneEdgeRules : ScriptableObject
         public TerrainLayer from;
         [Tooltip("The other texture (not ticked in the fill).")]
         public TerrainLayer to;
+        [Tooltip("Only for fills of these zones: \"Type\", \"Type/Variant\" or an exact zone name, several separated by commas " +
+                 "(e.g. \"Forest/Fir\" or \"Forest/Fir, Forest/Dark\"). Empty = every fill.")]
+        public string appliesTo = "";
         [Tooltip("> 0: fade INTO 'to' over this many metres (density 100% on the border -> 0%).\n" +
                  "< 0: keep this margin (m) away from 'to' (no trees closer, soft ramp over the next half margin).\n" +
                  "0: sharp (same as no rule).")]
         public float distance;
         [TextArea(1, 3)] public string notes = "";
+
+        /// <summary>Does this rule apply to a fill of the zone with this key ("Type/Variant") and name?</summary>
+        public bool AppliesTo(string zoneKey, string zoneName)
+        {
+            if (string.IsNullOrWhiteSpace(appliesTo)) return true;
+            foreach (var part in appliesTo.Split(','))
+                if (!string.IsNullOrWhiteSpace(part) && MatchesZone(part.Trim(), zoneKey, zoneName)) return true;
+            return false;
+        }
     }
 
     [Tooltip("A cell counts as the 'to' texture where that layer weighs at least this much.")]

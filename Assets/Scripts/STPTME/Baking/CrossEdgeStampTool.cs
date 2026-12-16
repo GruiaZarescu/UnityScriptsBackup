@@ -128,7 +128,11 @@ public class CrossEdgeStampTool : TerrainPaintTool<CrossEdgeStampTool>
         if (!tex.EndsWith(suffix) || us < 0 || _customSize <= 0f) return;
         string piece = tex.Substring(us + 1, tex.Length - us - 1 - suffix.Length);
         var db = AssetDatabase.LoadAssetAtPath<RealWorldGeoref>("Assets/Resources/RealWorldGeoref.asset");
-        var p = db != null ? db.Find(piece) : null;
+        // Pieces are named either after the part past the prefix (stockholm_city → city) or the whole
+        // brush name (pig_island_height → pig_island).
+        string whole = tex.Substring(0, tex.Length - suffix.Length);
+        var p = db != null ? (db.Find(whole) ?? db.Find(piece)) : null;
+        if (p != null) piece = p.name;
         if (p == null)
         {
             Debug.LogWarning($"[CrossEdgeStamp] '{tex}' looks like a georeferenced brush, but piece '{piece}' isn't in " +

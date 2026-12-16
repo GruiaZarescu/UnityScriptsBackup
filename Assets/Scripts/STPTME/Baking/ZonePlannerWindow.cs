@@ -38,6 +38,11 @@ public class ZonePlannerWindow : EditorWindow
     [SerializeField] private int typeFilter = -1;        // bit per type index (-1 = all)
     [SerializeField] private int visFilter;              // 0 all, 1 shown only, 2 hidden only
     [SerializeField] private int shapeFilter;            // 0 all, 1 areas, 2 lines
+    [SerializeField] private bool corridorFold;
+    [SerializeField] private float corridorWidth = 200f;
+    [SerializeField] private int corridorType;           // Forest
+    [SerializeField] private string corridorVariant = "Swamp Jungle";
+    [SerializeField] private bool corridorNetwork = true;
     private static readonly string[] VisFilterNames = { "Shown + hidden", "Shown", "Hidden" };
     private static readonly string[] ShapeFilterNames = { "Areas + lines", "Areas", "Lines" };
 
@@ -282,6 +287,7 @@ public class ZonePlannerWindow : EditorWindow
                         SceneView.RepaintAll();
                     }
                 }
+            if (isLine) CorridorGUI(z, typeNames, R);
             using (new EditorGUILayout.HorizontalScope())
             {
                 if (GUILayout.Button("Deselect")) { selected = -1; SceneView.RepaintAll(); }
@@ -328,6 +334,86 @@ public class ZonePlannerWindow : EditorWindow
         foreach (var term in search.Split(new[] { ' ' }, System.StringSplitOptions.RemoveEmptyEntries))
             if (hay.IndexOf(term, System.StringComparison.OrdinalIgnoreCase) < 0) return false;
         return true;
+    }
+
+    // ═══════════════════════════════ corridor from line ═══════════════════════════════
+
+    private void CorridorGUI(ZoneDatabase.Zone z, string[] typeNames, float R)
+    {
+        corridorFold = EditorGUILayout.Foldout(corridorFold, new GUIContent("Corridor from line",
+            "Make an area zone hugging this line (e.g. swamp jungle along a river). Exclude the river itself in Forest Fill " +
+            "to keep the river bed clear."), true);
+        if (!corridorFold) return;
+        EditorGUI.indentLevel++;
+        corridorWidth = Mathf.Max(1f, EditorGUILayout.FloatField(new GUIContent("Total width (m)", "Full width across the line: half on each side."), corridorWidth));
+        corridorType = EditorGUILayout.Popup("Zone type", Mathf.Clamp(corridorType, 0, typeNames.Length - 1), typeNames);
+        corridorVariant = EditorGUILayout.TextField(new GUIContent("Mix / variant", "Forest variant of the new zone, e.g. Swamp Jungle."), corridorVariant);
+        corridorNetwork = EditorGUILayout.Toggle(new GUIContent("Whole connected network",
+            "Also wrap every line of the same type that touches this one (tributaries, other river pieces), merged into one zone."), corridorNetwork);
+        bool lineType = database.IsLineType(corridorType);
+        if (lineType) EditorGUILayout.HelpBox("Pick an area type for the corridor.", MessageType.Warning);
+        using (new EditorGUI.DisabledScope(lineType || z.points.Count < 2))
+            if (GUILayout.Button("Create corridor zone")) CreateCorridor(z, R);
+        EditorGUI.indentLevel--;
+    }
+
+    private void CreateCorridor(ZoneDatabase.Zone z, float R)
+    {
+        var members = new List<ZoneDatabase.Zone> { z };
+        if (corridorNetwork)
+        {
+            // Grow through lines of the same type whose points come within their widths of a member.
+            bool grew = true;
+            while (grew)
+            {
+                grew = false;
+                foreach (var o in database.zones)
+                {
+                    if (members.Contains(o) || o.type != z.type || !database.IsLine(o) || o.points.Count < 2) continue;
+                    foreach (var m in members)
+                    {
+                        float reach = (database.WidthOf(m) + database.WidthOf(o)) * 0.5f + 5f;
+                        bool touch = false;
+                        foreach (var p in o.points) if (ZoneDatabase.AngleToLine(m, p) * R <= reach) { touch = true; break; }
+                        if (!touch) foreach (var p in m.points) if (ZoneDatabase.AngleToLine(o, p) * R <= reach) { touch = true; break; }
+                        if (touch) { members.Add(o); grew = true; break; }
+                    }
+                }
+            }
+        }
+        var lines = members.ConvertAll(m => m.points);
+        List<List<Vector3>> polys;
+        string info;
+        try
+        {
+            EditorUtility.DisplayProgressBar("Corridor", "Building the corridor…", 0.5f);
+            polys = ZoneCorridor.Build(lines, corridorWidth, R, out info);
+        }
+        finally { EditorUtility.ClearProgressBar(); }
+        if (polys.Count == 0) { EditorUtility.DisplayDialog("Corridor", "No corridor made: " + info, "OK"); return; }
+
+        Undo.RecordObject(database, "Corridor from line");
+        string baseName = $"{z.name} {corridorVariant}".Trim();
+        int first = database.zones.Count;
+        for (int i = 0; i < polys.Count; i++)
+        {
+            string nm = polys.Count > 1 ? $"{baseName} {i + 1}" : baseName;
+            int dup = 2;
+            while (database.zones.Exists(x => x.name == nm)) nm = $"{baseName} ({dup++})";
+            database.zones.Add(new ZoneDatabase.Zone
+            {
+                name = nm,
+                type = corridorType,
+                variant = corridorVariant,
+                notes = $"Corridor {corridorWidth:0.#} m around: {string.Join(", ", members.ConvertAll(m => m.name))}",
+                points = polys[i],
+            });
+        }
+        selected = first;
+        EditorUtility.SetDirty(database);
+        ZoneOverlay.InvalidateCache();
+        SceneView.RepaintAll();
+        Debug.Log($"[ZonePlanner] Corridor around {members.Count} line(s): {info}.");
     }
 
     private void SetHidden(List<int> indices, bool hidden, bool record = true)

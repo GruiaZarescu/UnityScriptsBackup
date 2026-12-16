@@ -3,15 +3,21 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// Links real-world coordinates to stamped 1:1 terrain pieces (Stockholm). Each piece is a
-/// heightmap brush cut from SWEREF99 TM (EPSG:3006) data, stamped with the Cross-Edge Stamp
-/// tool: brush pixel → stamp-local metres → Lambert azimuthal equal-area around the stamp
-/// centre → sphere direction. The only unknowns are the stamp centre and rotation; they are
-/// stored as one rotation ('frame') fitted from control points (real lat/lon ↔ picked spot).
+/// Links real-world coordinates to stamped terrain pieces. Each piece is a heightmap brush,
+/// stamped with the Cross-Edge Stamp tool: brush pixel → stamp-local metres → Lambert azimuthal
+/// equal-area around the stamp centre → sphere direction. The only unknowns are the stamp centre
+/// and rotation (plus its size, optionally); they are stored as one rotation ('frame') fitted from
+/// control points (real lat/lon ↔ picked spot).
 ///
-///   RealToDir(piece, E, N)        SWEREF metres → sphere direction
-///   LatLonToSweref(lat, lon)      WGS84 (Google Maps / OSM) → SWEREF99 TM
-///   TryLatLonToDir(name, lat, lon, out dir)
+/// Two kinds of piece ('projection'):
+///   0  SWEREF99 TM 1:1 (Stockholm): brush coordinates = SWEREF metres.
+///   1  UTM + lens warp (Pig Island = Lefkada, Pigus Islandus = Kauai): lat/lon → UTM → minus the
+///      island centroid → the warp script's forward() (base scale + 1:1 lenses) → brush coordinates
+///      (planet metres). Exactly the mapping the heightmap was made with.
+///
+///   RealXY(piece, lat, lon)       WGS84 → the piece's brush coordinates
+///   RealToDir(piece, E, N)        brush coordinates → sphere direction
+///   TryLatLonToDir(lat, lon, out dir, out piece)
 /// </summary>
 [CreateAssetMenu(menuName = "STPTME/Real World Georef", fileName = "RealWorldGeoref")]
 public class RealWorldGeoref : ScriptableObject
@@ -35,6 +41,23 @@ public class RealWorldGeoref : ScriptableObject
         [Tooltip("The value typed into Custom Size when stamping.")] public float customSize;
         [Tooltip("The Sea Level typed into the stamp tool.")] public float seaLevel = 1000f;
 
+        [Tooltip("0 = SWEREF99 TM 1:1 (Stockholm). 1 = UTM + lens warp (scaled islands, from the warp script).")]
+        public int projection;
+        public int utmZone;
+        public bool utmSouth;
+        [Tooltip("Warp origin: the island polygon's centroid, UTM metres.")] public double originX, originY;
+        [Tooltip("Base (linear) scale of the warp.")] public double warpScale = 1.0;
+        public List<Lens> lenses = new List<Lens>();
+        [Tooltip("Warp only: the island polygon in brush coordinates. Imports drop anything outside it (mainland, cropped-away land).")]
+        public List<Vector2> clip = new List<Vector2>();
+        [Tooltip("Also fit the stamp's size from the control points (needs ≥ 3). For pieces whose Custom Size isn't known for sure.")]
+        public bool fitSize;
+        [Tooltip("The stamp's Height (m) — the warp report's value (sea depth + highest point). Used by Refine against terrain.")]
+        public float stampHeight;
+        [Tooltip("Placement refined by matching the brush's coast to the terrain (Georeference window).")]
+        public bool terrainFitted;
+        public float terrainMismatch;
+
         public List<ControlPoint> points = new List<ControlPoint>();
         public bool solved;
         [Tooltip("Placement recorded by the stamp tool itself (exact). Control points then only verify it.")]
@@ -43,6 +66,10 @@ public class RealWorldGeoref : ScriptableObject
         public Quaternion frame = Quaternion.identity;
         public float rms;
     }
+
+    /// <summary>A 1:1 area of the warp: real size inside r1, ramping to the base scale over W (metres, relative to the origin).</summary>
+    [Serializable]
+    public class Lens { public string name; public double cx, cy, r1, W; }
 
     [Serializable] private class JsonFile { public string crs; public List<Piece> pieces; }
 
@@ -54,28 +81,90 @@ public class RealWorldGeoref : ScriptableObject
     public static double BrushFraction(Piece p, double e, double n) =>
         Math.Max(Math.Abs(e - p.centreE), Math.Abs(n - p.centreN)) / (p.brushExtent * 0.5);
 
-    /// <summary>The placed piece whose brush contains the point most centrally (null if none does).</summary>
-    public Piece BestPieceFor(double e, double n)
+    /// <summary>Lat/lon → planet direction using the placed piece whose brush holds it most centrally.</summary>
+    public bool TryLatLonToDir(double lat, double lon, out Vector3 dir, out Piece piece)
     {
-        Piece best = null; double bestF = 1.0;
+        dir = default; piece = null;
+        double bestF = 1.0, be = 0, bn = 0;
         foreach (var p in pieces)
         {
             if (!p.solved) continue;
+            RealXY(p, lat, lon, out double e, out double n);
             double f = BrushFraction(p, e, n);
-            if (f < bestF) { bestF = f; best = p; }
+            if (f < bestF) { bestF = f; piece = p; be = e; bn = n; }
         }
-        return best;
+        if (piece == null) return false;
+        dir = RealToDir(piece, be, bn);
+        return true;
     }
 
-    /// <summary>Lat/lon → planet direction using the right piece automatically.</summary>
-    public bool TryLatLonToDir(double lat, double lon, out Vector3 dir, out Piece piece)
+    /// <summary>WGS84 lat/lon → the piece's brush coordinates (SWEREF metres, or warped planet metres).</summary>
+    public static void RealXY(Piece p, double lat, double lon, out double e, out double n)
     {
-        dir = default;
-        LatLonToSweref(lat, lon, out double e, out double n);
-        piece = BestPieceFor(e, n);
-        if (piece == null) return false;
-        dir = RealToDir(piece, e, n);
-        return true;
+        if (p.projection == 1)
+        {
+            LatLonToUtm(lat, lon, p.utmZone, p.utmSouth, out double x, out double y);
+            Warp(p, x - p.originX, y - p.originY, out e, out n);
+        }
+        else LatLonToSweref(lat, lon, out e, out n);
+    }
+
+    /// <summary>Is a brush coordinate inside the piece's clip outline (always true without one)?</summary>
+    public static bool InsideClip(Piece p, double e, double n)
+    {
+        var c = p.clip;
+        if (c == null || c.Count < 3) return true;
+        bool inside = false;
+        for (int i = 0, j = c.Count - 1; i < c.Count; j = i++)
+        {
+            double xi = c[i].x, yi = c[i].y, xj = c[j].x, yj = c[j].y;
+            if ((yi > n) != (yj > n) && e < (xj - xi) * (n - yi) / (yj - yi) + xi) inside = !inside;
+        }
+        return inside;
+    }
+
+    // ─────────────────────────── lens warp (port of the warp script's forward()) ───────────────────────────
+
+    private static double Smooth(double t) { t = Math.Max(0, Math.Min(1, t)); return t * t * (3 - 2 * t); }
+    private static double ISmooth(double t) { t = Math.Max(0, Math.Min(1, t)); return t * t * t - 0.5 * t * t * t * t; }
+
+    private static double RadialG(double r, Lens L, double s)
+    {
+        double r1 = L.r1, w = L.W;
+        if (r <= r1) return r;
+        if (r <= r1 + w) { double x = r - r1; return r1 + x - (1 - s) * w * ISmooth(x / w); }
+        return r1 + w - 0.5 * (1 - s) * w + s * (r - r1 - w);
+    }
+
+    /// <summary>Real metres (relative to the warp origin) → brush/planet metres.</summary>
+    public static void Warp(Piece p, double X, double Y, out double FX, out double FY)
+    {
+        double s = p.warpScale;
+        FX = s * X; FY = s * Y;
+        var ls = p.lenses;
+        if (ls == null) return;
+        for (int i = 0; i < ls.Count; i++)
+        {
+            var L = ls[i];
+            double dx = X - L.cx, dy = Y - L.cy;
+            double r = Math.Sqrt(dx * dx + dy * dy), rs = Math.Max(r, 1e-6);
+            double ux = dx / rs, uy = dy / rs;
+            for (int j = 0; j < ls.Count; j++)
+            {
+                if (j == i) continue;
+                var O = ls[j];
+                double ox = O.cx - L.cx, oy = O.cy - L.cy, on = Math.Sqrt(ox * ox + oy * oy);
+                ox /= on; oy /= on;
+                double rin = O.r1 + O.W;
+                double d = Math.Sqrt((X - O.cx) * (X - O.cx) + (Y - O.cy) * (Y - O.cy));
+                double w = Smooth((2.0 * rin - d) / rin);
+                ux += (ox - ux) * w; uy += (oy - uy) * w;
+                double nn = Math.Max(Math.Sqrt(ux * ux + uy * uy), 1e-9);
+                ux /= nn; uy /= nn;
+            }
+            double e = RadialG(r, L, s) - s * r;
+            FX += e * ux; FY += e * uy;
+        }
     }
 
     public Piece Find(string name) => pieces.Find(p => string.Equals(p.name, name, StringComparison.OrdinalIgnoreCase));
@@ -92,6 +181,13 @@ public class RealWorldGeoref : ScriptableObject
             p.centreE = src.centreE; p.centreN = src.centreN; p.brushExtent = src.brushExtent;
             p.brushPixels = src.brushPixels > 1 ? src.brushPixels : 4096;
             p.customSize = src.customSize; p.seaLevel = src.seaLevel;
+            p.projection = src.projection; p.utmZone = src.utmZone; p.utmSouth = src.utmSouth;
+            p.originX = src.originX; p.originY = src.originY;
+            p.warpScale = src.warpScale > 0 ? src.warpScale : 1.0;
+            p.lenses = src.lenses ?? new List<Lens>();
+            p.clip = src.clip ?? new List<Vector2>();
+            if (src.fitSize) p.fitSize = true;
+            if (src.stampHeight > 0) p.stampHeight = src.stampHeight;
         }
         return f.pieces.Count;
     }
@@ -129,23 +225,51 @@ public class RealWorldGeoref : ScriptableObject
         dir = default;
         var p = Find(pieceName);
         if (p == null || !p.solved) return false;
-        LatLonToSweref(lat, lon, out double e, out double n);
+        RealXY(p, lat, lon, out double e, out double n);
         dir = RealToDir(p, e, n);
         return true;
     }
 
     // ─────────────────────────── fit from control points ───────────────────────────
 
-    /// <summary>Fits the piece's frame (one 3D rotation) to its control points. Needs ≥ 2.</summary>
+    /// <summary>Fits the piece's frame (one 3D rotation) to its control points. Needs ≥ 2. With fitSize
+    /// and ≥ 3 points, the stamp's size (Custom Size) is fitted too.</summary>
     public bool Solve(Piece p)
     {
         if (p.exact && p.solved) { UpdateResiduals(p); return true; }
+        int picked = p.points.FindAll(c => c.dir.sqrMagnitude > 0.5f).Count;
+        if (p.fitSize && picked >= 3)
+        {
+            // Golden-section search on the size; each step refits the rotation.
+            double start = p.customSize > 0 ? p.customSize : p.brushExtent;
+            double lo = start * 0.6, hi = start * 1.6, g = (Math.Sqrt(5) - 1) / 2;
+            double x1 = hi - g * (hi - lo), x2 = lo + g * (hi - lo);
+            double f1 = RmsAtSize(p, x1), f2 = RmsAtSize(p, x2);
+            for (int it = 0; it < 60 && hi - lo > 0.01; it++)
+            {
+                if (f1 < f2) { hi = x2; x2 = x1; f2 = f1; x1 = hi - g * (hi - lo); f1 = RmsAtSize(p, x1); }
+                else { lo = x1; x1 = x2; f1 = f2; x2 = lo + g * (hi - lo); f2 = RmsAtSize(p, x2); }
+            }
+            p.customSize = (float)(0.5 * (lo + hi));
+        }
+        return FitRotation(p);
+    }
+
+    private double RmsAtSize(Piece p, double size)
+    {
+        p.customSize = (float)size;
+        FitRotation(p);
+        return p.rms;
+    }
+
+    private bool FitRotation(Piece p)
+    {
         var A = new List<Vector3>();
         var D = new List<Vector3>();
         foreach (var c in p.points)
         {
             if (c.dir.sqrMagnitude < 0.5f) continue;
-            LatLonToSweref(c.lat, c.lon, out double e, out double n);
+            RealXY(p, c.lat, c.lon, out double e, out double n);
             A.Add(CanonicalDir(p, e, n));
             D.Add(c.dir.normalized);
         }
@@ -186,7 +310,7 @@ public class RealWorldGeoref : ScriptableObject
         foreach (var c in p.points)
         {
             if (c.dir.sqrMagnitude < 0.5f) { c.residual = 0f; continue; }
-            LatLonToSweref(c.lat, c.lon, out double e, out double n);
+            RealXY(p, c.lat, c.lon, out double e, out double n);
             c.residual = Vector3.Angle(RealToDir(p, e, n), c.dir.normalized) * Mathf.Deg2Rad * (sphereRadius + p.seaLevel);
             sum += c.residual * c.residual; k++;
         }
@@ -208,13 +332,20 @@ public class RealWorldGeoref : ScriptableObject
         return true;
     }
 
-    // ─────────────────────────── WGS84 → SWEREF99 TM ───────────────────────────
+    // ─────────────────────────── WGS84 → SWEREF99 TM / UTM ───────────────────────────
 
-    /// <summary>Gauss-Krüger (Lantmäteriet's formulas), GRS80, central meridian 15°E, k0 0.9996,
-    /// false easting 500 000. Matches GDAL/PROJ to the millimetre.</summary>
-    public static void LatLonToSweref(double latDeg, double lonDeg, out double easting, out double northing)
+    /// <summary>SWEREF99 TM: GRS80, central meridian 15°E, k0 0.9996, false easting 500 000.</summary>
+    public static void LatLonToSweref(double latDeg, double lonDeg, out double easting, out double northing) =>
+        TransverseMercator(latDeg, lonDeg, 6378137.0, 1.0 / 298.257222101, 15.0, 0.9996, 500000.0, 0.0, out easting, out northing);
+
+    /// <summary>WGS84 / UTM zone (EPSG 326zz north, 327zz south).</summary>
+    public static void LatLonToUtm(double latDeg, double lonDeg, int zone, bool south, out double easting, out double northing) =>
+        TransverseMercator(latDeg, lonDeg, 6378137.0, 1.0 / 298.257223563, zone * 6.0 - 183.0, 0.9996, 500000.0, south ? 10000000.0 : 0.0, out easting, out northing);
+
+    /// <summary>Gauss-Krüger (Lantmäteriet's formulas). Matches GDAL/PROJ to the millimetre.</summary>
+    public static void TransverseMercator(double latDeg, double lonDeg, double a, double f, double lon0, double k0, double FE, double FN,
+                                          out double easting, out double northing)
     {
-        const double a = 6378137.0, f = 1.0 / 298.257222101, lon0 = 15.0, k0 = 0.9996, FE = 500000.0;
         double e2 = f * (2 - f), n = f / (2 - f);
         double ar = a / (1 + n) * (1 + n * n / 4 + n * n * n * n / 64);
         double A = e2, B = (5 * e2 * e2 - e2 * e2 * e2) / 6, C = (104 * Math.Pow(e2, 3) - 45 * Math.Pow(e2, 4)) / 120, D = 1237 * Math.Pow(e2, 4) / 1260;
@@ -227,7 +358,7 @@ public class RealWorldGeoref : ScriptableObject
         double xi = Math.Atan(Math.Tan(ps) / Math.Cos(dl));
         double eta = Atanh(Math.Cos(ps) * Math.Sin(dl));
         northing = k0 * ar * (xi + b1 * Math.Sin(2 * xi) * Math.Cosh(2 * eta) + b2 * Math.Sin(4 * xi) * Math.Cosh(4 * eta)
-                              + b3 * Math.Sin(6 * xi) * Math.Cosh(6 * eta) + b4 * Math.Sin(8 * xi) * Math.Cosh(8 * eta));
+                              + b3 * Math.Sin(6 * xi) * Math.Cosh(6 * eta) + b4 * Math.Sin(8 * xi) * Math.Cosh(8 * eta)) + FN;
         easting = k0 * ar * (eta + b1 * Math.Cos(2 * xi) * Math.Sinh(2 * eta) + b2 * Math.Cos(4 * xi) * Math.Sinh(4 * eta)
                              + b3 * Math.Cos(6 * xi) * Math.Sinh(6 * eta) + b4 * Math.Cos(8 * xi) * Math.Sinh(8 * eta)) + FE;
     }

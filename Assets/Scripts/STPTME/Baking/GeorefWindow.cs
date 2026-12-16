@@ -5,7 +5,7 @@ using UnityEditor;
 using UnityEngine;
 
 /// <summary>
-/// Georeference stamped 1:1 pieces (Stockholm): add control points (paste a Google Maps lat/lon,
+/// Georeference stamped pieces (Stockholm 1:1, and the warped islands): add control points (paste a Google Maps lat/lon,
 /// then click the same spot on the terrain), the piece's placement is fitted from them, and any
 /// real coordinate can then be shown / converted (RealWorldGeoref). 2 points work, 3–4 spread
 /// far apart are better; residuals show how well they agree.
@@ -74,7 +74,13 @@ public class GeorefWindow : EditorWindow
         // Import the pieces' real-world frames (from the stamp script).
         using (new EditorGUILayout.HorizontalScope())
         {
-            JsonPath = EditorGUILayout.TextField(new GUIContent("Pieces JSON", "stockholm_georef.json next to the brushes."), JsonPath);
+            JsonPath = EditorGUILayout.TextField(new GUIContent("Pieces JSON",
+                "stockholm_georef.json next to the Stockholm brushes, or islands_georef.json (rasters_EUDTM) for Pig Island / Pigus Islandus."), JsonPath);
+            if (GUILayout.Button("…", GUILayout.Width(24)))
+            {
+                string pick = EditorUtility.OpenFilePanel("Pieces JSON", Path.GetDirectoryName(JsonPath), "json");
+                if (!string.IsNullOrEmpty(pick)) JsonPath = pick;
+            }
             if (GUILayout.Button("Import", GUILayout.Width(60)))
             {
                 if (!File.Exists(JsonPath)) EditorUtility.DisplayDialog("Georeference", "File not found:\n" + JsonPath, "OK");
@@ -99,7 +105,26 @@ public class GeorefWindow : EditorWindow
         if (np != piece) { piece = np; _pickIndex = -1; SceneView.RepaintAll(); }
         var P = db.pieces[Mathf.Clamp(piece, 0, db.pieces.Count - 1)];
 
-        EditorGUILayout.LabelField($"Brush centre E {P.centreE:F1}  N {P.centreN:F1}  ·  {P.brushExtent:F1} m  ·  Custom Size {P.customSize}  ·  sea {P.seaLevel}", EditorStyles.miniLabel);
+        if (P.projection == 1)
+        {
+            EditorGUILayout.LabelField($"UTM zone {P.utmZone}{(P.utmSouth ? "S" : "N")} + warp · base scale {P.warpScale:F4}" +
+                                       (P.lenses.Count > 0 ? $" · 1:1 areas: {string.Join(", ", P.lenses.ConvertAll(l => l.name))}" : "") +
+                                       $" · brush {P.brushExtent:F0} m", EditorStyles.miniLabel);
+            EditorGUI.BeginChangeCheck();
+            float cs = EditorGUILayout.FloatField(new GUIContent("Custom Size used (m)",
+                "The Custom Size typed into the Cross-Edge Stamp when this island was stamped (the report's value). Fitted when 'Fit size' is on."), P.customSize);
+            bool fs = EditorGUILayout.Toggle(new GUIContent("Fit size from points",
+                "Not sure of the size the island was stamped at? With 3+ points the size is fitted too, and shown above."), P.fitSize);
+            if (EditorGUI.EndChangeCheck())
+            {
+                Undo.RecordObject(db, "Georef size");
+                P.customSize = Mathf.Max(1f, cs); P.fitSize = fs;
+                db.Solve(P);
+                EditorUtility.SetDirty(db);
+            }
+        }
+        else
+            EditorGUILayout.LabelField($"Brush centre E {P.centreE:F1}  N {P.centreN:F1}  ·  {P.brushExtent:F1} m  ·  Custom Size {P.customSize}  ·  sea {P.seaLevel}", EditorStyles.miniLabel);
 
         // Control points
         EditorGUILayout.Space();
@@ -148,7 +173,7 @@ public class GeorefWindow : EditorWindow
         EditorGUILayout.LabelField("Label · \"lat, lon\" (Google Maps: right-click a spot → click the numbers to copy)", EditorStyles.miniLabel);
         foreach (var c in P.points)
         {
-            RealWorldGeoref.LatLonToSweref(c.lat, c.lon, out double ce, out double cn);
+            RealWorldGeoref.RealXY(P, c.lat, c.lon, out double ce, out double cn);
             if (RealWorldGeoref.BrushFraction(P, ce, cn) > 1.0)
             {
                 EditorGUILayout.HelpBox($"'{c.label}' is outside {P.name}'s brush — it belongs to another piece (pick that piece above).", MessageType.Warning);
@@ -170,11 +195,16 @@ public class GeorefWindow : EditorWindow
         }
         else if (P.solved)
         {
-            EditorGUILayout.HelpBox($"Fitted from {P.points.FindAll(c => c.dir.sqrMagnitude > 0.5f).Count} points · RMS {P.rms:F2} m. " +
-                                    "Under ~2 m is as good as Google imagery allows; a single big residual = a mis-click or wrong spot.", MessageType.None);
+            EditorGUILayout.HelpBox($"Fitted from {P.points.FindAll(c => c.dir.sqrMagnitude > 0.5f).Count} points · RMS {P.rms:F2} m" +
+                                    (P.projection == 1 && P.fitSize ? $" · size {P.customSize:F0} m" : "") + ". " +
+                                    (P.projection == 1
+                                        ? "Scaled islands: a few metres is good (a planet metre is several real ones); a single big residual = a mis-click or wrong spot."
+                                        : "Under ~2 m is as good as Google imagery allows; a single big residual = a mis-click or wrong spot."), MessageType.None);
         }
         else
             EditorGUILayout.HelpBox("Add at least 2 picked points (3–4, far apart, is better): sharp quay corners, pier tips, island points.", MessageType.Info);
+
+        if (P.projection == 1) RefineGUI(P);
 
         // Probe
         EditorGUILayout.Space();
@@ -205,6 +235,186 @@ public class GeorefWindow : EditorWindow
         }
         if (!string.IsNullOrEmpty(_probeMsg)) EditorGUILayout.LabelField(_probeMsg, EditorStyles.miniLabel);
         EditorGUILayout.EndScrollView();
+    }
+
+    // ═══════════════════════════════ refine against terrain ═══════════════════════════════
+
+    private void RefineGUI(RealWorldGeoref.Piece P)
+    {
+        EditorGUILayout.Space();
+        EditorGUILayout.LabelField("Refine against terrain", EditorStyles.boldLabel);
+        EditorGUI.BeginChangeCheck();
+        float sh = EditorGUILayout.FloatField(new GUIContent("Stamp Height (m)",
+            "The Height typed into the Cross-Edge Stamp (warp report: sea depth + highest point)."), P.stampHeight);
+        if (EditorGUI.EndChangeCheck()) { Undo.RecordObject(db, "Georef stamp height"); P.stampHeight = Mathf.Max(0f, sh); EditorUtility.SetDirty(db); }
+        var tex = HeightTexture(P);
+        if (tex == null) { EditorGUILayout.HelpBox($"No texture named '{P.name}_height' in the project.", MessageType.Warning); return; }
+        if (P.terrainFitted)
+            EditorGUILayout.LabelField($"Refined against the terrain · coast mismatch {P.terrainMismatch:P1}" +
+                                       (P.points.Count > 0 ? $" · picked points now {P.rms:F1} m RMS off it" : ""), EditorStyles.miniLabel);
+        EditorGUILayout.LabelField("Place it roughly first (2 picked points are enough), then slide/rotate the brush until its coast " +
+                                   "matches the terrain's. Picking a point again refits from points: refine again after.", EditorStyles.wordWrappedMiniLabel);
+        using (new EditorGUI.DisabledScope(!P.solved || P.stampHeight <= 0f || Atlas() == null))
+            if (GUILayout.Button("Refine against terrain", GUILayout.Height(24))) RefineAgainstTerrain(P, tex);
+    }
+
+    private static Texture2D HeightTexture(RealWorldGeoref.Piece P)
+    {
+        foreach (var g in AssetDatabase.FindAssets(P.name + "_height t:Texture2D"))
+        {
+            var t = AssetDatabase.LoadAssetAtPath<Texture2D>(AssetDatabase.GUIDToAssetPath(g));
+            if (t != null && t.name == P.name + "_height") return t;
+        }
+        return null;
+    }
+
+    private static float[] ReadTexture(Texture2D tex)
+    {
+        int W = tex.width, H = tex.height;
+        var rt = RenderTexture.GetTemporary(W, H, 0, RenderTextureFormat.RFloat, RenderTextureReadWrite.Linear);
+        var prev = RenderTexture.active;
+        Graphics.Blit(tex, rt);
+        RenderTexture.active = rt;
+        var t2 = new Texture2D(W, H, TextureFormat.RFloat, false, true);
+        t2.ReadPixels(new Rect(0, 0, W, H), 0, 0);
+        t2.Apply(false);
+        RenderTexture.active = prev;
+        RenderTexture.ReleaseTemporary(rt);
+        var data = t2.GetRawTextureData<float>().ToArray();     // row 0 = bottom (south)
+        DestroyImmediate(t2);
+        return data;
+    }
+
+    private void RefineAgainstTerrain(RealWorldGeoref.Piece P, Texture2D tex)
+    {
+        var atlas = Atlas();
+        float sea = P.seaLevel;
+        float[] hm;
+        try { EditorUtility.DisplayProgressBar("Refine", "Reading the heightmap…", 0f); hm = ReadTexture(tex); }
+        finally { EditorUtility.ClearProgressBar(); }
+        int W = tex.width, H = tex.height;
+        double ext = P.brushExtent, pix = ext / W, x0 = P.centreE - ext * 0.5, y0 = P.centreN - ext * 0.5;
+
+        // Samples near the brush's coast (inland / offshore within 150 m of sea level): that's where a shift shows.
+        var rng = new System.Random(12345);
+        var se = new List<double>(); var sn = new List<double>(); var sh = new List<float>();
+        for (int tries = 0; tries < 2_000_000 && se.Count < 5000; tries++)
+        {
+            int px = rng.Next(W), py = rng.Next(H);
+            float h = hm[py * W + px] * P.stampHeight;
+            if (Mathf.Abs(h - sea) > 150f) continue;
+            double e = x0 + (px + 0.5) * pix, n = y0 + (py + 0.5) * pix;
+            if (P.clip != null && P.clip.Count >= 3 && !RealWorldGeoref.InsideClip(P, e, n) && h > sea) continue;
+            se.Add(e); sn.Add(n); sh.Add(h);
+        }
+        if (se.Count < 200) { EditorUtility.DisplayDialog("Refine", "Couldn't find the coast in the heightmap: check the Stamp Height.", "OK"); return; }
+
+        Quaternion q0 = P.frame;
+        float size0 = P.customSize;
+        int dims = P.fitSize ? 4 : 3;
+        float band = 100f;
+
+        Quaternion Rot(double[] x)
+        {
+            var w = new Vector3((float)x[0], (float)x[1], (float)x[2]);
+            float a = w.magnitude;
+            return a < 1e-12f ? Quaternion.identity : Quaternion.AngleAxis(a * Mathf.Rad2Deg, w / a);
+        }
+
+        double Cost(double[] x)
+        {
+            P.customSize = dims == 4 ? (float)(size0 * System.Math.Exp(x[3])) : size0;
+            Quaternion q = Rot(x) * q0;
+            double sum = 0; int k = 0;
+            for (int i = 0; i < se.Count; i++)
+            {
+                Vector3 d = q * db.CanonicalDir(P, se[i], sn[i]);
+                if (!atlas.DirToFlat(d, out int f, out Vector2 xz)) continue;
+                float th = atlas.SurfaceY(f, xz.x, xz.y) - atlas.faces[f].baseY;
+                // Land shape only (the stamp used Max over sea): heights below sea level count as sea.
+                float a = Mathf.Clamp01((th - sea) / band), b = Mathf.Clamp01((sh[i] - sea) / band);
+                sum += Mathf.Abs(a - b); k++;
+            }
+            return k > 0 ? sum / k : 1.0;
+        }
+
+        double R = db.sphereRadius;
+        var stages = new (float band, double stepM)[] { (120f, 150), (40f, 50), (12f, 15), (4f, 4) };
+        var xBest = new double[dims];
+        double before = 0, cost = 0;
+        try
+        {
+            for (int s = 0; s < stages.Length; s++)
+            {
+                band = stages[s].band;
+                if (s == 0) before = Cost(xBest);
+                if (EditorUtility.DisplayCancelableProgressBar("Refine against terrain", $"Matching the coast (stage {s + 1}/{stages.Length}, {se.Count} samples)…", (s + 0.5f) / stages.Length)) break;
+                var step = new double[dims];
+                for (int i = 0; i < 3; i++) step[i] = stages[s].stepM / R;
+                if (dims == 4) step[3] = stages[s].stepM / P.brushExtent;
+                xBest = NelderMead(Cost, xBest, step, 160, out cost);
+            }
+        }
+        finally { EditorUtility.ClearProgressBar(); }
+
+        // Mismatch as a plain fraction: samples whose land/sea disagrees.
+        band = 0.5f;
+        double frac = Cost(xBest);
+        Undo.RecordObject(db, "Refine against terrain");
+        P.customSize = dims == 4 ? (float)(size0 * System.Math.Exp(xBest[3])) : size0;
+        P.frame = Rot(xBest) * q0;
+        P.terrainFitted = true;
+        P.terrainMismatch = (float)frac;
+        db.UpdateResiduals(P);
+        EditorUtility.SetDirty(db);
+        SceneView.RepaintAll();
+        Debug.Log($"[Georef] '{P.name}' refined against the terrain: cost {before:F3} → {cost:F3}, coast mismatch {frac:P1}" +
+                  (dims == 4 ? $", size {size0:F0} → {P.customSize:F0} m" : "") + $", control points now {P.rms:F1} m RMS off.");
+    }
+
+    /// <summary>Plain Nelder-Mead minimiser.</summary>
+    private static double[] NelderMead(System.Func<double[], double> f, double[] x0, double[] step, int maxEval, out double fBest)
+    {
+        int n = x0.Length;
+        var pts = new double[n + 1][];
+        var val = new double[n + 1];
+        for (int i = 0; i <= n; i++)
+        {
+            pts[i] = (double[])x0.Clone();
+            if (i > 0) pts[i][i - 1] += step[i - 1];
+            val[i] = f(pts[i]);
+        }
+        int evals = n + 1;
+        while (evals < maxEval)
+        {
+            System.Array.Sort(val, pts);
+            var c = new double[n];
+            for (int i = 0; i < n; i++) for (int j = 0; j < n; j++) c[j] += pts[i][j] / n;
+            double[] Along(double t) { var r = new double[n]; for (int j = 0; j < n; j++) r[j] = c[j] + t * (pts[n][j] - c[j]); return r; }
+            var xr = Along(-1); double fr = f(xr); evals++;
+            if (fr < val[0])
+            {
+                var xe = Along(-2); double fe = f(xe); evals++;
+                if (fe < fr) { pts[n] = xe; val[n] = fe; } else { pts[n] = xr; val[n] = fr; }
+            }
+            else if (fr < val[n - 1]) { pts[n] = xr; val[n] = fr; }
+            else
+            {
+                var xc = Along(fr < val[n] ? -0.5 : 0.5); double fc = f(xc); evals++;
+                if (fc < System.Math.Min(fr, val[n])) { pts[n] = xc; val[n] = fc; }
+                else
+                {
+                    for (int i = 1; i <= n; i++)
+                    {
+                        for (int j = 0; j < n; j++) pts[i][j] = pts[0][j] + 0.5 * (pts[i][j] - pts[0][j]);
+                        val[i] = f(pts[i]); evals++;
+                    }
+                }
+            }
+        }
+        System.Array.Sort(val, pts);
+        fBest = val[0];
+        return pts[0];
     }
 
     // ═══════════════════════════════ scene ═══════════════════════════════
@@ -247,7 +457,7 @@ public class GeorefWindow : EditorWindow
             Handles.Label(w, " " + c.label, EditorStyles.whiteBoldLabel);
             if (P.solved)
             {
-                RealWorldGeoref.LatLonToSweref(c.lat, c.lon, out double ce, out double cn);
+                RealWorldGeoref.RealXY(P, c.lat, c.lon, out double ce, out double cn);
                 if (ZoneOverlay.ToFlat(db.RealToDir(P, ce, cn), out Vector3 f))
                 {
                     Handles.color = Color.cyan;
@@ -276,6 +486,21 @@ public class GeorefWindow : EditorWindow
                     if (have && !ZoneOverlay.IsSeamJump(prevD, d, prevW, w)) Handles.DrawAAPolyLine(2f, prevW, w);
                     prevW = w; prevD = d; have = true;
                 }
+            }
+        }
+
+        // Island outline (warped pieces): imports keep only what's inside it.
+        if (P.solved && P.clip != null && P.clip.Count >= 3)
+        {
+            Handles.color = new Color(1f, 0.85f, 0.2f, 0.8f);
+            Vector3 prevW = default, prevD = default; bool have = false;
+            for (int k = 0; k <= P.clip.Count; k++)
+            {
+                var c = P.clip[k % P.clip.Count];
+                Vector3 d = db.RealToDir(P, c.x, c.y);
+                if (!ZoneOverlay.ToFlat(d, out Vector3 w)) { have = false; continue; }
+                if (have && !ZoneOverlay.IsSeamJump(prevD, d, prevW, w)) Handles.DrawAAPolyLine(2f, prevW, w);
+                prevW = w; prevD = d; have = true;
             }
         }
 

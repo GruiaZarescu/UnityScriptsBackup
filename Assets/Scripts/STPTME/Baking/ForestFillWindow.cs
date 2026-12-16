@@ -879,7 +879,7 @@ public class ForestFillWindow : EditorWindow
                 texDominance = tr.textureDominance;
                 foreach (var r in tr.textureRules)
                     if (r != null && r.enabled && r.to != null && Mathf.Abs(r.distance) > 0.01f && !texPre.Allows(r.to)
-                        && (r.from == null || texPre.Allows(r.from)))
+                        && (r.from == null || texPre.Allows(r.from)) && r.AppliesTo(ZoneKey(db, zone), zone.name))
                         texRules.Add(r);
             }
         }
