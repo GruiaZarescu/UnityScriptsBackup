@@ -42,6 +42,7 @@ public class CellObjectReader
         public Quaternion rotation;
         public Vector3    scale;
         public byte       lodLevel; // always 0 — never stored on disk, see MapObjectBaker header
+        public bool       worldFixed; // WorldFixed record: exact authored position/rotation/scale
     }
 
     private struct SubCellEntry
@@ -155,7 +156,7 @@ public class CellObjectReader
                 position = entry.worldPosition,
                 rotation = entry.worldRotation,
                 scale = entry.localScale,
-                lodLevel = 0
+                lodLevel = 0, worldFixed = true
             };
         }
 
@@ -265,7 +266,7 @@ public class CellObjectReader
                         {
                             prototypeIndex = entry.prototypeIndex,
                             position = entry.worldPosition, rotation = entry.worldRotation, scale = entry.localScale,
-                            lodLevel = 0
+                            lodLevel = 0, worldFixed = true
                         }));
                     }
                 }

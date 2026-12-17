@@ -12,6 +12,8 @@ namespace STPTME.MapObjects
         public Vector3 position;
         public Quaternion rotation;
         public Vector3 scale;
+        /// <summary>WorldFixed anchor: position, rotation and scale are used exactly as authored.</summary>
+        public bool worldFixed;
         /// <summary>Database entry id, or 0 if this instance came from a baked file
         /// (baked files carry no live identity — there's nothing to remove/update at runtime).</summary>
         public ulong mapObjectId;
@@ -58,6 +60,7 @@ namespace STPTME.MapObjects
                     position = src.position,
                     rotation = src.rotation,
                     scale = src.scale,
+                    worldFixed = src.worldFixed,
                     mapObjectId = 0
                 };
             }
@@ -123,6 +126,7 @@ namespace STPTME.MapObjects
                     position = entry.worldPosition,
                     rotation = entry.worldRotation,
                     scale = entry.localScale,
+                    worldFixed = entry.anchorMode == MapObjectDatabase.AnchorMode.WorldFixed,
                     mapObjectId = entry.id
                 });
             }

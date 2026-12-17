@@ -63,6 +63,7 @@ namespace STPTME.MapObjects
             var gpuList = new List<BlotchData>((terrainBlotches?.Length ?? 0) + (mapObjects?.Count ?? 0));
             var byChunk = new Dictionary<(int, FaceId), List<BlotchData>>();
 
+            float sphereRadius = TerrainManagementSettings.Instance != null ? TerrainManagementSettings.Instance.sphereRadius : 0f;
             var warnedMissingEntry = new HashSet<int>();
             var warnedClusterMisconfig = new HashSet<int>();
             int droppedMisconfigured = 0;
@@ -156,10 +157,21 @@ namespace STPTME.MapObjects
                     // Shared with ChunkObjectLoader's prefab path so both destinations size it identically.
                     uint seed = BlotchHash.MapObjectSeed(instance.position, instance.prototypeIndex);
 
+                    // World-fixed objects keep their authored altitude (e.g. a cliff piece sunk into a slope):
+                    // store their height above the terrain here, the GPU re-adds it at every LOD. Terrain-
+                    // anchored objects sit on the terrain by construction, so they don't need it.
+                    float? altitude = null;
+                    if (instance.worldFixed && ChunkManager.Instance != null)
+                    {
+                        float terrainH = ChunkManager.Instance.SampleTerrainHeight(addr.packed, addr.face, addr.localXMeters, addr.localZMeters);
+                        altitude = (instance.position - sphereCenter).magnitude - (sphereRadius + terrainH);
+                    }
+
                     BlotchData converted = MapObjectToBlotchConversion.ConvertToBlotch(
                         addr.packed, addr.face, instance.prototypeIndex, entry.conflictCategory,
                         instance.position, instance.rotation, sphereCenter,
-                        addr.localXMeters, addr.localZMeters, chunkSizeMeters, seed);
+                        addr.localXMeters, addr.localZMeters, chunkSizeMeters, seed,
+                        instance.scale, instance.worldFixed, altitude);
                     // Map objects stay per-chunk GameObjects at LOD0 (ProcessCellObjects): the flag
                     // keeps the GPU from also drawing them on LOD0 chunks.
                     converted.packedMeta |= BlotchData.MapObjectFlag;

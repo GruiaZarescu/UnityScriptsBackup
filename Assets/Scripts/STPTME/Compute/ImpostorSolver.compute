@@ -81,6 +81,19 @@ float2 BlotchAuthoredScales(BlotchData bl)
                   DecodeAuthoredScale((bl.packedRotation >> 24) & 0xFFu));
 }
 
+// Map objects only (runtime): explicit up (bit1) and absolute scale (bit2). The up is octahedral 8:8,
+// x in packedMeta bits 23-30, y in the density byte (seedAndDensity bits 16-23). Mirrors BlotchData
+// (HasExplicitUp / ExplicitUp / HasAbsoluteScale) exactly.
+bool BlotchHasExplicitUp(BlotchData bl) { return (bl.packedRotation & 2u) != 0; }
+bool BlotchHasAbsoluteScale(BlotchData bl) { return (bl.packedRotation & 4u) != 0; }
+float3 BlotchExplicitUp(BlotchData bl)
+{
+    float2 e = float2((bl.packedMeta >> 23) & 0xFFu, (bl.seedAndDensity >> 16) & 0xFFu) / 255.0 * 2.0 - 1.0;
+    float3 n = float3(e.x, e.y, 1.0 - abs(e.x) - abs(e.y));
+    if (n.z < 0.0) n.xy = (1.0 - abs(n.yx)) * float2(n.x >= 0.0 ? 1.0 : -1.0, n.y >= 0.0 ? 1.0 : -1.0);
+    return normalize(n);
+}
+
 // Resolves the final quantized rotation for an instance: the blotch's stored explicit yaw
 // if it has one (map objects — fences etc., which need to keep their authored orientation),
 // otherwise the existing hash-derived yaw (terrain trees — random facing looks natural and
@@ -1015,6 +1028,18 @@ float3 BlotchWorldPosDir(float3 instanceDir, uint face,
 
 
 
+// World-fixed map objects (packedRotation bit3): the seed bits hold a signed height above the terrain
+// in 1/64 m. Added to the terrain height of the LOD being drawn (so the object follows the coarse
+// surface the way it sits on the fine one); the prototype's base height offset is not applied to
+// them, matching the LOD0 prefab, which sits exactly at its authored position. Mirrors
+// BlotchData.HasExplicitAltitude / AltitudeOffsetMeters.
+float3 MapObjectAltitude(BlotchData bl, uint protoIdx, float3 wp)
+{
+    if ((bl.packedRotation & 8u) == 0) return wp;
+    float off = (float)(((int)(bl.seedAndDensity << 16)) >> 16) / 64.0 - _ProtoHeightOffsetBuffer[protoIdx].x;
+    return wp + normalize(wp - _SphereCenter) * off;
+}
+
 // ---- Slope alignment ----
 // Octahedral 16:16 packing of a unit vector into the instance's packedUp (0 = no tilt).
 uint PackUnitOct(float3 n)
@@ -1374,8 +1399,8 @@ void CSExpandBlotches(uint3 gid : SV_GroupID, uint3 gtid : SV_GroupThreadID)
             bool haveWp = false;
             if (distLOD)
             {
-                wp = BlotchWorldPosDir(instanceDir, face, base_lx, base_lz, uv_dx, uv_dz,
-                                       chunkLOD, storageSlot, p, bl.chunkPacked);
+                wp = MapObjectAltitude(bl, p, BlotchWorldPosDir(instanceDir, face, base_lx, base_lz, uv_dx, uv_dz,
+                                       chunkLOD, storageSlot, p, bl.chunkPacked));
                 haveWp = true;
                 uint band;
                 if (!SelectLODByDistanceDitheredB2(p, length(wp - _EyePos), pcg_hash(hi + 0x51EDu) / 4294967296.0, band)) continue;
@@ -1399,18 +1424,19 @@ void CSExpandBlotches(uint3 gid : SV_GroupID, uint3 gtid : SV_GroupThreadID)
                 _DebugTraceOutputBuffer[0] = uint4(chunkLOD, selLOD, bucketIdx, _ProtoMaxLODs[p]);
             if (bucketIdx == 0xFFFFFFFF) continue;
 
-            float2 scales = ComputeSizeScales(p, hi) * BlotchAuthoredScales(bl);
+            float2 scales = (BlotchHasAbsoluteScale(bl) ? float2(1.0, 1.0) : ComputeSizeScales(p, hi)) * BlotchAuthoredScales(bl);
             float wMulC = uAuto ? aWidth : WidthMultiplierForLOD(p, selLOD);
             scales.y *= wMulC;   // width only, never height
             if (!haveWp)
-                wp = BlotchWorldPosDir(instanceDir, face, base_lx, base_lz, uv_dx, uv_dz,
-                                       chunkLOD, storageSlot, p, bl.chunkPacked);
+                wp = MapObjectAltitude(bl, p, BlotchWorldPosDir(instanceDir, face, base_lx, base_lz, uv_dx, uv_dz,
+                                       chunkLOD, storageSlot, p, bl.chunkPacked));
             uint shadowG = ShadowGroupFor(p, selLOD, wp);
             bool culled = CullInstance(bucketIdx, p, wp, scales);
             if (culled && shadowG == 0xFFFFFFFFu) continue;   // not visible, casts no needed shadow
 
             uint rotQ = ResolveRotQ(bl, (h1 >> 24) & 0xFFu);
-            uint packedUp = ComputeUpAndLift(SlopeLean(p, wMulC), wp, face, bl.chunkPacked, storageSlot,
+            uint packedUp = BlotchHasExplicitUp(bl) ? PackUnitOct(BlotchExplicitUp(bl))   // placed, tilted map object: its own up, no lift
+                          : ComputeUpAndLift(SlopeLean(p, wMulC), wp, face, bl.chunkPacked, storageSlot,
                                              base_lx, base_lz, uv_dx, uv_dz, chunkLOD, p, wMulC);
             uint meta = PackMeta(p, selLOD, rotQ, 128);
             uint iseed = pcg_hash(hi + 9999);
@@ -1693,19 +1719,19 @@ void CSGenerateDistanceInstances(uint3 gid : SV_GroupID, uint3 gtid : SV_GroupTh
     uint selectedLOD = min(distBandLOD, _ProtoMaxLODs[protoIdx]);
 
     // Survivors only: pay for the height-accurate position.
-    float3 wp = BlotchWorldPosDir(instanceDir, face, base_lx, base_lz, uv_dx, uv_dz,
-                                  chunkLOD, storageSlot, protoIdx, bl.chunkPacked);
+    float3 wp = MapObjectAltitude(bl, protoIdx, BlotchWorldPosDir(instanceDir, face, base_lx, base_lz, uv_dx, uv_dz,
+                                  chunkLOD, storageSlot, protoIdx, bl.chunkPacked));
 
     uint rotQ = ResolveRotQ(bl, (h1 >> 24) & 0xFFu);
     uint bucketIdx = _BucketMap[protoIdx * MAX_BUCKET_LODS + selectedLOD];
     if (bucketIdx == 0xFFFFFFFF) return;
-    float2 scales = ComputeSizeScales(protoIdx, hi) * BlotchAuthoredScales(bl);
+    float2 scales = (BlotchHasAbsoluteScale(bl) ? float2(1.0, 1.0) : ComputeSizeScales(protoIdx, hi)) * BlotchAuthoredScales(bl);
     scales.y *= bandWidthMul;   // width only — height is never scaled by LOD (bands past the last mesh get their own width)
     uint shadowG = ShadowGroupFor(protoIdx, selectedLOD, wp);
     bool culled = CullInstance(bucketIdx, protoIdx, wp, scales);
     if (culled && shadowG == 0xFFFFFFFFu) return;
 
-    uint packedUp = ComputeUpAndLift(SlopeLean(protoIdx, bandWidthMul), wp, face, bl.chunkPacked, storageSlot,
+    uint packedUp = BlotchHasExplicitUp(bl) ? PackUnitOct(BlotchExplicitUp(bl)) : ComputeUpAndLift(SlopeLean(protoIdx, bandWidthMul), wp, face, bl.chunkPacked, storageSlot,
                                      base_lx, base_lz, uv_dx, uv_dz, chunkLOD, protoIdx, bandWidthMul);
     uint meta = PackMeta(protoIdx, selectedLOD, rotQ, 128);
     uint iseed = pcg_hash(hi + 9999);

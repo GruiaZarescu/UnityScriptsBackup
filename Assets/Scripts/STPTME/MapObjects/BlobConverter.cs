@@ -49,7 +49,8 @@ namespace STPTME.MapObjects
         public static bool IsSingleInstance(BlotchData blob)
         {
             // Single instance: radius=0 (no cluster), density=1 (one instance)
-            return blob.RadiusMeters < 0.01f && blob.DensityPerSqM < 1.5f;
+            // Converted map objects are always single; their density byte can hold the explicit up instead.
+            return blob.RadiusMeters < 0.01f && (blob.IsMapObject || blob.DensityPerSqM < 1.5f);
         }
 
         /// <summary>

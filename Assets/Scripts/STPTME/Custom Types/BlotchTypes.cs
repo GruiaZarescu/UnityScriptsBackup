@@ -55,7 +55,7 @@ namespace CustomTypes
         //   bits  6-9:  conflictCategory (see ConflictCategory constants below, values 0-7)
         //   bit  10:    mix             1 = the index field is a ForestMix palette index, not a prototype
         //   bits 11-22: index           prototype index (registry, < MaxPrototypes = 512) or mix index (< 4096)
-        //   bits 23-30: reserved
+        //   bits 23-30: reserved in baked data. Map objects (runtime only) with ExplicitUpFlag: up.x, octahedral 8 bits
         //   bit  31:    mapObject       converted from a MapObjectDatabase object (runtime only, never baked):
         //                               spawned per chunk at LOD0 by ChunkObjectLoader, so the GPU skips it
         //                               on LOD0 chunks and the PrefabBubble ignores it.
@@ -204,6 +204,64 @@ namespace CustomTypes
         public float RadiusMeters => ((seedAndDensity >> 24) & 0xFF) * 0.25f;
 
         public bool HasExplicitRotation => (packedRotation & 1u) != 0;
+
+        // ── Explicit orientation / absolute scale (map objects only, runtime only, never baked) ──
+        // packedRotation bit1: the instance's up is stored (octahedral 8:8: x in packedMeta bits 23-30, y in the
+        //   density byte, seedAndDensity bits 16-23 - a map object's density is never read, its radius is 0).
+        //   The GPU uses it instead of the radial / slope-align up, and the explicit yaw is measured around it.
+        // packedRotation bit2: the authored scale is the whole scale (no prototype size variation on top).
+        // Mirrored by ImpostorSolver.compute BlotchHasExplicitUp / BlotchExplicitUp / BlotchHasAbsoluteScale.
+        public const uint ExplicitUpFlag = 1u << 1;
+        public const uint AbsoluteScaleFlag = 1u << 2;
+        // packedRotation bit3: the seed bits (seedAndDensity 0-15) hold a signed height above the terrain
+        //   in 1/64 m (+-512 m) instead of a seed. World-fixed objects (cliff pieces sunk into a slope) keep
+        //   their authored altitude; the GPU adds it to the terrain height of the LOD it draws at.
+        //   Mirrored by ImpostorSolver.compute MapObjectAltitude.
+        public const uint ExplicitAltitudeFlag = 1u << 3;
+        public bool HasExplicitAltitude => (packedRotation & ExplicitAltitudeFlag) != 0;
+        public float AltitudeOffsetMeters => (short)(seedAndDensity & 0xFFFFu) / 64f;
+
+        public void SetAltitudeOffset(float meters)
+        {
+            int q = Mathf.Clamp(Mathf.RoundToInt(meters * 64f), short.MinValue, short.MaxValue);
+            seedAndDensity = (seedAndDensity & 0xFFFF0000u) | ((uint)q & 0xFFFFu);
+            packedRotation |= ExplicitAltitudeFlag;
+        }
+        public bool HasExplicitUp => (packedRotation & ExplicitUpFlag) != 0;
+        public bool HasAbsoluteScale => (packedRotation & AbsoluteScaleFlag) != 0;
+
+        /// <summary>Octahedral 8:8 quantisation of a unit vector; returns the decoded (quantised) vector too,
+        /// so callers can measure yaw around exactly the up the GPU will use.</summary>
+        public static Vector3 QuantizeUp(Vector3 n, out uint qx, out uint qy)
+        {
+            n /= Mathf.Abs(n.x) + Mathf.Abs(n.y) + Mathf.Abs(n.z);
+            Vector2 e = n.z >= 0f ? new Vector2(n.x, n.y)
+                : new Vector2((1f - Mathf.Abs(n.y)) * (n.x >= 0f ? 1f : -1f), (1f - Mathf.Abs(n.x)) * (n.y >= 0f ? 1f : -1f));
+            qx = (uint)Mathf.RoundToInt(Mathf.Clamp01(e.x * 0.5f + 0.5f) * 255f);
+            qy = (uint)Mathf.RoundToInt(Mathf.Clamp01(e.y * 0.5f + 0.5f) * 255f);
+            return DecodeUp(qx, qy);
+        }
+
+        public static Vector3 DecodeUp(uint qx, uint qy)
+        {
+            float ex = qx / 255f * 2f - 1f, ey = qy / 255f * 2f - 1f;
+            var v = new Vector3(ex, ey, 1f - Mathf.Abs(ex) - Mathf.Abs(ey));
+            if (v.z < 0f) { float x = v.x; v.x = (1f - Mathf.Abs(v.y)) * (x >= 0f ? 1f : -1f); v.y = (1f - Mathf.Abs(x)) * (v.y >= 0f ? 1f : -1f); }
+            return v.normalized;
+        }
+
+        public void SetExplicitUp(uint qx, uint qy)
+        {
+            packedMeta = (packedMeta & ~(0xFFu << 23)) | ((qx & 0xFFu) << 23);
+            seedAndDensity = (seedAndDensity & ~(0xFFu << 16)) | ((qy & 0xFFu) << 16);
+            packedRotation |= ExplicitUpFlag;
+        }
+
+        public Vector3 ExplicitUp => DecodeUp((packedMeta >> 23) & 0xFFu, (seedAndDensity >> 16) & 0xFFu);
+
+        /// <summary>The value an authored scale comes back as after quantisation (2^(n/32) steps), so the
+        /// LOD0 prefab can use exactly the size the GPU draws.</summary>
+        public static float RoundTripAuthoredScale(float s) => DecodeAuthoredScale(QuantizeAuthoredScale(s));
         public float ExplicitYawDegrees => ((packedRotation >> 8) & 0xFF) / 255f * 360f;
 
         /// <summary>Authored (height, width) scale multiplier. (1,1) when none was stored.

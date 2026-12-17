@@ -316,7 +316,10 @@ public class ChunkObjectLoader : MonoBehaviour
             // object when it's GPU-instanced instead, through the same per-instance size seed, so the
             // object is the same size whichever way it ends up being rendered.
             uint cellSeed = BlotchHash.MapObjectSeed(sourcedObjectInstance.position, sourcedObjectInstance.prototypeIndex);
-            Vector2 cellScales = entry.sizeVariability.ComputeSizeScalesCPU(BlotchHash.SizeSeed(cellSeed));
+            // Scaled or world-fixed objects use their own (height, width), exactly as the GPU conversion does.
+            Vector2 cellScales = MapObjectToBlotchConversion.UsesAuthoredScale(sourcedObjectInstance.scale, sourcedObjectInstance.worldFixed)
+                ? MapObjectToBlotchConversion.AuthoredHeightWidth(sourcedObjectInstance.scale)
+                : entry.sizeVariability.ComputeSizeScalesCPU(BlotchHash.SizeSeed(cellSeed));
             
             var spawned = prefabStreamer.SpawnObject(
             sourcedObjectInstance.prototypeIndex,
