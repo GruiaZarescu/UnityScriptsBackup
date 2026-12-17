@@ -1,0 +1,137 @@
+#if UNITY_EDITOR
+using System.Collections.Generic;
+using System.Text;
+using UnityEditor;
+using UnityEngine;
+
+/// <summary>
+/// The Forest and grass authoring guide (Step 3 / 4) as data, for scripted runs (MCP) through
+/// ForestFillWindow.AutoRun. Per forest variant: objects / ground cover carriers, mixes, densities and
+/// "Only on" textures; every fill also gets the forest carpet (Grass5, Carpet – Forest).
+///
+/// Safe order when neighbours share carriers: Wipe(...) every zone first (Clear ALL + each fill's own
+/// carrier in its edge strips), then Fill(...) them all without clearing.
+/// </summary>
+public static class ForestAutoAuthoring
+{
+    public struct Kind
+    {
+        public int objProto, groundProto; public string objMix, groundMix; public float objDensity, groundDensity; public string[] textures;
+    }
+
+    public const string GrassNormal = "230d99471a8ceec4e91c4455a1f70044";
+    public const string GrassSwamp = "f5ab8ba8091ca5640a57ece2058a1a51";
+    public const string Snow = "59b98ca43f27d8c4a89d4058d2a962e5";
+    public const int CarpetProto = 98;                // Grass5_rework
+    public const string CarpetMix = "Carpet - Forest";
+    public static float CarpetDensity = 9.06f;        // D / 2, D ≈ 18.1 (old Grass003 carpet, Top Island Oak probe)
+
+    public static readonly Dictionary<string, Kind> Kinds = new Dictionary<string, Kind>
+    {
+        { "Blue",          new Kind { objProto = 37,  objMix = "Blue Spruce - Objects",  objDensity = 0.10f,  groundProto = 89,  groundMix = "Blue Spruce - Ground cover",  groundDensity = 0.068f, textures = new[] { GrassNormal, Snow } } },
+        { "Dark",          new Kind { objProto = 1,   objMix = "Dark - Objects",         objDensity = 0.047f, groundProto = 135, groundMix = "Dark - Ground cover",         groundDensity = 0.07f,  textures = new[] { GrassNormal } } },
+        { "Fir",           new Kind { objProto = 0,   objMix = "Fir - Objects",          objDensity = 0.080f, groundProto = 88,  groundMix = "Fir - Ground cover",          groundDensity = 0.07f,  textures = new[] { GrassNormal } } },
+        { "Oak",           new Kind { objProto = 2,   objMix = "Oak - Objects",          objDensity = 0.030f, groundProto = 64,  groundMix = "Oak - Ground cover",          groundDensity = 0.07f,  textures = new[] { GrassNormal } } },
+        { "Light",         new Kind { objProto = 41,  objMix = "Light - Objects",        objDensity = 0.080f, groundProto = 65,  groundMix = "Light - Ground cover",        groundDensity = 0.07f,  textures = new[] { GrassNormal } } },
+        { "Jungle",        new Kind { objProto = 4,   objMix = "Jungle - Objects",       objDensity = 0.067f, groundProto = 61,  groundMix = "Jungle - Ground cover",       groundDensity = 0.09f,  textures = new[] { GrassNormal } } },
+        { "Swamp Jungle",  new Kind { objProto = 31,  objMix = "Swamp Jungle - Objects", objDensity = 0.054f, groundProto = 62,  groundMix = "Swamp Jungle - Ground cover", groundDensity = 0.09f,  textures = new[] { GrassNormal, GrassSwamp } } },
+        { "Beach Jungle",  new Kind { objProto = 7,   objMix = "Beach Jungle - Objects", objDensity = 0.050f, groundProto = 96,  groundMix = "Beach Jungle - Ground cover", groundDensity = 0.07f,  textures = new[] { GrassNormal } } },
+        { "Cherry",        new Kind { objProto = 34,  objMix = "Cherry - Objects",       objDensity = 0.032f, groundProto = 67,  groundMix = "Cherry - Ground cover",       groundDensity = 0.06f,  textures = new[] { GrassNormal } } },
+        { "Oak And Cherry",new Kind { objProto = 35,  objMix = "Oak Cherry - Objects",   objDensity = 0.031f, groundProto = 63,  groundMix = "Oak Cherry - Ground cover",   groundDensity = 0.06f,  textures = new[] { GrassNormal } } },
+    };
+
+    /// <summary>Forest zones the guide fills (Savanna waits), optionally only names starting with a prefix.</summary>
+    public static List<ZoneDatabase.Zone> Targets(string prefix = null)
+    {
+        var db = ZoneOverlay.Database; var res = new List<ZoneDatabase.Zone>();
+        foreach (var z in db.zones)
+        {
+            var t = db.TypeOf(z);
+            if (t == null || t.name != "Forest" || z.points.Count < 3 || !Kinds.ContainsKey(z.variant ?? "")) continue;
+            if (!string.IsNullOrEmpty(prefix) && !z.name.StartsWith(prefix)) continue;
+            res.Add(z);
+        }
+        return res;
+    }
+
+    /// <summary>Hard holes for every forest fill: rivers, roads, cities, lakes, farms. Jungle and beach also leave
+    /// the swamp corridors to their own fill (soft holes through the Forest | Forest/Swamp Jungle rule).</summary>
+    public static string[] Excludes(ZoneDatabase.Zone z)
+    {
+        var db = ZoneOverlay.Database; var ex = new List<string>();
+        bool skipSwamps = z.variant == "Jungle" || z.variant == "Beach Jungle";
+        foreach (var o in db.zones)
+        {
+            if (o == z) continue;
+            var t = db.TypeOf(o); if (t == null) continue;
+            if (t.name == "River" || t.name == "Road" || t.name == "City" || t.name == "Lake" || t.name == "Farm") ex.Add(o.name);
+            else if (skipSwamps && t.name == "Forest" && o.variant == "Swamp Jungle") ex.Add(o.name);
+        }
+        return ex.ToArray();
+    }
+
+    private static string Tail(string r)
+    {
+        int k = r.LastIndexOf("Filled:");
+        return k < 0 ? r.Replace("\n", " · ") : r.Substring(k).Split('.')[0];
+    }
+
+    /// <summary>Clear ALL inside each zone, plus its objects / ground / carpet carriers in its fill region (edge strips).</summary>
+    public static string Wipe(string prefix = null)
+    {
+        var sb = new StringBuilder();
+        foreach (var z in Targets(prefix))
+        {
+            var k = Kinds[z.variant]; var ex = Excludes(z);
+            string a = Tail(ForestFillWindow.AutoRun(z.name, k.objProto, k.objMix, k.objDensity, k.textures, ex, true, true, true, false, 6f));
+            string b = Tail(ForestFillWindow.AutoRun(z.name, k.groundProto, k.groundMix, k.groundDensity, k.textures, ex, false, true, true, false, 6f));
+            string c = Tail(ForestFillWindow.AutoRun(z.name, CarpetProto, CarpetMix, CarpetDensity, k.textures, ex, false, true, true, false, 6f));
+            sb.AppendLine($"wipe {z.name}: {Cleared(a)} / {Cleared(b)} / {Cleared(c)}");
+        }
+        return sb.ToString();
+    }
+
+    private static string Cleared(string tail)
+    {
+        int i = tail.IndexOf("cleared ");
+        return i < 0 ? "0" : tail.Substring(i + 8).Split(' ')[0];
+    }
+
+    /// <summary>One zone's fills (which: "objects", "ground", "carpet" or "all"), without clearing.</summary>
+    public static string Fill(string zoneName, string which = "all")
+    {
+        var db = ZoneOverlay.Database;
+        var z = db.zones.Find(q => q.name == zoneName);
+        if (z == null || !Kinds.ContainsKey(z.variant ?? "")) return $"{zoneName}: not a fillable forest zone";
+        var k = Kinds[z.variant]; var ex = Excludes(z); var sb = new StringBuilder(zoneName + ": ");
+        if (which == "all" || which == "objects") sb.Append("objects " + Tail(ForestFillWindow.AutoRun(z.name, k.objProto, k.objMix, k.objDensity, k.textures, ex, false, false, false, false)) + " | ");
+        if (which == "all" || which == "ground") sb.Append("ground " + Tail(ForestFillWindow.AutoRun(z.name, k.groundProto, k.groundMix, k.groundDensity, k.textures, ex, false, false, false, false)) + " | ");
+        if (which == "all" || which == "carpet") sb.Append("carpet " + Tail(ForestFillWindow.AutoRun(z.name, CarpetProto, CarpetMix, CarpetDensity, k.textures, ex, false, false, false, false)));
+        return sb.ToString();
+    }
+
+    /// <summary>Exact duplicate trees (same prototype, same position) per prototype on the whole planet.</summary>
+    public static string Duplicates(bool remove)
+    {
+        var atlas = ZoneOverlay.Atlas(); var dup = new Dictionary<int, int>(); int removed = 0;
+        for (int f = 0; f < 6; f++)
+        {
+            if (!atlas.faces[f].valid) continue;
+            foreach (var t in atlas.faces[f].terrains)
+            {
+                var td = t.terrainData; var arr = td.treeInstances; var seen = new HashSet<(int, int, int)>(); var keep = new List<TreeInstance>(arr.Length);
+                foreach (var tr in arr)
+                {
+                    var key = (tr.prototypeIndex, Mathf.RoundToInt(tr.position.x * 1e6f), Mathf.RoundToInt(tr.position.z * 1e6f));
+                    if (!seen.Add(key)) { dup.TryGetValue(tr.prototypeIndex, out int n); dup[tr.prototypeIndex] = n + 1; if (remove) continue; }
+                    keep.Add(tr);
+                }
+                if (remove && keep.Count != arr.Length) { td.SetTreeInstances(keep.ToArray(), true); EditorUtility.SetDirty(td); removed += arr.Length - keep.Count; }
+            }
+        }
+        var sb = new StringBuilder(remove ? $"removed {removed} · " : "");
+        foreach (var kv in dup) sb.Append($"{kv.Key}:{kv.Value} ");
+        return sb.Length == 0 ? "no duplicates" : sb.ToString();
+    }
+}
+#endif

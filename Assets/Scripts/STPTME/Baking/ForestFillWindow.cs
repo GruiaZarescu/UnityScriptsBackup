@@ -73,6 +73,51 @@ public class ForestFillWindow : EditorWindow
     }
 
     private const string PrefKey = "STPTME.ForestFill.settings";
+    /// <summary>Automation (MCP / scripts): skip the confirmation dialogs (Clear ALL, no-undo). Never set from the UI.</summary>
+    public static bool AutoConfirm;
+
+    /// <summary>Automation (MCP / scripts): one fill with the given settings, exactly as Preview + Fill in the window.
+    /// The common settings are the authoring guide's (adaptive, spacing 10, blotch 13, min 3, tolerance 1.5, singles,
+    /// mask 2 m, target density, per-tree overrides, sea level 1000.5, keep on land, objects 1 m, edge + texture rules,
+    /// threshold 0.6, seed 12345). wipeOnly = a fill with no stands (Clear ALL / Clear existing only).
+    /// preview = report only. Your window settings (EditorPrefs) are left as they were.</summary>
+    public static string AutoRun(string zone, int unityProto, string mixName, float density, string[] textureGuids, string[] exclude,
+                                 bool clearAll, bool clearExisting, bool wipeOnly, bool preview, float cellSize = 2f)
+    {
+        string saved = EditorPrefs.GetString(PrefKey, "");
+        var w = CreateInstance<ForestFillWindow>();
+        try
+        {
+            var db = ZoneOverlay.Database;
+            var atlas = Atlas();
+            if (db == null || atlas == null) return "No zone database / atlas.";
+            w.S = new Settings
+            {
+                zone = zone, exclude = new List<string>(exclude ?? new string[0]), unityProto = unityProto,
+                spacing = 10f, radius = 13f, densityMode = 1, forestDensity = density, heightScale = 1f, widthScale = 1f,
+                writeMode = 0, borderInset = 0f, minY = 1000.5f, maxY = 0f, maxSlope = 0f, keepOnLand = true, avoidExisting = true,
+                clearExisting = clearExisting, clearAll = clearAll, edgeFade = true, textureFade = true, seed = 12345,
+                mode = 1, minRadius = 3f, tolerance = 1.5f, cellSize = cellSize, singles = true,
+                textureGuids = new List<string>(textureGuids ?? new string[0]), textureThreshold = 0.6f, objectClearance = 1f,
+                useMix = !string.IsNullOrEmpty(mixName), mixName = mixName ?? "",
+            };
+            var sw = Stopwatch.StartNew();
+            w.PreviewAdaptive(db, atlas);
+            string rep = $"[{zone}] preview {sw.ElapsedMilliseconds} ms\n{w._report}";
+            if (preview) return rep;
+            if (!w._previewValid) return rep + "\n(no fill: preview not valid)";
+            if (wipeOnly) { w._dirs = new List<Vector3>(); w._radii = new List<float>(); w._dens = new List<float>(); }
+            AutoConfirm = true;
+            try { w.Fill(db, atlas); } finally { AutoConfirm = false; }
+            int k = w._report.LastIndexOf("Filled:");
+            return rep + $"\n--- {(wipeOnly ? "WIPE" : "FILL")} ({sw.ElapsedMilliseconds} ms) --- " + (k >= 0 ? w._report.Substring(k) : w._report);
+        }
+        finally
+        {
+            DestroyImmediate(w);
+            EditorPrefs.SetString(PrefKey, saved);
+        }
+    }
     private Settings S = new Settings();
     private Vector2 _scroll;
     private string _report = "";
@@ -583,13 +628,27 @@ public class ForestFillWindow : EditorWindow
         }
     }
 
+    /// <summary>The zone an exclude-list name means. Names can be shared (a City and the State of the same
+    /// name, e.g. Porktown): then the authoring zone wins, never a Runtime area such as a whole state.</summary>
+    private static ZoneDatabase.Zone FindExcluded(ZoneDatabase db, string name)
+    {
+        ZoneDatabase.Zone first = null;
+        foreach (var q in db.zones)
+        {
+            if (q.name != name) continue;
+            if (!db.IsRuntime(q)) return q;
+            first ??= q;
+        }
+        return first;
+    }
+
     /// <summary>All excluded zones (areas and lines) projected onto the fill zone's plane.</summary>
     private List<Hole> BuildHoles(ZoneDatabase db, Plane plane)
     {
         var holes = new List<Hole>();
         foreach (var n in S.exclude)
         {
-            var z = db.zones.Find(q => q.name == n);
+            var z = FindExcluded(db, n);
             if (z == null) continue;
             if (db.IsLine(z))
             {
@@ -644,12 +703,18 @@ public class ForestFillWindow : EditorWindow
             foreach (var t in atlas.faces[f].terrains)
             {
                 Vector3 tp = t.GetPosition(), sz = t.terrainData.size;
-                bool near = false;
-                for (int k = 0; k < 9 && !near; k++)
+                // Bounding box of the tile projected onto the plane (7×7 samples) against the grown region: a zone
+                // can lie between a big tile's corner / mid samples, so a point test alone misses tiles.
+                bool near = false, any = false;
+                float x0 = float.MaxValue, y0 = float.MaxValue, x1 = float.MinValue, y1 = float.MinValue;
+                for (int k = 0; k < 49; k++)
                 {
-                    var d = atlas.FlatToDir(f, tp.x + (k % 3) * 0.5f * sz.x, tp.z + (k / 3) * 0.5f * sz.z);
-                    near = plane.Project(d, out var p) && grown.Contains(p);
+                    var d = atlas.FlatToDir(f, tp.x + (k % 7) / 6f * sz.x, tp.z + (k / 7) / 6f * sz.z);
+                    if (!plane.Project(d, out var p)) continue;
+                    any = true;
+                    x0 = Mathf.Min(x0, p.x); y0 = Mathf.Min(y0, p.y); x1 = Mathf.Max(x1, p.x); y1 = Mathf.Max(y1, p.y);
                 }
+                if (any) near = Rect.MinMaxRect(x0, y0, x1, y1).Overlaps(grown);
                 if (!near)
                 {   // zone may sit entirely inside one big tile: test the zone centre
                     atlas.DirToFlat(plane.c, out int fc, out Vector2 cxz);
@@ -827,7 +892,7 @@ public class ForestFillWindow : EditorWindow
             string selfKeyH = ZoneKey(db, zone);
             foreach (var nme in S.exclude)
             {
-                var z = db.zones.Find(q => q.name == nme);
+                var z = FindExcluded(db, nme);
                 if (z == null) continue;
                 if (db.IsLine(z))
                 {
@@ -1406,7 +1471,7 @@ public class ForestFillWindow : EditorWindow
         if (S.useMix && S.writeMode != 0) { _report = "Forest mixes are stored per tree: set 'Store radius/density as' to Per-tree overrides."; return; }
         var zone = db.zones.Find(z => z.name == S.zone && !db.IsLine(z));
         if (zone == null) return;
-        if (S.clearAll && !EditorUtility.DisplayDialog("Forest Fill: Clear ALL prototypes",
+        if (S.clearAll && !AutoConfirm && !EditorUtility.DisplayDialog("Forest Fill: Clear ALL prototypes",
                 $"Every tree of EVERY prototype inside '{zone.name}' (excluded zones kept) will be removed before filling: " +
                 "grass carpets, crops, hand-placed trees and other stands included.\n\nContinue?", "Clear all and fill", "Cancel")) return;
         var plane = new Plane(ZoneDatabase.Centroid(zone.points), atlas.sphereRadius + 1000f);
@@ -1451,8 +1516,10 @@ public class ForestFillWindow : EditorWindow
 
         var tds = new List<UnityEngine.Object>();
         foreach (var t in perTerrain.Keys) tds.Add(t.terrainData);
-        bool undo = tds.Count <= 8;
-        if (!undo && !EditorUtility.DisplayDialog("Forest Fill",
+        // Scripted fills (AutoConfirm) never snapshot: each snapshot copies whole TerrainData and a long run of
+        // them overflows the undo stack and grinds the editor to a halt.
+        bool undo = tds.Count <= 8 && !AutoConfirm;
+        if (!undo && !AutoConfirm && !EditorUtility.DisplayDialog("Forest Fill",
                 $"This changes {tds.Count} terrains — too many to keep an Undo snapshot (each copies a whole TerrainData).\n" +
                 "Save / back up first if you may want to revert. Continue?", "Fill", "Cancel")) return;
         if (undo) Undo.RegisterCompleteObjectUndo(tds.ToArray(), "Forest Fill");
@@ -1558,7 +1625,7 @@ public class ForestFillWindow : EditorWindow
             int before = list.Count;
             list.RemoveAll(tr => ShouldClear(tr, atlas, f, tp, sz, plane, area, holes, inRegion));
             if (list.Count == before) continue;
-            Undo.RegisterCompleteObjectUndo(td, "Forest Fill clear");
+            if (!AutoConfirm) Undo.RegisterCompleteObjectUndo(td, "Forest Fill clear");
             td.SetTreeInstances(list.ToArray(), true);
             EditorUtility.SetDirty(td);
             n += before - list.Count;

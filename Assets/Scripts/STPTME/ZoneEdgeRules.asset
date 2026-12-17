@@ -15,4 +15,51 @@ MonoBehaviour:
   defaultSameTypeHalfWidth: 75
   defaultNullHalfWidth: 50
   stitchTolerance: 3
-  rules: []
+  rules:
+  - enabled: 1
+    a: Forest
+    b: 
+    halfWidth: 50
+    notes: Forests thin out into open land and meet the plains carpet
+  - enabled: 1
+    a: State
+    b: Forest
+    halfWidth: 0
+    notes: 'Things get cut off hard when at farm edges. '
+  - enabled: 1
+    a: State
+    b: Farm
+    halfWidth: -20
+    notes: Forests keep 20 m from lakes they exclude
+  - enabled: 1
+    a: Forest
+    b: Forest/Swamp Jungle
+    halfWidth: 75
+    notes: Swamp corridors cross-fade into the forest they sit in (that forest excludes
+      them)
+  textureDominance: 0.7
+  textureRules:
+  - enabled: 1
+    from: {fileID: 8574412962073106934, guid: 230d99471a8ceec4e91c4455a1f70044, type: 2}
+    to: {fileID: 8574412962073106934, guid: 59b98ca43f27d8c4a89d4058d2a962e5, type: 2}
+    appliesTo: Pigus Islandus Fir Forest
+    distance: 200
+    notes: 'Pigus Islandus''s fir blends more into the snow '
+  - enabled: 1
+    from: {fileID: 8574412962073106934, guid: 230d99471a8ceec4e91c4455a1f70044, type: 2}
+    to: {fileID: 8574412962073106934, guid: 59b98ca43f27d8c4a89d4058d2a962e5, type: 2}
+    appliesTo: Forest/Fir
+    distance: 50
+    notes: Fir generally blends a little more into snow
+  - enabled: 1
+    from: {fileID: 8574412962073106934, guid: 230d99471a8ceec4e91c4455a1f70044, type: 2}
+    to: {fileID: 8574412962073106934, guid: 59b98ca43f27d8c4a89d4058d2a962e5, type: 2}
+    appliesTo: Forest/Dark
+    distance: 50
+    notes: Dark generally blends a little into snow
+  - enabled: 1
+    from: {fileID: 0}
+    to: {fileID: 8574412962073106934, guid: c997c17aa360cb749a27932fe3bdfcce, type: 2}
+    appliesTo: 
+    distance: 0
+    notes: 
