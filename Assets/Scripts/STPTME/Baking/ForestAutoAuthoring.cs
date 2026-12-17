@@ -28,7 +28,7 @@ public static class ForestAutoAuthoring
 
     public static readonly Dictionary<string, Kind> Kinds = new Dictionary<string, Kind>
     {
-        { "Blue",          new Kind { objProto = 37,  objMix = "Blue Spruce - Objects",  objDensity = 0.10f,  groundProto = 89,  groundMix = "Blue Spruce - Ground cover",  groundDensity = 0.068f, textures = new[] { GrassNormal, Snow } } },
+        { "Blue",          new Kind { objProto = 37,  objMix = "Blue Spruce - Objects",  objDensity = 0.09f,  groundProto = 89,  groundMix = "Blue Spruce - Ground cover",  groundDensity = 0.068f, textures = new[] { GrassNormal, Snow } } },
         { "Dark",          new Kind { objProto = 1,   objMix = "Dark - Objects",         objDensity = 0.047f, groundProto = 135, groundMix = "Dark - Ground cover",         groundDensity = 0.07f,  textures = new[] { GrassNormal } } },
         { "Fir",           new Kind { objProto = 0,   objMix = "Fir - Objects",          objDensity = 0.080f, groundProto = 88,  groundMix = "Fir - Ground cover",          groundDensity = 0.07f,  textures = new[] { GrassNormal } } },
         { "Oak",           new Kind { objProto = 2,   objMix = "Oak - Objects",          objDensity = 0.030f, groundProto = 64,  groundMix = "Oak - Ground cover",          groundDensity = 0.07f,  textures = new[] { GrassNormal } } },

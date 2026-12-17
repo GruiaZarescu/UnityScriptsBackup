@@ -415,6 +415,33 @@ def finalize(base, n, save=True, strip_materials=True):
     if save and bpy.data.filepath: bpy.ops.wm.save_mainfile()
     return sorted(o.name for o in bpy.context.view_layer.objects)
 
+def mean_colour_uv(me, mats, tex_path=None):
+    """Area-weighted mean colour of a textured mesh (UV centroid per face) -> (uv, rgb) of the used texel closest
+    to it. For gradient atlases where a far billboard needs one representative texel. None if no image."""
+    img = None
+    for m in mats:
+        if m and m.use_nodes:
+            img = next((n.image for n in m.node_tree.nodes if n.type == 'TEX_IMAGE' and n.image), None)
+            if img: break
+    if (img is None or img.size[0] == 0) and tex_path:
+        img = bpy.data.images.load(tex_path, check_existing=True)
+    if img is None or img.size[0] == 0:
+        return None
+    W, H = img.size; px = img.pixels[:]
+    uvl = me.uv_layers.active.data
+    tot = [0.0, 0.0, 0.0]; area = 0.0; used = {}
+    for p in me.polygons:
+        u = sum(uvl[li].uv[0] for li in p.loop_indices) / p.loop_total
+        v = sum(uvl[li].uv[1] for li in p.loop_indices) / p.loop_total
+        x = min(W - 1, max(0, int((u % 1.0) * W))); y = min(H - 1, max(0, int((v % 1.0) * H)))
+        i = 4 * (y * W + x); c = px[i:i + 3]
+        for k in range(3): tot[k] += c[k] * p.area
+        area += p.area; used[(x, y)] = c
+    if area <= 0: return None
+    mean = [t / area for t in tot]
+    (x, y), c = min(used.items(), key=lambda kv: sum((kv[1][k] - mean[k]) ** 2 for k in range(3)))
+    return ((x + 0.5) / W, (y + 0.5) / H), list(c)
+
 def compact_material_slots(obj):
     """Remove unused material slots (keeps order). Returns the names of the remaining materials."""
     me = obj.data

@@ -286,3 +286,17 @@ Toolkit (this folder, Assets\Scripts\Claude outputs):
     selection-based exports skip hidden objects.
   - ALL FOREST VARIANTS DONE: 28 mesh variants (Oak 6, Fir 6, Dark 5, Light 6, Blue spruce 5) + 8 recolours (Fir, Light).
     Next: forest mixes (discuss with the user first).
+
+## Desert pack (EmaceArt - raft on the desert), 2026-12-17
+  27 objects from the user's list (subplan top). Pack ships LOD0-2 per FBX; the builder takes <name>_LOD0 and replaces
+  the rest. One 132 px gradient-strip texture (Textures/texture.png), materials Material_standard/organic differ only in
+  smoothness. Batch cfg per name: mode prop, palette False, billboard_uv "mean" (NEW: billboard UV = LOD0 texel closest
+  to the area-weighted mean colour; needs tex_path), src_path Meshes/EA04_Env_<name>.fbx, dst_dir Rework/Models,
+  blend_dir D:/Blender Projects/Desert. Entry names = pack names minus "EA04_Env_" ('.001' kept).
+  NEW batch flag export=False: build + review renders only; rerun with export=True after approval (deterministic).
+  Cacti prop_lods [(0.7,12,0),(0.45,10,0.04),(0.25,8,0.08)]; Cactus_01a/Dry_01a gentler [(0.8,12,0),(0.6,10,0)].
+  Terrain_Rock_Desert_01a-c: billboard none + billboardStartLOD 99 (user: no billboard on big cliffs).
+  Registry: rocks/cliffs _template Rock_Large_01, cacti Stump_01, grass Fern_01 + distance mode.
+  Impostor materials: Materials/Material_<standard|organic> customInstancingPipeline.mat (copy of forRock05, texture
+  swapped). Grass_Dry_01b.001 is actually green (same UVs as Grass_01b).
+  objectRadius for rocks: existing rocks use ~0.55 x max horizontal extent (groundCoverClearRadius ~0.37 x).

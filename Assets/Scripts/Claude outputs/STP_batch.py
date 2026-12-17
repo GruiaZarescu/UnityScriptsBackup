@@ -1,5 +1,5 @@
 """
-STP batch: find -> import -> build LODs -> review render -> finalize -> save .blend -> export FBX.
+STP batch (BUILDONLY-v2): find -> import -> build LODs -> review render -> finalize -> save .blend -> export FBX.
 Set bpy.app.driver_namespace["STP_BATCH"] = dict(names=[...], overwrite=False, cfg={name: {...}}) then exec.
 Result: dict per name with report + review png path.
 """
@@ -36,12 +36,12 @@ def find_fbx(name):
         raise RuntimeError(f"{name}: expected 1 source FBX, found {len(hits)}: {hits}")
     return hits[0]
 
-def process(name, overwrite=False, cfg=None):
+def process(name, overwrite=False, cfg=None, export=True):
     cfg = cfg or {}
     if cfg.get("src_path"):
         # other packs: explicit source FBX and output folder; file names keep the pack's own naming
         src = cfg["src_path"]
-        blend = os.path.join(BLEND_DIR, f"{name}_rework.blend")
+        blend = os.path.join(cfg.get("blend_dir", BLEND_DIR), f"{name}_rework.blend")
         out_fbx = os.path.join(cfg["dst_dir"], f"{name}_rework.fbx")
         sub = ""
     else:
@@ -55,32 +55,34 @@ def process(name, overwrite=False, cfg=None):
     bpy.ops.wm.read_homefile(use_empty=True)
     win = bpy.context.window_manager.windows[0]
     with bpy.context.temp_override(window=win, screen=win.screen, scene=win.scene, view_layer=win.view_layer):
-        return _process(name, src, sub, blend, out_fbx, cfg)
+        return _process(name, src, sub, blend, out_fbx, cfg, export)
 
-def _process(name, src, sub, blend, out_fbx, cfg):
+def _process(name, src, sub, blend, out_fbx, cfg, export=True):
     K = load_texts()
     bpy.ops.import_scene.fbx(filepath=src)
     nonpal = (cfg or {}).get("palette") is False
     if not nonpal and not any(i.name.startswith("T_HS_LP_Palette") for i in bpy.data.images):
         bpy.data.images.load(K.PALETTE_PATH, check_existing=True)
-    bpy.app.driver_namespace["STP_CFG"] = {k: v for k, v in (cfg or {}).items() if k not in ("src_path", "dst_dir")}
+    bpy.app.driver_namespace["STP_CFG"] = {k: v for k, v in (cfg or {}).items() if k not in ("src_path", "dst_dir", "blend_dir")}
     ns = {}
     exec(compile(bpy.data.texts["STP_build.py"].as_string(), "STP_build.py", "exec"), ns)
     rep = ns["result"]
     base, n = rep["base"], rep["n_lods"]
     png = K.review_render(base, n, os.path.join(tempfile.gettempdir(), f"stp_review_{base}.png"), res=(1100, 340))
     K.finalize(base, n, save=False, strip_materials=not nonpal)
+    os.makedirs(os.path.dirname(blend), exist_ok=True)
     bpy.ops.wm.save_as_mainfile(filepath=blend)
-    os.makedirs(os.path.dirname(out_fbx), exist_ok=True)
-    bpy.ops.export_scene.fbx(filepath=out_fbx, **FBX_EXPORT)
-    rep.update(src=src, blend=blend, fbx=out_fbx, png=png)
+    if export:   # export=False: build + review only (user approves the renders first, then rerun with export=True)
+        os.makedirs(os.path.dirname(out_fbx), exist_ok=True)
+        bpy.ops.export_scene.fbx(filepath=out_fbx, **FBX_EXPORT)
+    rep.update(src=src, blend=blend, fbx=out_fbx if export else None, png=png)
     return rep
 
 cfgb = bpy.app.driver_namespace.get("STP_BATCH", {})
 out = {}
 for nm in cfgb.get("names", []):
     try:
-        out[nm] = process(nm, cfgb.get("overwrite", False), cfgb.get("cfg", {}).get(nm))
+        out[nm] = process(nm, cfgb.get("overwrite", False), cfgb.get("cfg", {}).get(nm), cfgb.get("export", True))
     except Exception as e:
         import traceback
         out[nm] = {"error": str(e), "trace": traceback.format_exc()[-1500:]}

@@ -264,6 +264,13 @@ else:
 bb.uv_layers.new(name="UVMap")
 bb.attributes.new("island", 'INT', 'FACE'); bb.attributes["island"].data[0].value = 9999
 K.apply_palette(bb, cells5, pal)
+if pal is None and CFG.get("billboard_uv") == "mean":
+    # textured gradient atlases (EmaceArt desert pack): billboard UV = the LOD0 texel closest to the mean colour
+    _uvm = K.mean_colour_uv(me0, mat, CFG.get("tex_path"))
+    if _uvm:
+        for _l in bb.uv_layers.active.data: _l.uv = _uvm[0]
+        report["billboard_uv"] = [round(_uvm[0][0], 4), round(_uvm[0][1], 4)]
+        report["billboard_rgb"] = [round(c, 3) for c in _uvm[1]]
 bb.normals_split_custom_set([(0, 0, 1) if flat_bb else (0, -1, 0)] * 3)
 if bbp.get("none", False):
     # no billboard at all (thin see-through things like spider webs): the last mesh LOD stays until cull;

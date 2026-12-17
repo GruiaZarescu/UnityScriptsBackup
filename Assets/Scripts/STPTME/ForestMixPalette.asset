@@ -1839,15 +1839,15 @@ MonoBehaviour:
     patchiness: 0.4
     members:
     - prototypeIndex: 9
-      weight: 63
+      weight: 79.2
       heightScale: 0
       widthScale: 0
     - prototypeIndex: 9
-      weight: 25
+      weight: 10
       heightScale: 1.25
       widthScale: 1.1
     - prototypeIndex: 9
-      weight: 2
+      weight: 0.8
       heightScale: 1.5
       widthScale: 1.2
     - prototypeIndex: 102
