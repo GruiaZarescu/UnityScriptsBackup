@@ -54,8 +54,13 @@ public static class ForestAutoAuthoring
         return res;
     }
 
-    /// <summary>Hard holes for every forest fill: rivers, roads, cities, lakes, farms. Jungle and beach also leave
-    /// the swamp corridors to their own fill (soft holes through the Forest | Forest/Swamp Jungle rule).</summary>
+    /// <summary>Cities the forests grow into instead of stopping at: Porktown (a city overgrown with jungle) and
+    /// Alfheim (Djurgården's forest, Nordland Blue Forest 1, sits inside it).</summary>
+    public static readonly HashSet<string> OvergrownCities = new HashSet<string> { "Porktown", "Alfheim" };
+
+    /// <summary>Hard holes for every forest fill: rivers, roads, cities (except the overgrown ones), lakes, farms.
+    /// Jungle and beach also leave the swamp corridors to their own fill (soft holes through the
+    /// Forest | Forest/Swamp Jungle rule).</summary>
     public static string[] Excludes(ZoneDatabase.Zone z)
     {
         var db = ZoneOverlay.Database; var ex = new List<string>();
@@ -64,6 +69,7 @@ public static class ForestAutoAuthoring
         {
             if (o == z) continue;
             var t = db.TypeOf(o); if (t == null) continue;
+            if (t.name == "City" && OvergrownCities.Contains(o.name)) continue;
             if (t.name == "River" || t.name == "Road" || t.name == "City" || t.name == "Lake" || t.name == "Farm") ex.Add(o.name);
             else if (skipSwamps && t.name == "Forest" && o.variant == "Swamp Jungle") ex.Add(o.name);
         }
@@ -108,6 +114,55 @@ public static class ForestAutoAuthoring
         if (which == "all" || which == "ground") sb.Append("ground " + Tail(ForestFillWindow.AutoRun(z.name, k.groundProto, k.groundMix, k.groundDensity, k.textures, ex, false, false, false, false)) + " | ");
         if (which == "all" || which == "carpet") sb.Append("carpet " + Tail(ForestFillWindow.AutoRun(z.name, CarpetProto, CarpetMix, CarpetDensity, k.textures, ex, false, false, false, false)));
         return sb.ToString();
+    }
+
+    // ─────────────────────────── plains carpet (Step 6) ───────────────────────────
+
+    public const int PlainsProto = 9;                 // Gras_03_BlotchType_0 = registry Grass003
+    public const string PlainsMix = "Carpet - Plains";
+    public static float PlainsDensity = 18.1f;        // D: the old Grass003 carpet (Top Island Oak probe)
+    public static float PlainsCell = 6f;              // big regions: 6–8 m mask cells (30 M cell limit)
+
+    /// <summary>Region zones for the plains carpet: every State except one lying inside another (filled by it).</summary>
+    public static List<ZoneDatabase.Zone> PlainsRegions()
+    {
+        var db = ZoneOverlay.Database; var res = new List<ZoneDatabase.Zone>();
+        var states = db.zones.FindAll(z => db.TypeOf(z) != null && db.TypeOf(z).name == "State" && z.points.Count >= 3);
+        foreach (var s in states)
+        {
+            bool nested = false;
+            foreach (var o in states)
+            {
+                if (o == s) continue;
+                bool all = true;
+                foreach (var p in s.points) if (!ZoneDatabase.Contains(o, p)) { all = false; break; }
+                if (all) { nested = true; break; }
+            }
+            if (!nested) res.Add(s);
+        }
+        return res;
+    }
+
+    /// <summary>Plains carpet holes: every forest zone (cross-fade via State | Forest), farms, cities, lakes, roads, rivers.</summary>
+    public static string[] PlainsExcludes(ZoneDatabase.Zone region)
+    {
+        var db = ZoneOverlay.Database; var ex = new List<string>();
+        foreach (var o in db.zones)
+        {
+            if (o == region) continue;
+            var t = db.TypeOf(o); if (t == null) continue;
+            if (t.name == "Forest" || t.name == "Farm" || t.name == "City" || t.name == "Lake" || t.name == "Road" || t.name == "River") ex.Add(o.name);
+        }
+        return ex.ToArray();
+    }
+
+    /// <summary>wipe = clear the plains carrier in the region's fill area (old Grass003 carpet included), no stands.</summary>
+    public static string Plains(ZoneDatabase.Zone region, bool wipe)
+    {
+        string r = ForestFillWindow.AutoRun(region.name, PlainsProto, PlainsMix, PlainsDensity, new[] { GrassNormal }, PlainsExcludes(region),
+                                            false, wipe, wipe, false, PlainsCell, region);
+        var head = r.Split('\n');
+        return region.name + ": " + (head.Length > 1 ? head[1] + " · " : "") + Tail(r);
     }
 
     /// <summary>Exact duplicate trees (same prototype, same position) per prototype on the whole planet.</summary>

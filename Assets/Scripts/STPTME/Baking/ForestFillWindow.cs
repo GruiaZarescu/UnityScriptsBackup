@@ -76,14 +76,23 @@ public class ForestFillWindow : EditorWindow
     /// <summary>Automation (MCP / scripts): skip the confirmation dialogs (Clear ALL, no-undo). Never set from the UI.</summary>
     public static bool AutoConfirm;
 
+    /// <summary>Automation: the fill zone itself, for names shared by several zones (a City and the State of the
+    /// same name). Null = look the zone up by name as the window does.</summary>
+    public static ZoneDatabase.Zone AutoZone;
+
+    private ZoneDatabase.Zone FillZone(ZoneDatabase db) =>
+        AutoZone != null && AutoZone.name == S.zone ? AutoZone : db.zones.Find(z => z.name == S.zone && !db.IsLine(z));
+
     /// <summary>Automation (MCP / scripts): one fill with the given settings, exactly as Preview + Fill in the window.
     /// The common settings are the authoring guide's (adaptive, spacing 10, blotch 13, min 3, tolerance 1.5, singles,
     /// mask 2 m, target density, per-tree overrides, sea level 1000.5, keep on land, objects 1 m, edge + texture rules,
     /// threshold 0.6, seed 12345). wipeOnly = a fill with no stands (Clear ALL / Clear existing only).
     /// preview = report only. Your window settings (EditorPrefs) are left as they were.</summary>
     public static string AutoRun(string zone, int unityProto, string mixName, float density, string[] textureGuids, string[] exclude,
-                                 bool clearAll, bool clearExisting, bool wipeOnly, bool preview, float cellSize = 2f)
+                                 bool clearAll, bool clearExisting, bool wipeOnly, bool preview, float cellSize = 2f,
+                                 ZoneDatabase.Zone zoneOverride = null)
     {
+        AutoZone = zoneOverride;
         string saved = EditorPrefs.GetString(PrefKey, "");
         var w = CreateInstance<ForestFillWindow>();
         try
@@ -114,6 +123,7 @@ public class ForestFillWindow : EditorWindow
         }
         finally
         {
+            AutoZone = null;
             DestroyImmediate(w);
             EditorPrefs.SetString(PrefKey, saved);
         }
@@ -426,7 +436,7 @@ public class ForestFillWindow : EditorWindow
     {
         var sw = Stopwatch.StartNew();
         _previewValid = false; _dirs = null; _regionTest = null;
-        var zone = db.zones.Find(z => z.name == S.zone && !db.IsLine(z));
+        var zone = FillZone(db);
         if (zone == null) { _report = "Zone not found."; return; }
 
         float Rs = atlas.sphereRadius + 1000f;
@@ -849,7 +859,7 @@ public class ForestFillWindow : EditorWindow
     {
         var sw = Stopwatch.StartNew();
         _previewValid = false; _dirs = null; _radii = null; _dens = null;
-        var zone = db.zones.Find(z => z.name == S.zone && !db.IsLine(z));
+        var zone = FillZone(db);
         if (zone == null) { _report = "Zone not found."; return; }
         float Rs = atlas.sphereRadius + 1000f;
         var plane = new Plane(ZoneDatabase.Centroid(zone.points), Rs);
@@ -1124,7 +1134,10 @@ public class ForestFillWindow : EditorWindow
             // same-size spacing grid
             float cell = sp / 1.41421356f;
             int sgw = Mathf.CeilToInt(B.width / cell) + 1, sgh = Mathf.CeilToInt(B.height / cell) + 1;
-            var sgrid = new int[(long)sgw * sgh];
+            // Sparse (dictionary) when a dense grid over the bounds would be big: big regions at small stand sizes.
+            bool sparse = (long)sgw * sgh > 20_000_000L;
+            var sgrid = sparse ? null : new int[(long)sgw * sgh];
+            var sgridS = sparse ? new Dictionary<long, int>() : null;
             var placed = new List<Vector2>();
             foreach (long i in order)
             {
@@ -1135,13 +1148,15 @@ public class ForestFillWindow : EditorWindow
                 for (int yy = Mathf.Max(0, scy - 2); yy <= Mathf.Min(sgh - 1, scy + 2) && free; yy++)
                     for (int xx = Mathf.Max(0, scx - 2); xx <= Mathf.Min(sgw - 1, scx + 2); xx++)
                     {
-                        int k = sgrid[(long)yy * sgw + xx];
+                        long key = (long)yy * sgw + xx; int k;
+                        if (sparse) { if (!sgridS.TryGetValue(key, out k)) k = 0; } else k = sgrid[key];
                         if (k > 0 && (placed[k - 1] - p).sqrMagnitude < sp2) { free = false; break; }
                     }
                 if (!free) continue;
                 placed.Add(p);
                 long si = (long)scy * sgw + scx;
-                if (sgrid[si] == 0) sgrid[si] = placed.Count;
+                if (sparse) { if (!sgridS.ContainsKey(si)) sgridS[si] = placed.Count; }
+                else if (sgrid[si] == 0) sgrid[si] = placed.Count;
             }
             // stamp coverage after the whole level (stands of one size overlap each other as designed)
             foreach (var p in placed) { StampDisc(cover, gw, gh, B, g, p, r); cx_.Add(p); cr.Add(r); }
@@ -1154,13 +1169,16 @@ public class ForestFillWindow : EditorWindow
         float target = Mathf.Max(1e-4f, S.forestDensity);
         if (S.singles)
         {
-            float sp = 1f / Mathf.Sqrt(target), sp2 = sp * sp;
+            // Carpets have targets of ~10–20 per m²: singles at that spacing would need a spacing grid of
+            // billions of cells (tens of GB). Singles are tree-sized gap fillers: never closer than 1 m.
+            float sp = Mathf.Max(1f, 1f / Mathf.Sqrt(target)), sp2 = sp * sp;
             order.Clear();
             for (long i = 0; i < N; i++) if (allowed[i] && cover[i] == 0) order.Add(i);
             Shuffle(order, rng);
             float cell = sp / 1.41421356f;
             int sgw = Mathf.CeilToInt(B.width / cell) + 1, sgh = Mathf.CeilToInt(B.height / cell) + 1;
-            var sgrid = new int[(long)sgw * sgh];
+            // Sparse spacing grid: memory follows the number of singles, not the (possibly huge) bounds.
+            var sgrid = new Dictionary<long, int>();
             var placed = new List<Vector2>();
             foreach (long i in order)
             {
@@ -1171,13 +1189,12 @@ public class ForestFillWindow : EditorWindow
                 for (int yy = Mathf.Max(0, scy - 2); yy <= Mathf.Min(sgh - 1, scy + 2) && free; yy++)
                     for (int xx = Mathf.Max(0, scx - 2); xx <= Mathf.Min(sgw - 1, scx + 2); xx++)
                     {
-                        int k = sgrid[(long)yy * sgw + xx];
-                        if (k > 0 && (placed[k - 1] - p).sqrMagnitude < sp2) { free = false; break; }
+                        if (sgrid.TryGetValue((long)yy * sgw + xx, out int k) && (placed[k - 1] - p).sqrMagnitude < sp2) { free = false; break; }
                     }
                 if (!free) continue;
                 placed.Add(p);
                 long si = (long)scy * sgw + scx;
-                if (sgrid[si] == 0) sgrid[si] = placed.Count;
+                if (!sgrid.ContainsKey(si)) sgrid[si] = placed.Count;
             }
             foreach (var p in placed)
             {
@@ -1469,7 +1486,7 @@ public class ForestFillWindow : EditorWindow
         int mixIdx = CurrentMixIndex();
         if (S.useMix && mixIdx < 0) { _report = "Forest mix is ticked but no mix is selected (or the registry has no palette)."; return; }
         if (S.useMix && S.writeMode != 0) { _report = "Forest mixes are stored per tree: set 'Store radius/density as' to Per-tree overrides."; return; }
-        var zone = db.zones.Find(z => z.name == S.zone && !db.IsLine(z));
+        var zone = FillZone(db);
         if (zone == null) return;
         if (S.clearAll && !AutoConfirm && !EditorUtility.DisplayDialog("Forest Fill: Clear ALL prototypes",
                 $"Every tree of EVERY prototype inside '{zone.name}' (excluded zones kept) will be removed before filling: " +
@@ -1935,7 +1952,7 @@ public class ForestFillWindow : EditorWindow
     {
         var sw = Stopwatch.StartNew();
         _probeCounts = null;
-        var zone = db.zones.Find(z => z.name == S.zone && !db.IsLine(z));
+        var zone = FillZone(db);
         if (zone == null) { _report = "Zone not found."; return; }
         var plane = new Plane(ZoneDatabase.Centroid(zone.points), atlas.sphereRadius + 1000f);
         if (!TryPoly(plane, zone.points, out var area)) { _report = "Zone is too large to project (over ~80° across)."; return; }

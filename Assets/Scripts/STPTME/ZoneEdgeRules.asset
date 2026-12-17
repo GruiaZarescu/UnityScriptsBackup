@@ -24,13 +24,13 @@ MonoBehaviour:
   - enabled: 1
     a: State
     b: Forest
-    halfWidth: 0
-    notes: 'Things get cut off hard when at farm edges. '
+    halfWidth: 50
+    notes: Plains carpet cross-fades with every excluded forest
   - enabled: 1
     a: State
     b: Farm
-    halfWidth: -20
-    notes: Forests keep 20 m from lakes they exclude
+    halfWidth: 0
+    notes: Plains carpet stops hard at fields
   - enabled: 1
     a: Forest
     b: Forest/Swamp Jungle
