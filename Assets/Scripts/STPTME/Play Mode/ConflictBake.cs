@@ -45,7 +45,7 @@ using UnityEngine;
 public static class ConflictBake
 {
     public const uint FileMagic = 0x54494243u;   // "CBIT"
-    public const uint Version = 7;               // bump when the rules or instance math change (2: index-based pruning, 3: objects + mixes, 4: canopy skirt)
+    public const uint Version = 8;               // bump when the rules or instance math change (2: index-based pruning, 3: objects + mixes, 4: canopy skirt)
     public const float SkirtHeightRatio = 0.6f;  // rule C: the skirt applies to objects lower than 60% of the tree
     public const float ObjectOverlap = 0.9f;     // rule C: footprints may overlap by 10% before one goes
     public const int GridRes = 225;              // cells per chunk side (was ConflictGridDefines.resolution)
@@ -154,6 +154,7 @@ public static class ConflictBake
             h = Mix(h, e.instanceAlways ? 1u : 0u);
             h = Mix(h, e.conflictCategory);
             h = MixF(h, e.groundCoverClearRadius);
+            h = MixF(h, e.objectRadius);
             h = MixF(h, e.canopySkirtRadius);
             h = MixF(h, ProtoHeight(e));
             h = Mix(h, e.autoThinning ? 1u : 0u);
@@ -319,7 +320,14 @@ public static class ConflictBake
                 ? Mathf.Clamp01(e.lodKeepFractions[0]) : 1f;
             category[p] = e != null ? e.conflictCategory : (byte)0;
         }
-        // Rule C: objects with a footprint (the same radius that clears ground cover).
+        // Rule C: objects with a footprint. The radius is objectRadius where set (v8: rocks use their real outline,
+        // their grass-clearing footprint is much smaller than the rock), else the footprint.
+        var objR = new float[nProto];
+        for (int p = 0; p < nProto; p++)
+        {
+            var e = reg.entries[p];
+            objR[p] = e != null && e.objectRadius > 0f ? e.objectRadius : clearR[p];
+        }
         var isObj = new bool[nProto];
         // Rarity: the largest share a prototype has in any mix (1 = not in a mix, i.e. as common as it gets).
         var share = new float[nProto];
@@ -351,7 +359,7 @@ public static class ConflictBake
         for (int p = 0; p < nProto; p++)
         {
             var e = reg.entries[p];
-            isObj[p] = e != null && !e.instanceAlways && clearR[p] > 0f;
+            isObj[p] = e != null && !e.instanceAlways && objR[p] > 0f;
             if (isObj[p])
             {
                 var sv = e.sizeVariability;
@@ -359,7 +367,7 @@ public static class ConflictBake
                     ? (sv.mode == SizeVariabilityMode.Uniform ? sv.maxUniformScale : sv.maxHeightScale * sv.maxWidthScale) : 1f;
                 skirt[p] = Mathf.Max(0f, e.canopySkirtRadius);
                 protoH[p] = protoHeights != null && p < protoHeights.Length ? protoHeights[p] : 1f;
-                maxObjR = Mathf.Max(maxObjR, Mathf.Max(clearR[p], skirt[p]) * wMax);
+                maxObjR = Mathf.Max(maxObjR, Mathf.Max(objR[p], skirt[p]) * wMax);
             }
         }
         var pal = reg.forestMixPalette;
@@ -529,7 +537,7 @@ public static class ConflictBake
                             uint sizeSeed = cluster ? BlotchHash.SizeSeed(b.Seed, inst) : BlotchHash.SizeSeed(b.Seed);
                             Vector2 hw = reg.entries[p].sizeVariability.ComputeSizeScalesCPU(sizeSeed);
                             float w = hw.y * wAuth * msC.y;
-                            float r = clearR[p] * w / L.chunkSize;   // chunk units
+                            float r = objR[p] * w / L.chunkSize;   // chunk units
                             float sk = skirt[p] * w / L.chunkSize;
                             float ht = protoH[p] * hw.x * Mathf.Max(0.01f, b.AuthoredScale.x) * msC.x;
                             uint rq = (uint)Mathf.Clamp(share[p] * 4194303f, 0f, 4194303f);   // rarer = smaller = stronger

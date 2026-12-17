@@ -361,6 +361,12 @@ public class MapObjectPrototypeRegistry : ScriptableObject
                  "an error while the bake is stale.")]
         [Min(0f)] public float groundCoverClearRadius = 0f;
 
+        [Tooltip("OBJECT radius (metres at scale 1) for the no-overlap rule only, when the footprint above is too small to " +
+                 "keep other objects out: rocks are wide, but their footprint is sized for clearing grass. Set it to the " +
+                 "LOD0 mesh's outline (its farthest point from the pivot, horizontally). 0 = use the footprint.\n" +
+                 "BAKED with the conflict bits.")]
+        [Min(0f)] public float objectRadius = 0f;
+
         [Tooltip("Canopy skirt (metres at scale 1, x width scale): for trees whose canopy is close to the ground (spruce, " +
                  "fir, fruit trees...). Any object clearly different in height (the lower one under 60% of the taller) is kept " +
                  "out of this radius: rocks/bushes under a spruce, or a tall birch trunk through a low lemon canopy. Similar " +
