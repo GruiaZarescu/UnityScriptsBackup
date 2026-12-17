@@ -45,7 +45,7 @@ using UnityEngine;
 public static class ConflictBake
 {
     public const uint FileMagic = 0x54494243u;   // "CBIT"
-    public const uint Version = 8;               // bump when the rules or instance math change (2: index-based pruning, 3: objects + mixes, 4: canopy skirt)
+    public const uint Version = 9;               // bump when the rules or instance math change (2: index-based pruning, 3: objects + mixes, 4: canopy skirt)
     public const float SkirtHeightRatio = 0.6f;  // rule C: the skirt applies to objects lower than 60% of the tree
     public const float ObjectOverlap = 0.9f;     // rule C: footprints may overlap by 10% before one goes
     public const int GridRes = 225;              // cells per chunk side (was ConflictGridDefines.resolution)
@@ -74,7 +74,7 @@ public static class ConflictBake
         if (radius < 0.001f) return 1;
         float density = BlotchData.DecodeDensity(b.seedAndDensity, b.packedMeta);
         float area = 3.14159f * radius * radius;
-        return (uint)Math.Min(Math.Ceiling(density * dm * area), MaxBlotchInst);
+        return BlotchData.CountFromExpected(density * dm * area, b.seedAndDensity);   // sparse stands: 0/1 by seed (GPU mirror)
     }
 
     /// <summary>Per prototype: takes part in the bits (ground cover, or an object with a footprint).</summary>

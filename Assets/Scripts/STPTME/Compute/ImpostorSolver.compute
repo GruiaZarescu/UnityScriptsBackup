@@ -466,12 +466,22 @@ float MaxKeepFractionInRange(uint protoIdx, float dMin, float dMax)
     return m;
 }
 
+// Instance count from the expected count x = density*dm*area (radius > 0). x >= 1: ceil (unchanged).
+// x < 1 (sparse stands): 0 or 1 from the blotch's 16-bit seed, so the mean matches the density; plain ceil gave
+// every stand at least one instance (desert at 0.0007/m2 rendered like 0.003). Mirrors BlotchData.CountFromExpected.
+uint BlotchCountFromExpected(float x, uint seedAndDensity)
+{
+    if (x >= 1.0) return min((uint)ceil(x), MAX_BLOTCH_INST);
+    float u = (float)(pcg_hash((seedAndDensity & 0xFFFFu) ^ 0x5bd1e995u) >> 8) * (1.0 / 16777216.0);
+    return u < x ? 1u : 0u;
+}
+
 // Full-density instance count of a blotch. MUST be identical in the count and generate kernels.
-uint BlotchFullInstanceCount(float radius, float density)
+uint BlotchFullInstanceCount(float radius, float density, uint seedAndDensity)
 {
     float dm = _DensityMultiplierPerLOD[0];
     float area = radius > 0.001 ? 3.14159 * radius * radius : 1.0;
-    return radius < 0.001 ? 1 : min((uint)ceil(density * dm * area), MAX_BLOTCH_INST);
+    return radius < 0.001 ? 1 : BlotchCountFromExpected(density * dm * area, seedAndDensity);
 }
 
 // Nested, index-based density pruning: instance i survives keep k iff i < icFull*k (the
@@ -703,9 +713,6 @@ bool IsMixBlotch(uint m)    { return (m & BLOTCH_MIX_FLAG) != 0; }
 StructuredBuffer<uint> _MixTable;
 uint4 MixHeader(uint m) { uint b = m * 4u; return uint4(_MixTable[b], _MixTable[b + 1u], _MixTable[b + 2u], _MixTable[b + 3u]); }
 uint _MixCount;
-// Member size overrides: 2 floats (height, width) per entry, after the entries. Scale of the entry at
-// absolute table index E = _MixTable[2E + _MixScaleOffset] (renderer sets the offset).
-int _MixScaleOffset;
 #define MIX_GOLDEN_STEP 40503u   // 0.6180339887 * 65536
 bool IsInstanceAlways(uint protoIdx) { return (_ProtoFlags[protoIdx] & 2u) != 0; }
 
@@ -734,10 +741,10 @@ bool SkipOnLOD0Chunk(BlotchData bl, uint protoIdx)
 // Mirrors BlotchData.RadiusMeters / DensityPerSqM in BlotchTypes.cs exactly — same
 // shift/scale, so these MUST stay in lock-step with the C# properties.
 // seedAndDensity bit layout: [0:16)=seed, [16:24)=density*2, [24:32)=radius*4
-// Density: 8-bit value * 0.5, divided by 2^shift (packedMeta bits 3-5, v2 layout).
+// Density: 8-bit value * 0.5, divided by 4^shift (packedMeta bits 3-5, v2 layout; 4^ since Dec 17).
 float UnpackBlotchDensity(uint seedAndDensity, uint packedMeta)
 {
-    return ((seedAndDensity >> 16) & 0xFFu) * 0.5 / (float)(1u << ((packedMeta >> BLOTCH_DSHIFT_SHIFT) & 7u));
+    return ((seedAndDensity >> 16) & 0xFFu) * 0.5 / (float)(1u << (2u * ((packedMeta >> BLOTCH_DSHIFT_SHIFT) & 7u)));   // 0.5 / 4^shift (BlotchData.DecodeDensity)
 }
 float UnpackBlotchRadius(uint seedAndDensity)  { return ((seedAndDensity >> 24) & 0xFFu) * 0.25; }
 
@@ -1141,8 +1148,7 @@ uint MixRepresentative(uint mixIdx)
 }
 // Species of instance `inst`: one species for the whole blotch on patch blotches, otherwise the
 // golden-ratio sequence through the cumulative weights. Caller guarantees mixIdx < _MixCount.
-// Absolute table index of the entry instance inst picks (0xFFFFFFFF = none). Mirrors ForestMixPalette.PickEntry.
-uint MixPickEntry(uint mixIdx, uint hb, uint inst)
+uint MixPick(uint mixIdx, uint hb, uint inst)
 {
     uint4 h = MixHeader(mixIdx);
     uint u = (hb & 0xFFFFu) < h.z ? (hb >> 16) : (((hb >> 16) + inst * MIX_GOLDEN_STEP) & 0xFFFFu);
@@ -1150,19 +1156,9 @@ uint MixPickEntry(uint mixIdx, uint hb, uint inst)
     [loop] for (uint i = 0; i < h.y; i++)
     {
         uint e = _MixTable[h.x + i];
-        if (u < (e >> 16) || i == last) return h.x + i;
+        if (u < (e >> 16) || i == last) return e & 0xFFFFu;
     }
     return 0xFFFFFFFFu;
-}
-uint MixPick(uint mixIdx, uint hb, uint inst)
-{
-    uint e = MixPickEntry(mixIdx, hb, inst);
-    return e == 0xFFFFFFFFu ? e : (_MixTable[e] & 0xFFFFu);
-}
-float2 MixEntryScale(uint e)
-{
-    int k = (int)(e * 2u) + _MixScaleOffset;
-    return float2(asfloat(_MixTable[k]), asfloat(_MixTable[k + 1]));
 }
 
 // Mesh LOD for a prototype on a chunk: per-prototype ring table if present, otherwise chunk LOD 1:1.
@@ -1248,7 +1244,7 @@ void CSExpandBlotches(uint3 gid : SV_GroupID, uint3 gtid : SV_GroupThreadID)
                 float radius  = UnpackBlotchRadius(bl.seedAndDensity);
                 float density = UnpackBlotchDensity(bl.seedAndDensity, bl.packedMeta);
                 float area = radius > 0.001 ? 3.14159 * radius * radius : 1.0;
-                ic = radius < 0.001 ? 1 : min((uint)ceil(density * dm * area), MAX_BLOTCH_INST);
+                ic = radius < 0.001 ? 1 : BlotchCountFromExpected(density * dm * area, bl.seedAndDensity);
 
                 // Mesh LOD: per-prototype ring table if present, otherwise chunk LOD 1:1.
                 uint selectedLOD = SelectMeshLOD(protoIdx, chunkLOD, storageSlot);
@@ -1329,13 +1325,10 @@ void CSExpandBlotches(uint3 gid : SV_GroupID, uint3 gtid : SV_GroupThreadID)
             // Species of this instance (mix blotches) and its per-prototype state.
             uint p = protoIdx; uint selLOD = selectedLOD;
             bool uAuto = useAuto; float aKeep = gs_autoKeep[j], aWidth = gs_autoWidth[j];
-            float2 memberScale = 1.0;
             if (isMix)
             {
-                uint me = MixPickEntry(UnpackProto(bl.packedMeta), MixBlotchHash(bl.seedAndDensity, bl.packedPos), inst);
-                if (me == 0xFFFFFFFFu) continue;
-                p = _MixTable[me] & 0xFFFFu;
-                memberScale = MixEntryScale(me);
+                p = MixPick(UnpackProto(bl.packedMeta), MixBlotchHash(bl.seedAndDensity, bl.packedPos), inst);
+                if (p == 0xFFFFFFFFu) continue;
                 selLOD = SelectMeshLOD(p, chunkLOD, storageSlot);
                 uAuto = AutoThinEnabled(p);
                 aKeep = 1.0; aWidth = 1.0;
@@ -1351,7 +1344,7 @@ void CSExpandBlotches(uint3 gid : SV_GroupID, uint3 gtid : SV_GroupThreadID)
             {
                 float density = UnpackBlotchDensity(bl.seedAndDensity, bl.packedMeta);
                 float area = radius > 0.001 ? 3.14159 * radius * radius : 1.0;
-                uint icFull = radius < 0.001 ? 1u : min((uint)ceil(density * _DensityMultiplierPerLOD[min(chunkLOD, 7)] * area), MAX_BLOTCH_INST);
+                uint icFull = radius < 0.001 ? 1u : BlotchCountFromExpected(density * _DensityMultiplierPerLOD[min(chunkLOD, 7)] * area, bl.seedAndDensity);
                 if (!KeepInstanceByIndex(inst, icFull, keep, hi)) continue;
             }
 
@@ -1394,7 +1387,7 @@ void CSExpandBlotches(uint3 gid : SV_GroupID, uint3 gtid : SV_GroupThreadID)
                     {
                         float density2 = UnpackBlotchDensity(bl.seedAndDensity, bl.packedMeta);
                         float area2 = radius > 0.001 ? 3.14159 * radius * radius : 1.0;
-                        uint icFull2 = radius < 0.001 ? 1u : min((uint)ceil(density2 * _DensityMultiplierPerLOD[min(chunkLOD, 7)] * area2), MAX_BLOTCH_INST);
+                        uint icFull2 = radius < 0.001 ? 1u : BlotchCountFromExpected(density2 * _DensityMultiplierPerLOD[min(chunkLOD, 7)] * area2, bl.seedAndDensity);
                         if (!KeepInstanceByIndex(inst, icFull2, k2, hi)) continue;
                     }
                 }
@@ -1406,7 +1399,7 @@ void CSExpandBlotches(uint3 gid : SV_GroupID, uint3 gtid : SV_GroupThreadID)
                 _DebugTraceOutputBuffer[0] = uint4(chunkLOD, selLOD, bucketIdx, _ProtoMaxLODs[p]);
             if (bucketIdx == 0xFFFFFFFF) continue;
 
-            float2 scales = ComputeSizeScales(p, hi) * BlotchAuthoredScales(bl) * memberScale;
+            float2 scales = ComputeSizeScales(p, hi) * BlotchAuthoredScales(bl);
             float wMulC = uAuto ? aWidth : WidthMultiplierForLOD(p, selLOD);
             scales.y *= wMulC;   // width only, never height
             if (!haveWp)
@@ -1554,7 +1547,7 @@ void CSCountDistanceBlotches(uint3 gid : SV_GroupID, uint3 gtid : SV_GroupThread
         // far bands at keep < 1 most batches only produced instances that were then pruned —
         // and the batch list (MAX_DISTANCE_BATCHES) overflowed SILENTLY, dropping whole blotches
         // in dispatch order: grass appearing as isolated circular clumps.
-        uint icFull = BlotchFullInstanceCount(radius, density);
+        uint icFull = BlotchFullInstanceCount(radius, density, bl.seedAndDensity);
         float slack = radius + vis.boundHalfH + 1.0;
         float maxKeep;
         if (!isMix) maxKeep = MaxKeepFractionInRange(protoIdx, max(centerDist - slack, 0.0), centerDist + slack);
@@ -1623,13 +1616,10 @@ void CSGenerateDistanceInstances(uint3 gid : SV_GroupID, uint3 gtid : SV_GroupTh
     uint protoIdx = UnpackProto(bl.packedMeta);
     // Mix blotch: this instance's species (same pick as the chunk path); from here on everything is per
     // prototype as before (its own LOD bands, keep, bucket, size).
-    float2 memberScale = 1.0;
     if (IsMixBlotch(bl.packedMeta))
     {
-        uint me = MixPickEntry(protoIdx, MixBlotchHash(bl.seedAndDensity, bl.packedPos), inst);
-        if (me == 0xFFFFFFFFu) return;
-        protoIdx = _MixTable[me] & 0xFFFFu;
-        memberScale = MixEntryScale(me);
+        protoIdx = MixPick(protoIdx, MixBlotchHash(bl.seedAndDensity, bl.packedPos), inst);
+        if (protoIdx == 0xFFFFFFFFu) return;
     }
     uint face = UnpackFace(bl.packedMeta);
     float base_lx = (bl.packedPos & 0xFFFFu) / 65535.0;
@@ -1696,7 +1686,7 @@ void CSGenerateDistanceInstances(uint3 gid : SV_GroupID, uint3 gtid : SV_GroupTh
     // instance's own distance.
     float keep, bandWidthMul;
     BandParamsAtDistance(protoIdx, distBandLOD, instDist, keep, bandWidthMul);
-    if (!KeepInstanceByIndex(inst, BlotchFullInstanceCount(radius, density), keep, hi)) return;
+    if (!KeepInstanceByIndex(inst, BlotchFullInstanceCount(radius, density, bl.seedAndDensity), keep, hi)) return;
 
     // Mesh LOD clamped to available meshes: bands past the last mesh become the billboard,
     // instead of silently vanishing (this is the "only LOD0 grass" fix).
@@ -1709,7 +1699,7 @@ void CSGenerateDistanceInstances(uint3 gid : SV_GroupID, uint3 gtid : SV_GroupTh
     uint rotQ = ResolveRotQ(bl, (h1 >> 24) & 0xFFu);
     uint bucketIdx = _BucketMap[protoIdx * MAX_BUCKET_LODS + selectedLOD];
     if (bucketIdx == 0xFFFFFFFF) return;
-    float2 scales = ComputeSizeScales(protoIdx, hi) * BlotchAuthoredScales(bl) * memberScale;
+    float2 scales = ComputeSizeScales(protoIdx, hi) * BlotchAuthoredScales(bl);
     scales.y *= bandWidthMul;   // width only — height is never scaled by LOD (bands past the last mesh get their own width)
     uint shadowG = ShadowGroupFor(protoIdx, selectedLOD, wp);
     bool culled = CullInstance(bucketIdx, protoIdx, wp, scales);

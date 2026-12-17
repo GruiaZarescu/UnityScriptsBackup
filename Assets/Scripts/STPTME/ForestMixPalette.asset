@@ -1654,11 +1654,11 @@ MonoBehaviour:
       heightScale: 0
       widthScale: 0
     - prototypeIndex: 155
-      weight: 1.2
+      weight: 0.4
       heightScale: 0
       widthScale: 0
     - prototypeIndex: 161
-      weight: 1.2
+      weight: 0.4
       heightScale: 0
       widthScale: 0
     - prototypeIndex: 154

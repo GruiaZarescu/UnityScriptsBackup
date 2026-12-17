@@ -45,11 +45,11 @@ public static class ForestAutoAuthoring
         { "Beach Jungle",  new Kind { objProto = 7,   objMix = "Beach Jungle - Objects", objDensity = 0.050f, groundProto = 96,  groundMix = "Beach Jungle - Ground cover", groundDensity = 0.07f,  textures = new[] { GrassNormal } } },
         { "Cherry",        new Kind { objProto = 34,  objMix = "Cherry - Objects",       objDensity = 0.032f, groundProto = 67,  groundMix = "Cherry - Ground cover",       groundDensity = 0.06f,  textures = new[] { GrassNormal } } },
         { "Oak And Cherry",new Kind { objProto = 35,  objMix = "Oak Cherry - Objects",   objDensity = 0.031f, groundProto = 63,  groundMix = "Oak Cherry - Ground cover",   groundDensity = 0.06f,  textures = new[] { GrassNormal } } },
-        // Savanna: own carpet (plains mix, more tall grass, forest density) on carrier 145 = Plants_Grass_Dry_01b.001
-        { "Savanna",       new Kind { objProto = 5,   objMix = "Savanna - Objects",      objDensity = 0.010f, groundProto = 144, groundMix = "Savanna - Ground cover",      groundDensity = 0.10f,  textures = new[] { GrassNormal, GrassDry },
-                                      carpetProto = 145, carpetMix = "Carpet - Savanna", carpetDensity = 9.06f } },
-        // Desert (Biome zone, variant "Desert"): sand only, no carpet. Carriers 137 = Plants_Cactus_01b, 146 = Plants_Grass_Dry_01b
-        { "Desert",        new Kind { objProto = 137, objMix = "Desert - Objects",       objDensity = 0.002f, groundProto = 146, groundMix = "Desert - Ground cover",       groundDensity = 0.02f,  textures = new[] { Sand },
+        // Savanna (user Dec 17: 70% of the first fill, barren look): own carpet (plains mix, more tall grass, forest density) on carrier 145 = Plants_Grass_Dry_01b.001
+        { "Savanna",       new Kind { objProto = 5,   objMix = "Savanna - Objects",      objDensity = 0.007f, groundProto = 144, groundMix = "Savanna - Ground cover",      groundDensity = 0.07f,  textures = new[] { GrassNormal, GrassDry },
+                                      carpetProto = 145, carpetMix = "Carpet - Savanna", carpetDensity = 6.34f } },
+        // Desert (Biome zone, variant "Desert"): sand only, no carpet. User Dec 17: barren, not alive - objects 0.002 -> 0.0007 -> 0.00035, ground 0.02 -> 0.01. Carriers 137 = Plants_Cactus_01b, 146 = Plants_Grass_Dry_01b
+        { "Desert",        new Kind { objProto = 137, objMix = "Desert - Objects",       objDensity = 0.00035f, groundProto = 146, groundMix = "Desert - Ground cover",       groundDensity = 0.01f,  textures = new[] { Sand },
                                       carpetProto = -1 } },
     };
 

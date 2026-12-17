@@ -95,7 +95,9 @@ public class BlotchOverrideGizmoDrawer : MonoBehaviour
 
     private List<TerrainCache> _cache;
     private int[] _cachedTreeCounts;
-    private bool _cacheBuilt;
+    // NonSerialized: a script reload restores private fields, but the cache list (non-serializable TerrainCache)
+    // comes back null - so the flag must reset with it, or OnSceneGUI loops over a null cache (NRE + GUIClip errors).
+    [System.NonSerialized] private bool _cacheBuilt;
 
     private List<Vector3> _medLines = new List<Vector3>();
     private List<Color> _medLineColors = new List<Color>(); // parallel; Handles.DrawLines has no per-segment color, so medium tier draws per-color-group instead (see below)
@@ -722,7 +724,7 @@ public class BlotchOverrideGizmoDrawer : MonoBehaviour
 
     private void OnSceneGUI(SceneView view)
     {
-        if (!_cacheBuilt) RebuildCache();
+        if (!_cacheBuilt || _cache == null) RebuildCache();
 
         if (massOverrideModeEnabled)
         {

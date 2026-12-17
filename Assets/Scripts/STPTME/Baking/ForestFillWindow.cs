@@ -602,7 +602,7 @@ public class ForestFillWindow : EditorWindow
     private static float BlotchStored(float d)
     {
         CustomTypes.BlotchData.EncodeDensity(d, out uint q, out uint sh);
-        return q * 0.5f / (1 << (int)sh);
+        return q * 0.5f / (1 << (2 * (int)sh));   // mirrors BlotchData.DecodeDensity (0.5 / 4^shift)
     }
 
     /// <summary>Something excluded from the fill: an area zone (polygon) or a line zone (road, river) as a

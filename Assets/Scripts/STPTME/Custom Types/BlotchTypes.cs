@@ -222,22 +222,34 @@ namespace CustomTypes
         // ===== Static quantization helpers =====
 
         /// <summary>Density → (8-bit value, shift). Picks the largest shift (finest step) that still
-        /// fits, so 0.09/m² is stored to ~4% and 127.5/m² still fits. Mirrors DecodeDensity and
+        /// fits. Step = 0.5 / 4^shift (Dec 17; was 2^shift): finest 0.00003/m², so sparse fills (desert 0.002/m²)
+        /// no longer round to 0; every density >= 0.004/m² keeps >= 8 bits. 127.5/m² still fits. Mirrors DecodeDensity and
         /// ImpostorSolver.compute UnpackBlotchDensity.</summary>
         public static void EncodeDensity(float densityPerSqM, out uint quantized, out uint shift)
         {
             float d = Mathf.Clamp(densityPerSqM, 0f, 127.5f);
             for (int sh = 7; sh >= 0; sh--)
             {
-                int q = Mathf.RoundToInt(d * 2f * (1 << sh));
+                int q = Mathf.RoundToInt(d * 2f * (1 << (2 * sh)));   // step 0.5 / 4^shift
                 if (q <= 255) { quantized = (uint)q; shift = (uint)sh; return; }
             }
             quantized = 255; shift = 0;
         }
 
+        /// <summary>Instance count from the expected count x = density·dm·πr² (radius > 0). x >= 1: ceil, as always.
+        /// x &lt; 1 (sparse stands, e.g. desert at 0.0007/m²): 0 or 1, decided by the blotch's 16-bit seed, so the mean
+        /// matches the density (plain ceil gave every stand at least one instance). Mirrors ImpostorSolver
+        /// BlotchCountFromExpected bit for bit; every CPU count (conflict bake, prefab bubble, streamer) uses it.</summary>
+        public static uint CountFromExpected(float x, uint seedAndDensity)
+        {
+            if (x >= 1f) return (uint)Mathf.Min(Mathf.Ceil(x), 4096f);
+            float u = (BlotchHash.PCGHash((seedAndDensity & 0xFFFFu) ^ 0x5bd1e995u) >> 8) * (1f / 16777216f);
+            return u < x ? 1u : 0u;
+        }
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static float DecodeDensity(uint seedAndDensity, uint packedMeta) =>
-            ((seedAndDensity >> 16) & 0xFF) * 0.5f / (1 << (int)((packedMeta >> DensityShiftShift) & 7u));
+            ((seedAndDensity >> 16) & 0xFF) * 0.5f / (1 << (2 * (int)((packedMeta >> DensityShiftShift) & 7u)));   // 0.5 / 4^shift
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static uint QuantizeDensity(float densityPerSqM)

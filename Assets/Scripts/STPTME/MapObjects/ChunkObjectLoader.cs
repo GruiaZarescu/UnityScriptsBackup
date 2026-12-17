@@ -417,13 +417,12 @@ public class ChunkObjectLoader : MonoBehaviour
     private int SpawnClusterPrefabs(in BlotchData blob, MapObjectPrototypeRegistry.MapObjectPrototypeEntry entry,
         Transform parentTransform, int packed, FaceId face, byte lod)
     {
-        const int MaxBlotchInstances = 4096;                       // ImpostorSolver MAX_BLOTCH_INST
         var settings = TerrainManagementSettings.Instance;
         var cm = ChunkManager.Instance;
         float dm = ImpostorRenderer.Instance != null ? ImpostorRenderer.Instance.DensityMultiplierForLOD(0) : 1f;
         float radius = blob.RadiusMeters;
         int count = radius < 0.001f ? 1                          // GPU rule: radius 0 = one instance, whatever the density
-                  : Mathf.Min((int)Mathf.Ceil(blob.DensityPerSqM * dm * Mathf.PI * radius * radius), MaxBlotchInstances);
+                  : (int)BlotchData.CountFromExpected(blob.DensityPerSqM * dm * 3.14159f * radius * radius, blob.seedAndDensity);   // GPU rule (sparse stands 0/1 by seed)
         Vector2 authored = blob.AuthoredScale;
         int spawned = 0;
 

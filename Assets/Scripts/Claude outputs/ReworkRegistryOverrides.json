@@ -2726,5 +2726,70 @@
    0,
    0
   ]
+ },
+ "Flower_Rose_Blue": {
+  "_fbx": "Assets/Emilulz_Assets/DEMOLowPolyFlowers/Rework/Models/Flower_Rose_Blue_rework.fbx",
+  "_prefabDir": "Assets/Emilulz_Assets/DEMOLowPolyFlowers/Rework/Prefabs",
+  "_template": "Flower_Blue_01",
+  "_materials": {
+   "M_DEMOFlowerpack_Atlas": "Assets/Emilulz_Assets/DEMOLowPolyFlowers/Rework/Materials/M_Rose_Blue.mat"
+  },
+  "_lodSlots": [
+   [
+    "M_DEMOFlowerpack_Atlas"
+   ],
+   [
+    "M_DEMOFlowerpack_Atlas"
+   ],
+   [
+    "M_DEMOFlowerpack_Atlas"
+   ],
+   [
+    "M_DEMOFlowerpack_Atlas"
+   ],
+   [
+    "M_DEMOFlowerpack_Atlas"
+   ],
+   [
+    "M_DEMOFlowerpack_Atlas"
+   ]
+  ],
+  "_impostorMaterials": {
+   "M_DEMOFlowerpack_Atlas": "Assets/Emilulz_Assets/DEMOLowPolyFlowers/Rework/Materials/M_Rose_Blue customInstancingPipeline.mat"
+  },
+  "instanceAlways": true,
+  "useDistanceLOD": true,
+  "lodDistancesVariable": [
+   4,
+   8,
+   15,
+   30,
+   60,
+   300
+  ],
+  "lodKeepFractions": [
+   1,
+   1,
+   0.9,
+   0.8,
+   0.6,
+   0.3
+  ],
+  "lodWidthMultipliers": [
+   1,
+   1,
+   1,
+   1,
+   1,
+   1
+  ],
+  "lodInstanceCapacityOverride": [
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ]
  }
 }

@@ -278,7 +278,6 @@ namespace STPTME.MapObjects
 
             float dm = ImpostorRenderer.Instance != null ? ImpostorRenderer.Instance.DensityMultiplierForLOD(0) : 1f;
             float k = _chunkWorldSize > 0f ? _chunkSize / _chunkWorldSize : 1f;
-            const int MaxBlotchInstances = 4096;   // ImpostorSolver MAX_BLOTCH_INST
             _sw.Restart();
 
             while (_unexpanded.Count > 0 && _sw.Elapsed.TotalMilliseconds < expandBudgetMs)
@@ -289,7 +288,7 @@ namespace STPTME.MapObjects
                     var b = c.blobs[c.nextBlob];
                     float radius = b.RadiusMeters;
                     int n = radius < 0.001f ? 1
-                          : Mathf.Min((int)Mathf.Ceil(b.DensityPerSqM * dm * Mathf.PI * radius * radius), MaxBlotchInstances);
+                          : (int)BlotchData.CountFromExpected(b.DensityPerSqM * dm * 3.14159f * radius * radius, b.seedAndDensity);   // GPU rule
                     b.GetLocalPosition(_chunkSize, out float bx, out float bz);
                     var rend = ImpostorRenderer.Instance;
                     int gi = rend != null ? rend.FindBlotchIndex(b) : -1;   // conflict bits are indexed by GPU blotch order

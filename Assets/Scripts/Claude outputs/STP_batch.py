@@ -60,10 +60,15 @@ def process(name, overwrite=False, cfg=None, export=True):
 def _process(name, src, sub, blend, out_fbx, cfg, export=True):
     K = load_texts()
     bpy.ops.import_scene.fbx(filepath=src)
+    rx = (cfg or {}).get("pre_rot_x")   # degrees about X, baked into the mesh data (Y-up packs Blender reads as Z-up, e.g. the Emilulz rose: +90)
+    if rx:
+        import math, mathutils
+        for o in bpy.data.objects:
+            if o.type == 'MESH': o.data.transform(mathutils.Matrix.Rotation(math.radians(rx), 4, 'X')); o.data.update()
     nonpal = (cfg or {}).get("palette") is False
     if not nonpal and not any(i.name.startswith("T_HS_LP_Palette") for i in bpy.data.images):
         bpy.data.images.load(K.PALETTE_PATH, check_existing=True)
-    bpy.app.driver_namespace["STP_CFG"] = {k: v for k, v in (cfg or {}).items() if k not in ("src_path", "dst_dir", "blend_dir")}
+    bpy.app.driver_namespace["STP_CFG"] = {k: v for k, v in (cfg or {}).items() if k not in ("src_path", "dst_dir", "blend_dir", "pre_rot_x")}
     ns = {}
     exec(compile(bpy.data.texts["STP_build.py"].as_string(), "STP_build.py", "exec"), ns)
     rep = ns["result"]
