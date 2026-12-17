@@ -37,6 +37,17 @@ MonoBehaviour:
     halfWidth: 75
     notes: Swamp corridors cross-fade into the forest they sit in (that forest excludes
       them)
+  - enabled: 1
+    a: Biome
+    b: Forest/Savanna
+    halfWidth: 100
+    notes: Desert and savanna cross-fade wide (dry country into sand)
+  - enabled: 1
+    a: State
+    b: Biome
+    halfWidth: 50
+    notes: Plains carpet meets the desert (carpet only on Grass_normal, desert only
+      on sand)
   textureDominance: 0.7
   textureRules:
   - enabled: 1

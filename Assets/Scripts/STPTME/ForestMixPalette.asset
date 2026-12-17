@@ -1626,43 +1626,107 @@ MonoBehaviour:
       weight: 2
       heightScale: 0
       widthScale: 0
-  - name: Savanna - Objects (placeholder)
-    patchiness: 0.3
+  - name: Savanna - Objects
+    patchiness: 0.45
     members:
     - prototypeIndex: 5
-      weight: 46
+      weight: 50
       heightScale: 0
       widthScale: 0
     - prototypeIndex: 3
-      weight: 33
+      weight: 12
       heightScale: 0
       widthScale: 0
     - prototypeIndex: 4
-      weight: 11
-      heightScale: 0
-      widthScale: 0
-    - prototypeIndex: 1
-      weight: 4.5
-      heightScale: 0
-      widthScale: 0
-    - prototypeIndex: 6
-      weight: 2
-      heightScale: 0
-      widthScale: 0
-    - prototypeIndex: 75
-      weight: 1
-      heightScale: 0
-      widthScale: 0
-    - prototypeIndex: 76
-      weight: 1
-      heightScale: 0
-      widthScale: 0
-    - prototypeIndex: 79
-      weight: 1
+      weight: 6
       heightScale: 0
       widthScale: 0
     - prototypeIndex: 62
+      weight: 3
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 63
+      weight: 3
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 153
+      weight: 1.2
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 155
+      weight: 1.2
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 161
+      weight: 1.2
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 154
+      weight: 1.2
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 156
+      weight: 1
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 162
+      weight: 1
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 158
+      weight: 1
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 6
+      weight: 0.8
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 90
+      weight: 1.5
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 52
+      weight: 1.2
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 51
       weight: 0.5
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 54
+      weight: 0.5
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 53
+      weight: 0.5
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 56
+      weight: 0.2
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 57
+      weight: 0.2
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 58
+      weight: 0.2
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 142
+      weight: 0.15
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 143
+      weight: 0.15
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 145
+      weight: 0.1
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 146
+      weight: 0.1
       heightScale: 0
       widthScale: 0
   - name: Oak Cherry - Objects
@@ -1882,5 +1946,165 @@ MonoBehaviour:
     members:
     - prototypeIndex: 49
       weight: 1
+      heightScale: 0
+      widthScale: 0
+  - name: Savanna - Ground cover
+    patchiness: 0.4
+    members:
+    - prototypeIndex: 149
+      weight: 26
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 151
+      weight: 22
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 152
+      weight: 20
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 147
+      weight: 5
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 148
+      weight: 5
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 150
+      weight: 4
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 160
+      weight: 6
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 91
+      weight: 4
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 95
+      weight: 3
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 70
+      weight: 1
+      heightScale: 0
+      widthScale: 0
+  - name: Carpet - Savanna
+    patchiness: 0.4
+    members:
+    - prototypeIndex: 9
+      weight: 62
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 9
+      weight: 25
+      heightScale: 1.25
+      widthScale: 1.1
+    - prototypeIndex: 9
+      weight: 5
+      heightScale: 1.5
+      widthScale: 1.2
+    - prototypeIndex: 102
+      weight: 3
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 103
+      weight: 3
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 8
+      weight: 2
+      heightScale: 0
+      widthScale: 0
+  - name: Desert - Objects
+    patchiness: 0.5
+    members:
+    - prototypeIndex: 141
+      weight: 12
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 142
+      weight: 14
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 143
+      weight: 10
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 144
+      weight: 8
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 145
+      weight: 9
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 146
+      weight: 7
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 158
+      weight: 1.5
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 156
+      weight: 0.8
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 162
+      weight: 0.8
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 154
+      weight: 0.4
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 5
+      weight: 1.5
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 52
+      weight: 1
+      heightScale: 0
+      widthScale: 0
+  - name: Desert - Ground cover
+    patchiness: 0.45
+    members:
+    - prototypeIndex: 149
+      weight: 22
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 151
+      weight: 20
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 152
+      weight: 18
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 147
+      weight: 2
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 148
+      weight: 2
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 150
+      weight: 1
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 160
+      weight: 7
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 91
+      weight: 4
+      heightScale: 0
+      widthScale: 0
+    - prototypeIndex: 92
+      weight: 3
       heightScale: 0
       widthScale: 0

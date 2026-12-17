@@ -17,11 +17,18 @@ public static class ForestAutoAuthoring
     public struct Kind
     {
         public int objProto, groundProto; public string objMix, groundMix; public float objDensity, groundDensity; public string[] textures;
+        /// <summary>Own carpet: carpetProto 0 = the shared forest carpet (Grass5, Carpet - Forest), -1 = no carpet.</summary>
+        public int carpetProto; public string carpetMix; public float carpetDensity;
     }
+
+    static (int proto, string mix, float density) CarpetOf(Kind k) =>
+        k.carpetProto == 0 ? (CarpetProto, CarpetMix, CarpetDensity) : (k.carpetProto, k.carpetMix, k.carpetDensity);
 
     public const string GrassNormal = "230d99471a8ceec4e91c4455a1f70044";
     public const string GrassSwamp = "f5ab8ba8091ca5640a57ece2058a1a51";
     public const string Snow = "59b98ca43f27d8c4a89d4058d2a962e5";
+    public const string GrassDry = "0cbb01b61ed524a48a119d81aa262fed";
+    public const string Sand = "1f75228414d5254428e95e86edd17bb3";   // dirt_lighted_up = desert sand
     public const int CarpetProto = 98;                // Grass5_rework
     public const string CarpetMix = "Carpet - Forest";
     public static float CarpetDensity = 9.06f;        // D / 2, D ≈ 18.1 (old Grass003 carpet, Top Island Oak probe)
@@ -38,16 +45,22 @@ public static class ForestAutoAuthoring
         { "Beach Jungle",  new Kind { objProto = 7,   objMix = "Beach Jungle - Objects", objDensity = 0.050f, groundProto = 96,  groundMix = "Beach Jungle - Ground cover", groundDensity = 0.07f,  textures = new[] { GrassNormal } } },
         { "Cherry",        new Kind { objProto = 34,  objMix = "Cherry - Objects",       objDensity = 0.032f, groundProto = 67,  groundMix = "Cherry - Ground cover",       groundDensity = 0.06f,  textures = new[] { GrassNormal } } },
         { "Oak And Cherry",new Kind { objProto = 35,  objMix = "Oak Cherry - Objects",   objDensity = 0.031f, groundProto = 63,  groundMix = "Oak Cherry - Ground cover",   groundDensity = 0.06f,  textures = new[] { GrassNormal } } },
+        // Savanna: own carpet (plains mix, more tall grass, forest density) on carrier 145 = Plants_Grass_Dry_01b.001
+        { "Savanna",       new Kind { objProto = 5,   objMix = "Savanna - Objects",      objDensity = 0.010f, groundProto = 144, groundMix = "Savanna - Ground cover",      groundDensity = 0.10f,  textures = new[] { GrassNormal, GrassDry },
+                                      carpetProto = 145, carpetMix = "Carpet - Savanna", carpetDensity = 9.06f } },
+        // Desert (Biome zone, variant "Desert"): sand only, no carpet. Carriers 137 = Plants_Cactus_01b, 146 = Plants_Grass_Dry_01b
+        { "Desert",        new Kind { objProto = 137, objMix = "Desert - Objects",       objDensity = 0.002f, groundProto = 146, groundMix = "Desert - Ground cover",       groundDensity = 0.02f,  textures = new[] { Sand },
+                                      carpetProto = -1 } },
     };
 
-    /// <summary>Forest zones the guide fills (Savanna waits), optionally only names starting with a prefix.</summary>
+    /// <summary>Forest and Biome zones with a known variant, optionally only names starting with a prefix.</summary>
     public static List<ZoneDatabase.Zone> Targets(string prefix = null)
     {
         var db = ZoneOverlay.Database; var res = new List<ZoneDatabase.Zone>();
         foreach (var z in db.zones)
         {
             var t = db.TypeOf(z);
-            if (t == null || t.name != "Forest" || z.points.Count < 3 || !Kinds.ContainsKey(z.variant ?? "")) continue;
+            if (t == null || (t.name != "Forest" && t.name != "Biome") || z.points.Count < 3 || !Kinds.ContainsKey(z.variant ?? "")) continue;
             if (!string.IsNullOrEmpty(prefix) && !z.name.StartsWith(prefix)) continue;
             res.Add(z);
         }
@@ -69,7 +82,7 @@ public static class ForestAutoAuthoring
         {
             if (o == z) continue;
             var t = db.TypeOf(o); if (t == null) continue;
-            if (t.name == "City" && OvergrownCities.Contains(o.name)) continue;
+            if (t.name == "City" && OvergrownCities.Contains(o.name) && z.variant != "Savanna" && z.variant != "Desert") continue;
             if (t.name == "River" || t.name == "Road" || t.name == "City" || t.name == "Lake" || t.name == "Farm") ex.Add(o.name);
             else if (skipSwamps && t.name == "Forest" && o.variant == "Swamp Jungle") ex.Add(o.name);
         }
@@ -91,7 +104,8 @@ public static class ForestAutoAuthoring
             var k = Kinds[z.variant]; var ex = Excludes(z);
             string a = Tail(ForestFillWindow.AutoRun(z.name, k.objProto, k.objMix, k.objDensity, k.textures, ex, true, true, true, false, 6f));
             string b = Tail(ForestFillWindow.AutoRun(z.name, k.groundProto, k.groundMix, k.groundDensity, k.textures, ex, false, true, true, false, 6f));
-            string c = Tail(ForestFillWindow.AutoRun(z.name, CarpetProto, CarpetMix, CarpetDensity, k.textures, ex, false, true, true, false, 6f));
+            var cp = CarpetOf(k);
+            string c = k.carpetProto < 0 ? "no carpet" : Tail(ForestFillWindow.AutoRun(z.name, cp.proto, cp.mix, cp.density, k.textures, ex, false, true, true, false, 6f));
             sb.AppendLine($"wipe {z.name}: {Cleared(a)} / {Cleared(b)} / {Cleared(c)}");
         }
         return sb.ToString();
@@ -112,7 +126,8 @@ public static class ForestAutoAuthoring
         var k = Kinds[z.variant]; var ex = Excludes(z); var sb = new StringBuilder(zoneName + ": ");
         if (which == "all" || which == "objects") sb.Append("objects " + Tail(ForestFillWindow.AutoRun(z.name, k.objProto, k.objMix, k.objDensity, k.textures, ex, false, false, false, false)) + " | ");
         if (which == "all" || which == "ground") sb.Append("ground " + Tail(ForestFillWindow.AutoRun(z.name, k.groundProto, k.groundMix, k.groundDensity, k.textures, ex, false, false, false, false)) + " | ");
-        if (which == "all" || which == "carpet") sb.Append("carpet " + Tail(ForestFillWindow.AutoRun(z.name, CarpetProto, CarpetMix, CarpetDensity, k.textures, ex, false, false, false, false)));
+        var cp = CarpetOf(k);
+        if ((which == "all" || which == "carpet") && k.carpetProto >= 0) sb.Append("carpet " + Tail(ForestFillWindow.AutoRun(z.name, cp.proto, cp.mix, cp.density, k.textures, ex, false, false, false, false)));
         return sb.ToString();
     }
 
@@ -151,7 +166,7 @@ public static class ForestAutoAuthoring
         {
             if (o == region) continue;
             var t = db.TypeOf(o); if (t == null) continue;
-            if (t.name == "Forest" || t.name == "Farm" || t.name == "City" || t.name == "Lake" || t.name == "Road" || t.name == "River") ex.Add(o.name);
+            if (t.name == "Forest" || t.name == "Biome" || t.name == "Farm" || t.name == "City" || t.name == "Lake" || t.name == "Road" || t.name == "River") ex.Add(o.name);
         }
         return ex.ToArray();
     }

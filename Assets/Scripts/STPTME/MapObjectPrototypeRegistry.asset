@@ -14468,8 +14468,8 @@ MonoBehaviour:
     connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
     connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
     conflictCategory: 3
-    groundCoverClearRadius: 0.58
-    objectRadius: 0.79
+    groundCoverClearRadius: 1.96
+    objectRadius: 2.91
     canopySkirtRadius: 0
     sizeVariability:
       enabled: 0
@@ -14567,8 +14567,8 @@ MonoBehaviour:
     connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
     connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
     conflictCategory: 3
-    groundCoverClearRadius: 0.58
-    objectRadius: 0.79
+    groundCoverClearRadius: 1.37
+    objectRadius: 2.04
     canopySkirtRadius: 0
     sizeVariability:
       enabled: 0
@@ -14666,8 +14666,8 @@ MonoBehaviour:
     connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
     connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
     conflictCategory: 3
-    groundCoverClearRadius: 0.58
-    objectRadius: 0.79
+    groundCoverClearRadius: 2.84
+    objectRadius: 4.23
     canopySkirtRadius: 0
     sizeVariability:
       enabled: 0
@@ -14759,8 +14759,8 @@ MonoBehaviour:
     connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
     connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
     conflictCategory: 3
-    groundCoverClearRadius: 0.58
-    objectRadius: 0.79
+    groundCoverClearRadius: 1.46
+    objectRadius: 2.17
     canopySkirtRadius: 0
     sizeVariability:
       enabled: 0
@@ -14854,8 +14854,8 @@ MonoBehaviour:
     connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
     connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
     conflictCategory: 3
-    groundCoverClearRadius: 0.58
-    objectRadius: 0.79
+    groundCoverClearRadius: 1.96
+    objectRadius: 2.91
     canopySkirtRadius: 0
     sizeVariability:
       enabled: 0
@@ -14950,8 +14950,8 @@ MonoBehaviour:
     connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
     connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
     conflictCategory: 3
-    groundCoverClearRadius: 0.58
-    objectRadius: 0.79
+    groundCoverClearRadius: 0.69
+    objectRadius: 1.03
     canopySkirtRadius: 0
     sizeVariability:
       enabled: 0
@@ -15047,8 +15047,8 @@ MonoBehaviour:
     connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
     connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
     conflictCategory: 3
-    groundCoverClearRadius: 0.58
-    objectRadius: 0.79
+    groundCoverClearRadius: 1.37
+    objectRadius: 2.04
     canopySkirtRadius: 0
     sizeVariability:
       enabled: 0
@@ -15143,8 +15143,8 @@ MonoBehaviour:
     connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
     connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
     conflictCategory: 3
-    groundCoverClearRadius: 0.58
-    objectRadius: 0.79
+    groundCoverClearRadius: 0.18
+    objectRadius: 0.26
     canopySkirtRadius: 0
     sizeVariability:
       enabled: 0
@@ -15240,8 +15240,8 @@ MonoBehaviour:
     connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
     connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
     conflictCategory: 3
-    groundCoverClearRadius: 0.58
-    objectRadius: 0.79
+    groundCoverClearRadius: 2.84
+    objectRadius: 4.23
     canopySkirtRadius: 0
     sizeVariability:
       enabled: 0
@@ -15333,8 +15333,8 @@ MonoBehaviour:
     connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
     connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
     conflictCategory: 3
-    groundCoverClearRadius: 0.58
-    objectRadius: 0.79
+    groundCoverClearRadius: 1.46
+    objectRadius: 2.17
     canopySkirtRadius: 0
     sizeVariability:
       enabled: 0
@@ -15425,8 +15425,8 @@ MonoBehaviour:
     connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
     connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
     conflictCategory: 3
-    groundCoverClearRadius: 0.58
-    objectRadius: 0.79
+    groundCoverClearRadius: 20.06
+    objectRadius: 29.82
     canopySkirtRadius: 0
     sizeVariability:
       enabled: 0
@@ -15519,8 +15519,8 @@ MonoBehaviour:
     connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
     connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
     conflictCategory: 3
-    groundCoverClearRadius: 0.58
-    objectRadius: 0.79
+    groundCoverClearRadius: 6.8
+    objectRadius: 10.1
     canopySkirtRadius: 0
     sizeVariability:
       enabled: 0
@@ -15613,8 +15613,8 @@ MonoBehaviour:
     connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
     connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
     conflictCategory: 3
-    groundCoverClearRadius: 0.58
-    objectRadius: 0.79
+    groundCoverClearRadius: 6.71
+    objectRadius: 9.98
     canopySkirtRadius: 0
     sizeVariability:
       enabled: 0
@@ -15710,8 +15710,8 @@ MonoBehaviour:
     connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
     connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
     conflictCategory: 3
-    groundCoverClearRadius: 0.58
-    objectRadius: 0.79
+    groundCoverClearRadius: 3.07
+    objectRadius: 4.57
     canopySkirtRadius: 0
     sizeVariability:
       enabled: 0
@@ -15806,8 +15806,8 @@ MonoBehaviour:
     connectorStartLocal: {x: -1.66, y: 0.45, z: -0.05}
     connectorEndLocal: {x: 1.716, y: 0.45, z: 0}
     conflictCategory: 3
-    groundCoverClearRadius: 0.58
-    objectRadius: 0.79
+    groundCoverClearRadius: 1.07
+    objectRadius: 1.6
     canopySkirtRadius: 0
     sizeVariability:
       enabled: 0
