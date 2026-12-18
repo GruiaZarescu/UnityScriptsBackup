@@ -13,11 +13,11 @@ using UnityEngine;
 ///   2. Face direction: the downhill direction, smoothed over ~10 m so a face reads as one plane.
 ///   3. Roles by height within each band: Base pieces (full pillar clusters) along the foot, Face pieces (single
 ///      pillars, plain faces) through the middle, Top pieces (the small pillars) along the upper edge.
-///   4. Style: a large-scale noise picks Straight (tall, near vertical) or Stepped (wider, lower, tops on terrace
-///      levels, rubble on the ledges). A second noise picks light or dark rock in large patches.
-///   5. Placement: big pieces first on bare cells, front-bottom edge on the ground. A cell counts as covered when its
-///      ground point is inside a placed piece's box. Fill pieces then cover what is still bare. Rubble breaks up
-///      the top edge.
+///   4. Style: a large-scale noise picks Straight = walls (contour courses ~12 m tall, one row of big pillars per
+///      course standing on the contour with a full vertical face, ledges between) or Stepped = rock skin (pieces
+///      lying back with the slope, half sticking out). A second noise picks light or dark rock in large patches.
+///   5. A cell counts as covered when its ground point is inside a placed piece's box. Skin and fill pieces cover
+///      what the walls leave bare (ledges excepted). Small pillars and rubble break up the top edge.
 ///   6. Write: World-fixed Map Object Database entries (exact rotation, height and scale), recorded as a run in
 ///      CliffBuilderRuns.json so the whole run can be removed again.
 /// Needs Play mode (terrain heights come from ChunkManager), like the placement tool.
@@ -63,17 +63,22 @@ public class CliffBuilderTool : IMapObjectAuthoringTool
         public float footShare = 0.25f;      // lowest share of a band's height: Base pieces
         public float topShare = 0.15f;       // highest share: Top pieces
 
-        // piece heights in metres, width/height ratio multipliers
-        public float baseHMin = 5f, baseHMax = 9f, baseAMin = 0.9f, baseAMax = 1.3f;
-        public float straightHMin = 7f, straightHMax = 14f, straightAMin = 0.8f, straightAMax = 1.2f;
-        public float steppedHMin = 4f, steppedHMax = 8f, steppedAMin = 1.0f, steppedAMax = 1.5f;
+        // Walls (B, 'Straight'): contour courses this tall; pieces 1.05-1.35x the course, standing proud
+        public float wallStep = 12f;
+        public float wallHMin = 1.05f, wallHMax = 1.35f;            // x course height
+        public float straightAMin = 0.8f, straightAMax = 1.2f;      // wall piece width/height
+        public float wallOverlap = 0.15f;
+        public float wallLeanMax = 3f;
+        public float baseAMin = 0.9f, baseAMax = 1.3f;              // foot-course clusters width/height
+        // Skin (A, 'Stepped'): pieces lying back with the slope, partly sticking out
+        public float steppedHMin = 5f, steppedHMax = 9f, steppedAMin = 1.0f, steppedAMax = 1.5f;
+        public float skinLean = 0.85f;       // 1 = face parallel to the slope
+        public float skinLeanMax = 45f;
+        public float protrude = 0.55f;       // share of a skin piece's depth out of the slope
         public float topHMin = 2f, topHMax = 4.5f, topAMin = 0.9f, topAMax = 1.4f;
         public float fillHMin = 2.5f, fillHMax = 5f, fillAMin = 0.8f, fillAMax = 1.3f;
         public float rubbleHMin = 0.6f, rubbleHMax = 1.8f;
 
-        public float straightLeanMax = 6f;
-        public float steppedLeanMax = 10f;
-        public float terraceStep = 5f;       // stepped: piece tops snap to these height levels
         public float hideBox = 0.9f;         // share of a piece's box that hides the ground under it
         public float anchorBandShare = 0.5f; // a big piece needs this share of what it hides to be cliff, else fill
         public int fillPasses = 2;
@@ -81,7 +86,7 @@ public class CliffBuilderTool : IMapObjectAuthoringTool
         public float tiltJitter = 4f;
         public float sink = 0.4f;            // metres the front-bottom edge goes below the ground
         public float faceSmooth = 10f;       // metres
-        public float crestSpacing = 3.5f;
+        public float crestSpacing = 5f;
         public float ledgeRubbleChance = 0.25f;
         public int seed = 1;
         public int budget = 30000;
@@ -115,7 +120,7 @@ public class CliffBuilderTool : IMapObjectAuthoringTool
         K("Rocks_Gray_02a", Tier.Rubble, Shade.Any, 0.6f),
     };
 
-    private const string PrefKey = "STPTME.CliffBuilder.Settings.v5";
+    private const string PrefKey = "STPTME.CliffBuilder.Settings.v6";
     private Settings _s;
 
     private Settings S
@@ -231,10 +236,10 @@ public class CliffBuilderTool : IMapObjectAuthoringTool
 
         EditorGUILayout.Space();
         EditorGUILayout.LabelField("Style", EditorStyles.boldLabel);
-        s.styleMode = (StyleMode)EditorGUILayout.EnumPopup("Style", s.styleMode);
+        s.styleMode = (StyleMode)EditorGUILayout.EnumPopup(new GUIContent("Style", "Straight = wall courses, Stepped = rock skin, Mixed = patches of both"), s.styleMode);
         using (new EditorGUI.DisabledScope(s.styleMode != StyleMode.Mixed))
         {
-            s.styleBias = EditorGUILayout.Slider("Stepped ← → Straight", s.styleBias, -1f, 1f);
+            s.styleBias = EditorGUILayout.Slider("Skin ← → Walls", s.styleBias, -1f, 1f);
             s.styleScale = EditorGUILayout.Slider("Style patch size (m)", s.styleScale, 30f, 800f);
             s.styleBlend = EditorGUILayout.Slider("Blend zone", s.styleBlend, 0f, 0.5f);
         }
@@ -245,31 +250,33 @@ public class CliffBuilderTool : IMapObjectAuthoringTool
         s.topShare = EditorGUILayout.Slider("Top share (small pillars)", s.topShare, 0f, 0.5f);
         s.hideBox = EditorGUILayout.Slider("Piece hides (x its box)", s.hideBox, 0.5f, 1.2f);
         s.fillPasses = EditorGUILayout.IntSlider("Fill passes", s.fillPasses, 0, 4);
-        s.ledgeRubbleChance = EditorGUILayout.Slider("Rubble on ledges", s.ledgeRubbleChance, 0f, 1f);
+        s.ledgeRubbleChance = EditorGUILayout.Slider("Rubble on wall ledges", s.ledgeRubbleChance, 0f, 1f);
         s.crestSpacing = EditorGUILayout.Slider("Top-edge rubble spacing (m)", s.crestSpacing, 1f, 20f);
 
         _foldSizes = EditorGUILayout.Foldout(_foldSizes, "Sizes (height in m, width/height)", true);
         if (_foldSizes)
         {
-            Range("Foot height", ref s.baseHMin, ref s.baseHMax, 1f, 40f);
-            Range("Foot width", ref s.baseAMin, ref s.baseAMax, 0.3f, 3f);
-            Range("Straight height", ref s.straightHMin, ref s.straightHMax, 1f, 40f);
-            Range("Straight width", ref s.straightAMin, ref s.straightAMax, 0.3f, 3f);
-            Range("Stepped height", ref s.steppedHMin, ref s.steppedHMax, 1f, 40f);
-            Range("Stepped width", ref s.steppedAMin, ref s.steppedAMax, 0.3f, 3f);
+            s.wallStep = EditorGUILayout.Slider("Wall course height (m)", s.wallStep, 3f, 40f);
+            Range("Wall piece (x course)", ref s.wallHMin, ref s.wallHMax, 0.6f, 2.5f);
+            Range("Wall piece width", ref s.straightAMin, ref s.straightAMax, 0.3f, 3f);
+            s.wallOverlap = EditorGUILayout.Slider("Wall overlap", s.wallOverlap, 0f, 0.6f);
+            Range("Foot cluster width", ref s.baseAMin, ref s.baseAMax, 0.3f, 3f);
+            Range("Skin piece height", ref s.steppedHMin, ref s.steppedHMax, 1f, 40f);
+            Range("Skin piece width", ref s.steppedAMin, ref s.steppedAMax, 0.3f, 3f);
             Range("Top height", ref s.topHMin, ref s.topHMax, 0.5f, 20f);
             Range("Top width", ref s.topAMin, ref s.topAMax, 0.3f, 3f);
             Range("Fill height", ref s.fillHMin, ref s.fillHMax, 0.5f, 20f);
             Range("Fill width", ref s.fillAMin, ref s.fillAMax, 0.3f, 3f);
             Range("Rubble height", ref s.rubbleHMin, ref s.rubbleHMax, 0.2f, 5f);
-            s.terraceStep = EditorGUILayout.Slider("Terrace step (m)", s.terraceStep, 1f, 20f);
         }
 
         _foldPose = EditorGUILayout.Foldout(_foldPose, "Pose", true);
         if (_foldPose)
         {
-            s.straightLeanMax = EditorGUILayout.Slider("Straight lean back max (°)", s.straightLeanMax, 0f, 40f);
-            s.steppedLeanMax = EditorGUILayout.Slider("Stepped lean back max (°)", s.steppedLeanMax, 0f, 40f);
+            s.wallLeanMax = EditorGUILayout.Slider("Wall lean back max (°)", s.wallLeanMax, 0f, 30f);
+            s.skinLean = EditorGUILayout.Slider("Skin lies with slope", s.skinLean, 0f, 1f);
+            s.skinLeanMax = EditorGUILayout.Slider("Skin lean max (°)", s.skinLeanMax, 0f, 70f);
+            s.protrude = EditorGUILayout.Slider("Skin sticks out (x depth)", s.protrude, 0.1f, 1f);
             s.yawJitter = EditorGUILayout.Slider("Turn jitter (±°)", s.yawJitter, 0f, 45f);
             s.tiltJitter = EditorGUILayout.Slider("Tilt jitter (±°)", s.tiltJitter, 0f, 20f);
             s.sink = EditorGUILayout.Slider("Sink (m)", s.sink, 0f, 4f);
@@ -577,7 +584,7 @@ public class CliffBuilderTool : IMapObjectAuthoringTool
         for (int b = 1; b < bandMin.Count; b++)
         {
             keep[b] = bandMax[b] - bandMin[b] >= s.minRelief;
-            terraceOff[b] = (float)rngB.NextDouble() * s.terraceStep;
+            terraceOff[b] = (float)rngB.NextDouble() * s.wallStep;
             if (keep[b]) bandsKept++;
         }
         bool OnFace(int k) => k >= 0 && label[k] > 0 && keep[label[k]];
@@ -617,44 +624,33 @@ public class CliffBuilderTool : IMapObjectAuthoringTool
         var covered = new bool[n * n];
         int coveredCount = 0;
         var rng = new System.Random(s.seed * 486187739 + 12345);
-        void Shuffle(List<int> l) { for (int x = l.Count - 1; x > 0; x--) { int y = rng.Next(x + 1); int t = l[x]; l[x] = l[y]; l[y] = t; } }
+        void Shuffle<T>(List<T> l) { for (int x = l.Count - 1; x > 0; x--) { int y = rng.Next(x + 1); var t = l[x]; l[x] = l[y]; l[y] = t; } }
         Vector3 GroundPoint(int q) { float u = (q % n - half) * Step, v = (q / n - half) * Step; Vector3 d = DirOf(u, v); return c + d * (R + H[q] + 0.3f); }
+        int CellNear(float u, float v)
+        {
+            int i = Mathf.Clamp(Mathf.RoundToInt(u / Step) + half, 1, n - 2), j = Mathf.Clamp(Mathf.RoundToInt(v / Step) + half, 1, n - 2);
+            return j * n + i;
+        }
 
         var counts = new Dictionary<Tier, int>();
         foreach (Tier t in Enum.GetValues(typeof(Tier))) counts[t] = 0;
-        int nLedge = 0, nRefused = 0, nDark = 0;
+        int nWall = 0, nSkin = 0, nLedge = 0, nRefused = 0, nDark = 0;
         bool budgetHit = false;
         var hidden = new List<int>();
 
-        // A piece standing on the face at cell k, front-bottom edge 'sink' below the ground (stepped: top on a terrace
-        // level). Every face cell whose ground point ends up inside the piece's box counts as covered. Refused (nothing
-        // placed) when less than minShare of the ground it hides is cliff.
-        bool PlaceOnFace(int k, KitPiece kp, float hT, float aspect, float leanMax, bool terrace, float minShare,
-                         out float topAlt, out Vector2 topBack, out float pieceD)
+        // Places one piece. wall: upright, front-bottom edge at (u,v) 'sink' below groundAlt. skin: leaned back with
+        // the slope, centred on the ground point at (u,v), sticking out by 'protrude' of its depth. Every face cell
+        // whose ground point ends up inside the piece's (shrunk) box counts as covered. Refused (nothing placed) when
+        // less than minShare of the ground it hides is cliff.
+        bool PlaceAt(float u, float v, float groundAlt, Vector2 d, KitPiece kp, float hT, float aspect, float lean, bool skin,
+                     float minShare, out float topAlt, out float pieceD)
         {
-            topAlt = 0f; topBack = Vector2.zero; pieceD = 0f;
-            Vector2 d = DownAt(k);
-            if (d == Vector2.zero) return false;
-            int ci = k % n, cj = k / n;
-            float u = (ci - half) * Step, v = (cj - half) * Step;
+            topAlt = 0f; pieceD = 0f;
             Vector3 ms = meshSize[kp.prototype], mc = meshCenter[kp.prototype];
-            // by height, but never wider than ~1.6x the target height (flat slabs)
             float sH = Mathf.Min(hT / Mathf.Max(0.05f, ms.y), hT * 1.6f / Mathf.Max(0.05f, Mathf.Max(ms.x, ms.z)));
             float sW = sH * aspect;
             hT = ms.y * sH;
             float D = ms.z * sW;
-            float lean = Rand(rng, 0f, leanMax);
-            float baseAlt = H[k] - s.sink;
-            if (terrace)
-            {
-                float off = terraceOff[label[k]];
-                float top = Mathf.Ceil((baseAlt + 0.7f * hT - off) / s.terraceStep) * s.terraceStep + off;
-                float want = Mathf.Clamp(top - baseAlt, 0.6f * hT, 1.6f * hT);
-                float f = want / hT;
-                sH *= f; sW *= f; D *= f; hT = want;
-            }
-            float Hv = hT * Mathf.Cos(lean * Mathf.Deg2Rad);
-
             Vector3 radial = DirOf(u, v);
             Vector3 downW = Vector3.ProjectOnPlane(east * d.x + north * d.y, radial).normalized;
             Vector3 fwdH = Quaternion.AngleAxis(Rand(rng, -s.yawJitter, s.yawJitter), radial) * downW;
@@ -662,14 +658,24 @@ public class CliffBuilderTool : IMapObjectAuthoringTool
             Quaternion pose = Quaternion.LookRotation(fwdH, radial) * Quaternion.Euler(-lean, 0f, roll);
             Quaternion rot = pose * Quaternion.Euler(0f, kp.yawOffset, 0f);
             Vector3 scl = new Vector3(sW, sH, sW);
-            Vector3 F = c + radial * (R + baseAlt);
-            Vector3 frontBottom = new Vector3(mc.x, mc.y - 0.5f * ms.y, mc.z + 0.5f * ms.z);
-            Vector3 posW = F - rot * Vector3.Scale(frontBottom, scl);
+            Vector3 posW;
+            if (skin)
+            {
+                Vector3 surf = c + radial * (R + groundAlt);
+                Vector3 centreW = surf + (pose * Vector3.forward) * (D * (s.protrude - 0.5f)) - (pose * Vector3.up) * s.sink;
+                posW = centreW - rot * Vector3.Scale(mc, scl);
+            }
+            else
+            {
+                Vector3 F = c + radial * (R + groundAlt - s.sink);
+                Vector3 frontBottom = new Vector3(mc.x, mc.y - 0.5f * ms.y, mc.z + 0.5f * ms.z);
+                posW = F - rot * Vector3.Scale(frontBottom, scl);
+            }
 
-            // what it hides: face cells whose ground point is inside its (shrunk) box
             Vector3 centre = posW + rot * Vector3.Scale(mc, scl);
             Vector3 he = Vector3.Scale(ms, scl) * (0.5f * s.hideBox);
             Quaternion inv = Quaternion.Inverse(rot);
+            int k0 = CellNear(u, v), ci = k0 % n, cj = k0 / n;
             int box = Mathf.CeilToInt(Mathf.Max(he.x, Mathf.Max(he.y, he.z)) * 1.8f / Step) + 1;
             hidden.Clear();
             int faceHidden = 0, totalHidden = 0;
@@ -687,11 +693,11 @@ public class CliffBuilderTool : IMapObjectAuthoringTool
                 }
             if (totalHidden > 0 && faceHidden < minShare * totalHidden) return false;
             foreach (int q in hidden) if (!covered[q]) { covered[q] = true; coveredCount++; }
-            if (!covered[k]) { covered[k] = true; coveredCount++; }   // its own spot, so a refused-looking sliver can't loop
+            if (OnFace(k0) && !covered[k0]) { covered[k0] = true; coveredCount++; }
 
             _pieces.Add(new Piece { proto = kp.prototype, position = posW, rotation = rot, scale = scl });
-            topAlt = baseAlt + Hv;
-            topBack = new Vector2(u, v) - d * (0.5f * D);
+            if (kp.shade == Shade.Dark) nDark++;
+            topAlt = groundAlt - s.sink + hT * Mathf.Cos(lean * Mathf.Deg2Rad);
             pieceD = D;
             return true;
         }
@@ -716,45 +722,102 @@ public class CliffBuilderTool : IMapObjectAuthoringTool
             counts[Tier.Rubble]++;
         }
 
-        // ── Pass 1: big pieces by role (foot / face / top) ──
-        var order = new List<int>(faceCells);
-        Shuffle(order);
-        foreach (int k in order)
-        {
-            if (_pieces.Count >= s.budget) { budgetHit = true; break; }
-            if (covered[k]) continue;
-            int b = label[k];
-            float u = (k % n - half) * Step, v = (k / n - half) * Step;
-            float rel = (H[k] - bandMin[b]) / Mathf.Max(0.01f, bandMax[b] - bandMin[b]);
-            Tier role = rel < s.footShare ? Tier.Base : rel > 1f - s.topShare ? Tier.Top : Tier.Face;
-            bool straight = rng.NextDouble() < StraightChance(u, v);
-            bool dark = rng.NextDouble() < DarkChance(u, v);
-            var kp = PickFor(role, straight, dark, rng);
-            if (kp == null) continue;
-            float hT, asp;
-            if (role == Tier.Base) { hT = Rand(rng, s.baseHMin, s.baseHMax); asp = Rand(rng, s.baseAMin, s.baseAMax); }
-            else if (role == Tier.Top) { hT = Rand(rng, s.topHMin, s.topHMax); asp = Rand(rng, s.topAMin, s.topAMax); }
-            else if (straight) { hT = Rand(rng, s.straightHMin, s.straightHMax); asp = Rand(rng, s.straightAMin, s.straightAMax); }
-            else { hT = Rand(rng, s.steppedHMin, s.steppedHMax); asp = Rand(rng, s.steppedAMin, s.steppedAMax); }
-            bool terrace = !straight && role == Tier.Face;
-            if (!PlaceOnFace(k, kp, hT, asp, straight ? s.straightLeanMax : s.steppedLeanMax, terrace, s.anchorBandShare,
-                             out float top, out Vector2 topBack, out float D)) { nRefused++; continue; }
-            counts[role]++;
-            if (kp.shade == Shade.Dark) nDark++;
-            if (terrace && rng.NextDouble() < s.ledgeRubbleChance)
+        // ── Pass 1: walls (B). Contour courses every wallStep, one row of big pieces standing on each. ──
+        var courses = new Dictionary<long, List<Vector4>>();   // (band, course) -> (u, v, level, -)
+        for (int j = 1; j < n - 2; j++)
+            for (int i = 1; i < n - 2; i++)
             {
-                int cnt = 1 + (rng.NextDouble() < 0.5 ? 1 : 0);
-                Vector2 dd = DownAt(k), al = new Vector2(-dd.y, dd.x);
-                for (int x = 0; x < cnt; x++)
+                int k = j * n + i;
+                if (!OnFace(k)) continue;
+                int b = label[k];
+                float o = terraceOff[b], ch = s.wallStep;
+                for (int dir = 0; dir < 2; dir++)
                 {
-                    Vector2 p = topBack + dd * (D * Rand(rng, 0.0f, 0.35f)) + al * Rand(rng, -0.3f, 0.3f) * D;
+                    int k2 = dir == 0 ? k + 1 : k + n;
+                    if (label[k2] != b) continue;
+                    float h1 = H[k], h2 = H[k2];
+                    int c1 = Mathf.FloorToInt((h1 - o) / ch), c2 = Mathf.FloorToInt((h2 - o) / ch);
+                    if (c1 == c2) continue;
+                    int course = Mathf.Max(c1, c2);
+                    float level = o + course * ch;
+                    float t = Mathf.Clamp01((level - h1) / (h2 - h1));
+                    float u = (i - half) * Step + (dir == 0 ? t * Step : 0f);
+                    float v = (j - half) * Step + (dir == 1 ? t * Step : 0f);
+                    long key = ((long)b << 20) | (long)(course & 0xFFFFF);
+                    if (!courses.TryGetValue(key, out var list)) courses[key] = list = new List<Vector4>();
+                    list.Add(new Vector4(u, v, level, 0f));
+                }
+            }
+        var keys = new List<long>(courses.Keys);
+        keys.Sort();
+        foreach (long key in keys)
+        {
+            if (budgetHit) break;
+            int b = (int)(key >> 20);
+            var list = courses[key];
+            Shuffle(list);
+            var placed = new List<Vector3>();   // (u, v, width) on this course
+            foreach (var cand in list)
+            {
+                if (_pieces.Count >= s.budget) { budgetHit = true; break; }
+                if (rng.NextDouble() >= StraightChance(cand.x, cand.y)) continue;   // skin area
+                float rel = (cand.z - bandMin[b]) / Mathf.Max(0.01f, bandMax[b] - bandMin[b]);
+                Tier role = rel < s.footShare ? Tier.Base : Tier.Face;
+                bool dark = rng.NextDouble() < DarkChance(cand.x, cand.y);
+                var kp = PickFor(role, true, dark, rng);
+                if (kp == null) continue;
+                Vector3 ms = meshSize[kp.prototype];
+                float hT = s.wallStep * Rand(rng, s.wallHMin, s.wallHMax);
+                float asp = role == Tier.Base ? Rand(rng, s.baseAMin, s.baseAMax) : Rand(rng, s.straightAMin, s.straightAMax);
+                float W = ms.x * Mathf.Min(hT / Mathf.Max(0.05f, ms.y), hT * 1.6f / Mathf.Max(0.05f, Mathf.Max(ms.x, ms.z))) * asp;
+                float spacing = W * (1f - s.wallOverlap);
+                bool ok = true;
+                foreach (var p in placed)
+                {
+                    float du = p.x - cand.x, dv = p.y - cand.y, need = 0.5f * (spacing + p.z * (1f - s.wallOverlap));
+                    if (du * du + dv * dv < need * need) { ok = false; break; }
+                }
+                if (!ok) continue;
+                Vector2 d = DownAt(CellNear(cand.x, cand.y));
+                if (d == Vector2.zero) continue;
+                if (!PlaceAt(cand.x, cand.y, cand.z, d, kp, hT, asp, Rand(rng, 0f, s.wallLeanMax), false, s.anchorBandShare,
+                             out float top, out float D)) { nRefused++; continue; }
+                placed.Add(new Vector3(cand.x, cand.y, W));
+                counts[role]++; nWall++;
+                if (rng.NextDouble() < s.ledgeRubbleChance)
+                {
+                    Vector2 al = new Vector2(-d.y, d.x);
+                    Vector2 p = new Vector2(cand.x, cand.y) - d * (D * Rand(rng, 0.2f, 0.6f)) + al * Rand(rng, -0.3f, 0.3f) * W;
                     PlaceRubble(p.x, p.y, top);
                     nLedge++;
                 }
             }
         }
 
-        // ── Fill passes: smaller pieces on whatever is still bare (each pass ~30% smaller) ──
+        // ── Pass 2: rock skin (A) on bare face outside the wall areas ──
+        var order = new List<int>(faceCells);
+        Shuffle(order);
+        float SkinLean(int k) { float sl = Mathf.Atan(Mathf.Sqrt(gx[k] * gx[k] + gy[k] * gy[k])) * Mathf.Rad2Deg; return Mathf.Clamp((90f - sl) * s.skinLean + Rand(rng, -s.tiltJitter, s.tiltJitter), 0f, s.skinLeanMax); }
+        foreach (int k in order)
+        {
+            if (budgetHit) break;
+            if (_pieces.Count >= s.budget) { budgetHit = true; break; }
+            if (covered[k]) continue;
+            float u = (k % n - half) * Step, v = (k / n - half) * Step;
+            if (rng.NextDouble() < StraightChance(u, v)) continue;   // wall area: left to the walls / fill
+            int b = label[k];
+            float rel = (H[k] - bandMin[b]) / Mathf.Max(0.01f, bandMax[b] - bandMin[b]);
+            Tier role = rel < s.footShare ? Tier.Base : Tier.Face;
+            var kp = PickFor(role, false, rng.NextDouble() < DarkChance(u, v), rng);
+            if (kp == null) continue;
+            Vector2 d = DownAt(k);
+            if (d == Vector2.zero) continue;
+            if (!PlaceAt(u, v, H[k], d, kp, Rand(rng, s.steppedHMin, s.steppedHMax), Rand(rng, s.steppedAMin, s.steppedAMax),
+                         SkinLean(k), true, s.anchorBandShare, out _, out _)) { nRefused++; continue; }
+            counts[role]++; nSkin++;
+        }
+
+        // ── Fill passes: smaller skin pieces on whatever is still bare (each pass ~30% smaller) ──
         for (int pass = 0; pass < s.fillPasses && !budgetHit; pass++)
         {
             float shrink = Mathf.Pow(0.7f, pass);
@@ -764,21 +827,26 @@ public class CliffBuilderTool : IMapObjectAuthoringTool
                 if (_pieces.Count >= s.budget) { budgetHit = true; break; }
                 if (covered[k]) continue;
                 float u = (k % n - half) * Step, v = (k / n - half) * Step;
-                bool straight = rng.NextDouble() < StraightChance(u, v);
-                bool dark = rng.NextDouble() < DarkChance(u, v);
-                var kp = PickFor(Tier.Fill, straight, dark, rng);
-                if (kp == null) break;
-                if (PlaceOnFace(k, kp, Rand(rng, s.fillHMin, s.fillHMax) * shrink, Rand(rng, s.fillAMin, s.fillAMax),
-                                straight ? s.straightLeanMax : s.steppedLeanMax, false, 0f, out _, out _, out _))
+                Vector2 d = DownAt(k);
+                if (d == Vector2.zero) continue;
+                bool wallArea = StraightChance(u, v) >= 0.5f;
+                if (wallArea)
                 {
-                    counts[Tier.Fill]++;
-                    if (kp.shade == Shade.Dark) nDark++;
+                    // Walls keep their ledges open: one pass, upright pieces, only where the gap is clearly steeper
+                    // than a ledge.
+                    if (pass > 0) continue;
+                    float sl = Mathf.Atan(Mathf.Sqrt(gx[k] * gx[k] + gy[k] * gy[k])) * Mathf.Rad2Deg;
+                    if (sl < s.slopeMin + 8f) continue;
                 }
+                var kp = PickFor(Tier.Fill, wallArea, rng.NextDouble() < DarkChance(u, v), rng);
+                if (kp == null) break;
+                if (PlaceAt(u, v, H[k], d, kp, Rand(rng, s.fillHMin, s.fillHMax) * shrink, Rand(rng, s.fillAMin, s.fillAMax),
+                            wallArea ? Rand(rng, 0f, s.wallLeanMax) : SkinLean(k), !wallArea, 0f, out _, out _)) counts[Tier.Fill]++;
             }
         }
 
-        // ── Rubble along the top edge ──
-        if (!budgetHit && byTier[Tier.Rubble].Count > 0)
+        // ── Top edge: small pillars, and rubble between them ──
+        if (!budgetHit)
         {
             var taken = new HashSet<long>();
             float cs = Mathf.Max(1f, s.crestSpacing);
@@ -794,15 +862,21 @@ public class CliffBuilderTool : IMapObjectAuthoringTool
                 long key = ((long)Mathf.FloorToInt(u / cs) << 32) ^ (uint)Mathf.FloorToInt(v / cs);
                 if (!taken.Add(key)) continue;
                 Vector2 p = new Vector2(u, v) - d * Rand(rng, 0.5f, 2.5f);
-                PlaceRubble(p.x, p.y, null);
+                var kp = rng.NextDouble() < 0.6 ? PickFor(Tier.Top, true, rng.NextDouble() < DarkChance(u, v), rng) : null;
+                if (kp != null && kp.tier == Tier.Top)
+                {
+                    if (PlaceAt(p.x, p.y, Sample(p.x, p.y), d, kp, Rand(rng, s.topHMin, s.topHMax), Rand(rng, s.topAMin, s.topAMax),
+                                Rand(rng, 0f, 8f), false, 0f, out _, out _)) counts[Tier.Top]++;
+                }
+                else PlaceRubble(p.x, p.y, null);
             }
         }
 
         float coverage = faceCells.Count > 0 ? 100f * coveredCount / faceCells.Count : 0f;
         int big = counts[Tier.Base] + counts[Tier.Face] + counts[Tier.Top] + counts[Tier.Fill];
-        _stats = $"{_pieces.Count} pieces: {counts[Tier.Base]} foot, {counts[Tier.Face]} face, {counts[Tier.Top]} top, {counts[Tier.Fill]} fill, {counts[Tier.Rubble]} rubble ({nLedge} on ledges)" +
-                 $"\n{bandsKept} cliff bands, {faceCells.Count * 4 / 10000f:F2} ha of face, {coverage:F1}% of it hidden under rock  ·  dark rock {(big > 0 ? 100f * nDark / big : 0f):F0}%" +
-                 $"  ·  big pieces refused (off the cliff) {nRefused}, excluded cells {excluded}" +
+        _stats = $"{_pieces.Count} pieces: {nWall} wall + {nSkin} skin ({counts[Tier.Base]} foot clusters), {counts[Tier.Fill]} fill, {counts[Tier.Top]} top-edge pillars, {counts[Tier.Rubble]} rubble ({nLedge} on ledges)" +
+                 $"\n{bandsKept} cliff bands, {faceCells.Count * 4 / 10000f:F2} ha of face, {coverage:F1}% hidden under rock (ledges stay open)  ·  dark rock {(big > 0 ? 100f * nDark / big : 0f):F0}%" +
+                 $"  ·  pieces refused (off the cliff) {nRefused}, excluded cells {excluded}" +
                  (budgetHit ? "  ·  BUDGET HIT" : "") + $"  ·  {(DateTime.Now - t0).TotalSeconds:F1} s";
         Debug.Log("[CliffBuilder] " + _stats.Replace("\n", " | "));
     }
