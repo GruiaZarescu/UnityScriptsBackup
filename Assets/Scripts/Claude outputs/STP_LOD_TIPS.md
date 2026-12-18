@@ -300,3 +300,13 @@ Toolkit (this folder, Assets\Scripts\Claude outputs):
   Impostor materials: Materials/Material_<standard|organic> customInstancingPipeline.mat (copy of forRock05, texture
   swapped). Grass_Dry_01b.001 is actually green (same UVs as Grass_01b).
   objectRadius for rocks: existing rocks use ~0.55 x max horizontal extent (groundCoverClearRadius ~0.37 x).
+
+## Split cliff pieces (EmaceArt grey clusters), 2026-12-18
+  The Rocks_Gray cluster models are separate pillars (loose mesh islands, ~24 verts each). Split per model by
+  pillar height: Main = islands >= 0.6 x tallest, Small = the rest. Parts saved as .blend (one object, the pack's
+  own transform kept: rot X 90, scale 1; origin moved to the part's bottom-centre) in D:/Blender Projects/Desert/split.
+  Do NOT round-trip the parts through FBX with the rework export preset: they come back x100 and flipped.
+  NEW batch cfg src_blend (instead of src_path): the source object is appended from that .blend and selected.
+  Always pass base=<entry name> for other-pack sources: the build bakes the object's rotation into the mesh only
+  when the source object's name differs from <base>_LOD0; without it LOD1+ lie on their side.
+  Entries: Rocks_Gray_01a_Main/_Small, 01c_Main/_Small, 01b_Main and the 02 twins (02a.001, 02c, 02b.001).

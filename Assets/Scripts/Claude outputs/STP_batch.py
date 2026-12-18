@@ -1,5 +1,5 @@
 """
-STP batch (BUILDONLY-v2): find -> import -> build LODs -> review render -> finalize -> save .blend -> export FBX.
+STP batch (BUILDONLY-v3, src_blend): find -> import -> build LODs -> review render -> finalize -> save .blend -> export FBX.
 Set bpy.app.driver_namespace["STP_BATCH"] = dict(names=[...], overwrite=False, cfg={name: {...}}) then exec.
 Result: dict per name with report + review png path.
 """
@@ -38,9 +38,10 @@ def find_fbx(name):
 
 def process(name, overwrite=False, cfg=None, export=True):
     cfg = cfg or {}
-    if cfg.get("src_path"):
-        # other packs: explicit source FBX and output folder; file names keep the pack's own naming
-        src = cfg["src_path"]
+    if cfg.get("src_path") or cfg.get("src_blend"):
+        # other packs: explicit source FBX (or src_blend: a .blend holding the source object, e.g. a part split
+        # off a pack model) and output folder; file names keep the pack's own naming
+        src = cfg.get("src_path") or cfg["src_blend"]
         blend = os.path.join(cfg.get("blend_dir", BLEND_DIR), f"{name}_rework.blend")
         out_fbx = os.path.join(cfg["dst_dir"], f"{name}_rework.fbx")
         sub = ""
@@ -59,7 +60,16 @@ def process(name, overwrite=False, cfg=None, export=True):
 
 def _process(name, src, sub, blend, out_fbx, cfg, export=True):
     K = load_texts()
-    bpy.ops.import_scene.fbx(filepath=src)
+    if src.lower().endswith(".blend"):
+        with bpy.data.libraries.load(src, link=False) as (data_from, data_to):
+            data_to.objects = [n for n in data_from.objects]
+        for o in data_to.objects:
+            if o is not None:
+                bpy.context.scene.collection.objects.link(o)
+                o.select_set(True)   # like a fresh FBX import: the build applies transforms to the selection
+                bpy.context.view_layer.objects.active = o
+    else:
+        bpy.ops.import_scene.fbx(filepath=src)
     rx = (cfg or {}).get("pre_rot_x")   # degrees about X, baked into the mesh data (Y-up packs Blender reads as Z-up, e.g. the Emilulz rose: +90)
     if rx:
         import math, mathutils
@@ -68,7 +78,7 @@ def _process(name, src, sub, blend, out_fbx, cfg, export=True):
     nonpal = (cfg or {}).get("palette") is False
     if not nonpal and not any(i.name.startswith("T_HS_LP_Palette") for i in bpy.data.images):
         bpy.data.images.load(K.PALETTE_PATH, check_existing=True)
-    bpy.app.driver_namespace["STP_CFG"] = {k: v for k, v in (cfg or {}).items() if k not in ("src_path", "dst_dir", "blend_dir", "pre_rot_x")}
+    bpy.app.driver_namespace["STP_CFG"] = {k: v for k, v in (cfg or {}).items() if k not in ("src_path", "src_blend", "dst_dir", "blend_dir", "pre_rot_x")}
     ns = {}
     exec(compile(bpy.data.texts["STP_build.py"].as_string(), "STP_build.py", "exec"), ns)
     rep = ns["result"]

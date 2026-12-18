@@ -61,6 +61,7 @@ public class MapObjectAuthoringWindow : EditorWindow
             new SplinePlacementTool(),
             new SplineRemovalTool(),
             new SplineChainEditTool(),
+            new CliffBuilderTool(),
         };
         SceneView.duringSceneGui += OnSceneGUI;
     }

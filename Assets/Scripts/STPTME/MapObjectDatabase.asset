@@ -14,6 +14,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::MapObjectDatabase
   entries: []
   entriesData: {fileID: 4900000, guid: 8d164e9033a428b41a2c816aa354ad39, type: 3}
-  nextId: 26404
+  nextId: 26414
   positionsProjection: 1
   positionsOrientations: 

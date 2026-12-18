@@ -282,13 +282,14 @@ public class MapObjectDatabase : ScriptableObject, IBinarySidecarAsset, ISeriali
     }
 
     /// <summary>Moves/rotates/rescales an existing entry without changing its identity.</summary>
-    public bool UpdateDatabase(ulong id, Vector3 worldPos, Quaternion worldRot, Vector3 scale)
+    public bool UpdateDatabase(ulong id, Vector3 worldPos, Quaternion worldRot, Vector3 scale, AnchorMode? anchorMode = null)
     {
         if (!IdToIndex.TryGetValue(id, out int idx)) return false;
         var e = Entries[idx];
         e.worldPosition = worldPos;
         e.worldRotation = worldRot;
         e.localScale = scale;
+        if (anchorMode.HasValue) e.anchorMode = anchorMode.Value;
         Entries[idx] = e;
         Version++;
         MarkDirty();

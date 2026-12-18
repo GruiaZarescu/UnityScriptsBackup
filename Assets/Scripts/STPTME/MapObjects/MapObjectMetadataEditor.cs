@@ -37,11 +37,59 @@ public class MapObjectMetadataEditor : Editor
 
             meta.EnsurePickCollider();
 
+            // Scale: the database stores a multiplier of the prefab's own scale. A move or rotate keeps the
+            // stored value (the spawned size includes the random size variation, which must not be baked in);
+            // a real rescale stores what you see, relative to the prefab.
+            meta.sourceDatabase.TryGet(meta.id, out var entry);
+            Vector3 ls = meta.transform.localScale;
+            Vector3 scale = entry.localScale;
+            if ((ls - meta.spawnedLocalScale).sqrMagnitude > 1e-8f)
+            {
+                Vector3 b = meta.prefabBaseScale;
+                scale = new Vector3(ls.x / NonZero(b.x), ls.y / NonZero(b.y), ls.z / NonZero(b.z));
+                meta.spawnedLocalScale = ls;
+            }
+
+            // Anchor: terrain-anchored entries keep only heading + one tilt and sit on the ground. If the
+            // object is now tilted off the vertical or lifted/sunk, save it world-fixed so the bake keeps
+            // the rotation and height exactly.
+            var anchor = entry.anchorMode;
+            if (anchor != MapObjectDatabase.AnchorMode.WorldFixed && NeedsWorldFixed(meta.transform))
+            {
+                anchor = MapObjectDatabase.AnchorMode.WorldFixed;
+                Debug.Log($"[MapObjectMetadataEditor] id={meta.id} is tilted or off the ground: saved as World-fixed.");
+            }
+
             meta.sourceDatabase.UpdateDatabase(meta.id, meta.transform.position,
-                meta.transform.rotation, meta.transform.localScale);
+                meta.transform.rotation, scale, anchor);
 
             SceneView.RepaintAll();
         }
+    }
+
+    private static float NonZero(float v) => Mathf.Abs(v) < 1e-6f ? 1f : v;
+
+    /// <summary>True when the object's up is more than 1 degree off the radial, or it is more than
+    /// 5 cm above or below the terrain under it.</summary>
+    public static bool NeedsWorldFixed(Transform t)
+    {
+        var settings = TerrainManagementSettings.Instance;
+        Vector3 radial = (t.position - settings.sphereCenter).normalized;
+        if (Vector3.Angle(t.up, radial) > 1f) return true;
+        return TerrainGap(t.position, out float gap) && Mathf.Abs(gap) > 0.05f;
+    }
+
+    /// <summary>Signed distance from the terrain under p to p, along the radial (positive = above).</summary>
+    public static bool TerrainGap(Vector3 p, out float gap)
+    {
+        gap = 0f;
+        var settings = TerrainManagementSettings.Instance;
+        Vector3 radial = (p - settings.sphereCenter).normalized;
+        Vector3 origin = p + radial * 200f;
+        if (!STPTME.MapObjects.AuthoringRaycast.TryRaycastTerrain(new Ray(origin, -radial), 400f, out RaycastHit hit))
+            return false;
+        gap = Vector3.Dot(p - hit.point, radial);
+        return true;
     }
 
     /// <summary>

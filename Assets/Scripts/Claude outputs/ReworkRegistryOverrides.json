@@ -2791,5 +2791,303 @@
    0,
    0
   ]
+ },
+ "Rocks_Gray_01a_Main": {
+  "_fbx": "Assets/EmaceArt - raft on the desert/Rework/Models/Rocks_Gray_01a_Main_rework.fbx",
+  "_prefabDir": "Assets/EmaceArt - raft on the desert/Rework/Prefabs",
+  "_materials": {
+   "Material_standard": "Assets/EmaceArt - raft on the desert/Materials/Material_standard.mat"
+  },
+  "_lodSlots": [
+   [
+    "Material_standard"
+   ],
+   [
+    "Material_standard"
+   ],
+   [
+    "Material_standard"
+   ],
+   [
+    "Material_standard"
+   ],
+   [
+    "Material_standard"
+   ],
+   [
+    "Material_standard"
+   ]
+  ],
+  "_impostorMaterials": {
+   "Material_standard": "Assets/EmaceArt - raft on the desert/Materials/Material_standard customInstancingPipeline.mat"
+  },
+  "_template": "Rock_Large_01"
+ },
+ "Rocks_Gray_01a_Small": {
+  "_fbx": "Assets/EmaceArt - raft on the desert/Rework/Models/Rocks_Gray_01a_Small_rework.fbx",
+  "_prefabDir": "Assets/EmaceArt - raft on the desert/Rework/Prefabs",
+  "_materials": {
+   "Material_standard": "Assets/EmaceArt - raft on the desert/Materials/Material_standard.mat"
+  },
+  "_lodSlots": [
+   [
+    "Material_standard"
+   ],
+   [
+    "Material_standard"
+   ],
+   [
+    "Material_standard"
+   ],
+   [
+    "Material_standard"
+   ],
+   [
+    "Material_standard"
+   ],
+   [
+    "Material_standard"
+   ]
+  ],
+  "_impostorMaterials": {
+   "Material_standard": "Assets/EmaceArt - raft on the desert/Materials/Material_standard customInstancingPipeline.mat"
+  },
+  "_template": "Rock_Large_01"
+ },
+ "Rocks_Gray_01c_Main": {
+  "_fbx": "Assets/EmaceArt - raft on the desert/Rework/Models/Rocks_Gray_01c_Main_rework.fbx",
+  "_prefabDir": "Assets/EmaceArt - raft on the desert/Rework/Prefabs",
+  "_materials": {
+   "Material_standard": "Assets/EmaceArt - raft on the desert/Materials/Material_standard.mat"
+  },
+  "_lodSlots": [
+   [
+    "Material_standard"
+   ],
+   [
+    "Material_standard"
+   ],
+   [
+    "Material_standard"
+   ],
+   [
+    "Material_standard"
+   ],
+   [
+    "Material_standard"
+   ]
+  ],
+  "_impostorMaterials": {
+   "Material_standard": "Assets/EmaceArt - raft on the desert/Materials/Material_standard customInstancingPipeline.mat"
+  },
+  "_template": "Rock_Large_01"
+ },
+ "Rocks_Gray_01c_Small": {
+  "_fbx": "Assets/EmaceArt - raft on the desert/Rework/Models/Rocks_Gray_01c_Small_rework.fbx",
+  "_prefabDir": "Assets/EmaceArt - raft on the desert/Rework/Prefabs",
+  "_materials": {
+   "Material_standard": "Assets/EmaceArt - raft on the desert/Materials/Material_standard.mat"
+  },
+  "_lodSlots": [
+   [
+    "Material_standard"
+   ],
+   [
+    "Material_standard"
+   ],
+   [
+    "Material_standard"
+   ],
+   [
+    "Material_standard"
+   ],
+   [
+    "Material_standard"
+   ],
+   [
+    "Material_standard"
+   ]
+  ],
+  "_impostorMaterials": {
+   "Material_standard": "Assets/EmaceArt - raft on the desert/Materials/Material_standard customInstancingPipeline.mat"
+  },
+  "_template": "Rock_Large_01"
+ },
+ "Rocks_Gray_01b_Main": {
+  "_fbx": "Assets/EmaceArt - raft on the desert/Rework/Models/Rocks_Gray_01b_Main_rework.fbx",
+  "_prefabDir": "Assets/EmaceArt - raft on the desert/Rework/Prefabs",
+  "_materials": {
+   "Material_standard": "Assets/EmaceArt - raft on the desert/Materials/Material_standard.mat"
+  },
+  "_lodSlots": [
+   [
+    "Material_standard"
+   ],
+   [
+    "Material_standard"
+   ],
+   [
+    "Material_standard"
+   ],
+   [
+    "Material_standard"
+   ],
+   [
+    "Material_standard"
+   ]
+  ],
+  "_impostorMaterials": {
+   "Material_standard": "Assets/EmaceArt - raft on the desert/Materials/Material_standard customInstancingPipeline.mat"
+  },
+  "_template": "Rock_Large_01"
+ },
+ "Rocks_Gray_02a.001_Main": {
+  "_fbx": "Assets/EmaceArt - raft on the desert/Rework/Models/Rocks_Gray_02a.001_Main_rework.fbx",
+  "_prefabDir": "Assets/EmaceArt - raft on the desert/Rework/Prefabs",
+  "_materials": {
+   "Material_standard": "Assets/EmaceArt - raft on the desert/Materials/Material_standard.mat"
+  },
+  "_lodSlots": [
+   [
+    "Material_standard"
+   ],
+   [
+    "Material_standard"
+   ],
+   [
+    "Material_standard"
+   ],
+   [
+    "Material_standard"
+   ],
+   [
+    "Material_standard"
+   ],
+   [
+    "Material_standard"
+   ]
+  ],
+  "_impostorMaterials": {
+   "Material_standard": "Assets/EmaceArt - raft on the desert/Materials/Material_standard customInstancingPipeline.mat"
+  },
+  "_template": "Rock_Large_01"
+ },
+ "Rocks_Gray_02a.001_Small": {
+  "_fbx": "Assets/EmaceArt - raft on the desert/Rework/Models/Rocks_Gray_02a.001_Small_rework.fbx",
+  "_prefabDir": "Assets/EmaceArt - raft on the desert/Rework/Prefabs",
+  "_materials": {
+   "Material_standard": "Assets/EmaceArt - raft on the desert/Materials/Material_standard.mat"
+  },
+  "_lodSlots": [
+   [
+    "Material_standard"
+   ],
+   [
+    "Material_standard"
+   ],
+   [
+    "Material_standard"
+   ],
+   [
+    "Material_standard"
+   ],
+   [
+    "Material_standard"
+   ],
+   [
+    "Material_standard"
+   ]
+  ],
+  "_impostorMaterials": {
+   "Material_standard": "Assets/EmaceArt - raft on the desert/Materials/Material_standard customInstancingPipeline.mat"
+  },
+  "_template": "Rock_Large_01"
+ },
+ "Rocks_Gray_02c_Main": {
+  "_fbx": "Assets/EmaceArt - raft on the desert/Rework/Models/Rocks_Gray_02c_Main_rework.fbx",
+  "_prefabDir": "Assets/EmaceArt - raft on the desert/Rework/Prefabs",
+  "_materials": {
+   "Material_standard": "Assets/EmaceArt - raft on the desert/Materials/Material_standard.mat"
+  },
+  "_lodSlots": [
+   [
+    "Material_standard"
+   ],
+   [
+    "Material_standard"
+   ],
+   [
+    "Material_standard"
+   ],
+   [
+    "Material_standard"
+   ],
+   [
+    "Material_standard"
+   ]
+  ],
+  "_impostorMaterials": {
+   "Material_standard": "Assets/EmaceArt - raft on the desert/Materials/Material_standard customInstancingPipeline.mat"
+  },
+  "_template": "Rock_Large_01"
+ },
+ "Rocks_Gray_02c_Small": {
+  "_fbx": "Assets/EmaceArt - raft on the desert/Rework/Models/Rocks_Gray_02c_Small_rework.fbx",
+  "_prefabDir": "Assets/EmaceArt - raft on the desert/Rework/Prefabs",
+  "_materials": {
+   "Material_standard": "Assets/EmaceArt - raft on the desert/Materials/Material_standard.mat"
+  },
+  "_lodSlots": [
+   [
+    "Material_standard"
+   ],
+   [
+    "Material_standard"
+   ],
+   [
+    "Material_standard"
+   ],
+   [
+    "Material_standard"
+   ],
+   [
+    "Material_standard"
+   ],
+   [
+    "Material_standard"
+   ]
+  ],
+  "_impostorMaterials": {
+   "Material_standard": "Assets/EmaceArt - raft on the desert/Materials/Material_standard customInstancingPipeline.mat"
+  },
+  "_template": "Rock_Large_01"
+ },
+ "Rocks_Gray_02b.001_Main": {
+  "_fbx": "Assets/EmaceArt - raft on the desert/Rework/Models/Rocks_Gray_02b.001_Main_rework.fbx",
+  "_prefabDir": "Assets/EmaceArt - raft on the desert/Rework/Prefabs",
+  "_materials": {
+   "Material_standard": "Assets/EmaceArt - raft on the desert/Materials/Material_standard.mat"
+  },
+  "_lodSlots": [
+   [
+    "Material_standard"
+   ],
+   [
+    "Material_standard"
+   ],
+   [
+    "Material_standard"
+   ],
+   [
+    "Material_standard"
+   ],
+   [
+    "Material_standard"
+   ]
+  ],
+  "_impostorMaterials": {
+   "Material_standard": "Assets/EmaceArt - raft on the desert/Materials/Material_standard customInstancingPipeline.mat"
+  },
+  "_template": "Rock_Large_01"
  }
 }

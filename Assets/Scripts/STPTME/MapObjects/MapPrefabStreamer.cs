@@ -374,6 +374,8 @@ namespace STPTME.MapObjects
         metaComponent.seed = seed;
         metaComponent.id = mapObjectId;
         metaComponent.sourceDatabase = sourceDatabase;
+        metaComponent.prefabBaseScale = baseScale;
+        metaComponent.spawnedLocalScale = t.localScale;
 
         // Must run AFTER transform is final and AFTER parenting. Awake() alone is insufficient:
         // pooled reuse finds an existing MapObjectMetadata, so AddComponent (and therefore Awake)
@@ -431,6 +433,11 @@ namespace STPTME.MapObjects
         public uint seed;
         public ulong id;
         public MapObjectDatabase sourceDatabase;
+        /// <summary>The prefab's own localScale, and the localScale this spawn was given (prefab scale x
+        /// size). The authoring editor compares against these to tell a real rescale from a move, and to
+        /// save the scale as a multiplier of the prefab - the convention the database and renderer use.</summary>
+        [System.NonSerialized] public Vector3 prefabBaseScale = Vector3.one;
+        [System.NonSerialized] public Vector3 spawnedLocalScale = Vector3.one;
 
         public static bool ShowAuthoringGizmos = false;
         public static bool SnapToGroundEnabled = false;

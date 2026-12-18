@@ -25,6 +25,21 @@ public class SimplePlacementTool : IMapObjectAuthoringTool
     private Vector3 _ghostHitPoint;
     private Quaternion _ghostBaseRot; // terrain-aligned "up", before the user's yaw offset
 
+    // ── Shape before placing: tilt, roll, sink, scale ─────────────────────────
+    private float _tiltDegrees = 0f;    // lean forward/back (about the object's own X), R / F
+    private float _rollDegrees = 0f;    // lean left/right (about the object's own Z), T / G
+    private float _sinkMeters = 0f;     // + = pushed into the ground along the vertical
+    private bool _alignToSlope = false; // start from the ground's normal instead of the vertical
+    private float _heightScale = 1f, _widthScale = 1f;   // multipliers of the prefab ([ / ] = both)
+    private Vector3 _ghostPosition;
+    private Quaternion _ghostRotation = Quaternion.identity;
+
+    private bool HasCustomScale => Mathf.Abs(_heightScale - 1f) > 0.005f || Mathf.Abs(_widthScale - 1f) > 0.005f;
+    // Terrain-anchored entries keep only heading + one tilt and always sit on the ground; anything else
+    // is saved world-fixed so the bake keeps it exactly.
+    private bool NeedsWorldFixed => _alignToSlope || Mathf.Abs(_tiltDegrees) > 0.01f
+                                 || Mathf.Abs(_rollDegrees) > 0.01f || Mathf.Abs(_sinkMeters) > 0.01f;
+
     private static int PickMask
     {
         get
@@ -76,14 +91,34 @@ public class SimplePlacementTool : IMapObjectAuthoringTool
             DestroyGhost(); // rebuilt lazily next tick for the new prototype
         }
 
-        if (GUILayout.Button("Reset Rotation"))
-            _pendingYawDegrees = 0f;
+        EditorGUILayout.Space();
+        EditorGUILayout.LabelField("Orientation", EditorStyles.boldLabel);
+        _pendingYawDegrees = EditorGUILayout.Slider("Turn (Q / E)", _pendingYawDegrees, 0f, 360f);
+        _tiltDegrees = EditorGUILayout.Slider("Tilt fwd/back (R / F)", _tiltDegrees, -90f, 90f);
+        _rollDegrees = EditorGUILayout.Slider("Tilt sideways (T / G)", _rollDegrees, -90f, 90f);
+        _alignToSlope = EditorGUILayout.Toggle("Start from slope", _alignToSlope);
+        _sinkMeters = EditorGUILayout.FloatField("Sink into ground (m)", _sinkMeters);
+
+        EditorGUILayout.Space();
+        EditorGUILayout.LabelField("Scale (x prefab)", EditorStyles.boldLabel);
+        _heightScale = Mathf.Max(0.1f, EditorGUILayout.FloatField("Height", _heightScale));
+        _widthScale = Mathf.Max(0.1f, EditorGUILayout.FloatField("Width", _widthScale));
+
+        if (GUILayout.Button("Reset Turn, Tilt, Sink and Scale"))
+        {
+            _pendingYawDegrees = 0f; _tiltDegrees = 0f; _rollDegrees = 0f; _sinkMeters = 0f;
+            _alignToSlope = false; _heightScale = 1f; _widthScale = 1f;
+        }
+
+        EditorGUILayout.LabelField("Saves as: " + (NeedsWorldFixed ? "World-fixed (exact rotation and height)" : "Terrain-anchored (sits on the ground)")
+            + " · size: " + (NeedsWorldFixed || HasCustomScale ? "as set" : "random range of the prototype"), EditorStyles.miniLabel);
 
         EditorGUILayout.Space();
         EditorGUILayout.HelpBox(
             "PLACEMENT MODE ON:\n" +
             "  Move mouse over terrain → preview follows cursor\n" +
-            "  Q / E → rotate 15°   Shift+Q / Shift+E → rotate 1°\n" +
+            "  Q / E → turn 15°   R / F → tilt 5°   T / G → tilt sideways 5°   (Shift = 1°)\n" +
+            "  [ / ] → scale down / up 5% (height and width together)\n" +
             "  Click terrain → place selected prototype\n" +
             "  Ctrl+Click an object → remove it\n" +
             "  Escape → exit placement mode\n\n" +
@@ -134,6 +169,29 @@ public class SimplePlacementTool : IMapObjectAuthoringTool
             view.Repaint();
         }
 
+        if (e.type == EventType.KeyDown && (e.keyCode == KeyCode.R || e.keyCode == KeyCode.F
+                                         || e.keyCode == KeyCode.T || e.keyCode == KeyCode.G))
+        {
+            float step = e.shift ? 1f : 5f;
+            if (e.keyCode == KeyCode.R) _tiltDegrees += step;
+            if (e.keyCode == KeyCode.F) _tiltDegrees -= step;
+            if (e.keyCode == KeyCode.T) _rollDegrees += step;
+            if (e.keyCode == KeyCode.G) _rollDegrees -= step;
+            _tiltDegrees = Mathf.Clamp(_tiltDegrees, -90f, 90f);
+            _rollDegrees = Mathf.Clamp(_rollDegrees, -90f, 90f);
+            e.Use();
+            view.Repaint();
+        }
+
+        if (e.type == EventType.KeyDown && (e.keyCode == KeyCode.LeftBracket || e.keyCode == KeyCode.RightBracket))
+        {
+            float f = e.keyCode == KeyCode.RightBracket ? 1.05f : 1f / 1.05f;
+            _heightScale = Mathf.Max(0.1f, _heightScale * f);
+            _widthScale = Mathf.Max(0.1f, _widthScale * f);
+            e.Use();
+            view.Repaint();
+        }
+
         // Hide the placement ghost while remove-intent (Ctrl/Cmd) is held — showing a "place
         // here" preview while the user is clearly trying to remove something is confusing.
         if (e.control || e.command)
@@ -171,8 +229,12 @@ public class SimplePlacementTool : IMapObjectAuthoringTool
 
         if (!_ghostValidHit) return;
 
-        ulong id = database.Add(_selectedPrototypeIndex, _ghostHitPoint, _ghost.transform.rotation, Vector3.one);
-        Debug.Log($"[SimplePlacementTool] Added entry id={id} prototype={_selectedPrototypeIndex} at {_ghostHitPoint} yaw={_pendingYawDegrees:F1}");
+        var anchor = NeedsWorldFixed ? MapObjectDatabase.AnchorMode.WorldFixed : MapObjectDatabase.AnchorMode.TerrainSurface;
+        // (1,1,1) on a terrain-anchored object = use the prototype's random size range.
+        Vector3 scale = new Vector3(_widthScale, _heightScale, _widthScale);
+        ulong id = database.Add(_selectedPrototypeIndex, _ghostPosition, _ghostRotation, scale, anchor);
+        Debug.Log($"[SimplePlacementTool] Added entry id={id} prototype={_selectedPrototypeIndex} at {_ghostPosition} " +
+                  $"turn={_pendingYawDegrees:F1} tilt={_tiltDegrees:F1} side={_rollDegrees:F1} sink={_sinkMeters:F2} scale(h,w)=({_heightScale:F2},{_widthScale:F2}) {anchor}");
 
         var reprocessLoader = UnityEngine.Object.FindAnyObjectByType<ChunkObjectLoader>();
         reprocessLoader?.ForceReprocessChunkObjectsAt(_ghostHitPoint);
@@ -196,14 +258,23 @@ public class SimplePlacementTool : IMapObjectAuthoringTool
         {
             Vector3 sphereCenter = TerrainManagementSettings.Instance.sphereCenter;
             Vector3 radialUp = (hit.point - sphereCenter).normalized;
-            _ghostBaseRot = Quaternion.FromToRotation(Vector3.up, radialUp);
+            Vector3 baseUp = _alignToSlope ? hit.normal : radialUp;
+            if (Vector3.Dot(baseUp, radialUp) < 0f) baseUp = -baseUp;
+            _ghostBaseRot = Quaternion.FromToRotation(Vector3.up, baseUp);
 
             _ghostHitPoint = hit.point;
             _ghostValidHit = true;
+            // Turn first, then tilt about the turned object's own axes.
+            _ghostRotation = _ghostBaseRot * Quaternion.Euler(0f, _pendingYawDegrees, 0f)
+                           * Quaternion.Euler(_tiltDegrees, 0f, 0f) * Quaternion.Euler(0f, 0f, _rollDegrees);
+            _ghostPosition = hit.point - radialUp * _sinkMeters;
 
             _ghost.SetActive(true);
-            _ghost.transform.position = _ghostHitPoint;
-            _ghost.transform.rotation = _ghostBaseRot * Quaternion.Euler(0f, _pendingYawDegrees, 0f);
+            _ghost.transform.position = _ghostPosition;
+            _ghost.transform.rotation = _ghostRotation;
+            var proto = registry.entries[_selectedPrototypeIndex];
+            Vector3 b = proto != null && proto.sourcePrefab != null ? proto.sourcePrefab.transform.localScale : Vector3.one;
+            _ghost.transform.localScale = new Vector3(b.x * _widthScale, b.y * _heightScale, b.z * _widthScale);
         }
         else
         {
@@ -310,7 +381,7 @@ public class SimplePlacementTool : IMapObjectAuthoringTool
         GUI.Label(new Rect(rect.x + 8, rect.y + 24, rect.width - 16, 18),
             "Click = place · Ctrl+Click = remove · Esc = exit", EditorStyles.whiteMiniLabel);
         GUI.Label(new Rect(rect.x + 8, rect.y + 42, rect.width - 16, 18),
-            $"Q/E rotate (Shift = fine) · yaw={_pendingYawDegrees:F0}°", EditorStyles.whiteMiniLabel);
+            $"Q/E turn {_pendingYawDegrees:F0}° · R/F tilt {_tiltDegrees:F0}° · T/G side {_rollDegrees:F0}° · [/] size {_heightScale:F2}x{_widthScale:F2} · sink {_sinkMeters:F1} m", EditorStyles.whiteMiniLabel);
         Handles.EndGUI();
     }
 }
